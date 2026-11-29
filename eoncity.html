@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0b0d14">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Eon City — Eon Games</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -80,8 +83,8 @@ html,body{width:100%;height:100%;overflow:hidden;background:var(--ink);color:#ff
 .logo{font-family:var(--hud);font-size:clamp(64px,13vw,128px);line-height:.85;letter-spacing:2px;background:linear-gradient(180deg,#fff 0%,#ffd0e6 45%,var(--pink) 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 5px 0 #000) drop-shadow(0 0 24px rgba(255,46,136,.45))}
 .logo small{display:block;white-space:nowrap;line-height:1.1;font-size:.34em;letter-spacing:.32em;background:linear-gradient(90deg,var(--cyan),#fff);-webkit-background-clip:text;background-clip:text;margin-bottom:6px}
 .tag{font-size:20px;font-weight:600;letter-spacing:4px;text-transform:uppercase;color:var(--gold);margin:14px 0 26px}
-.btn{display:block;width:100%;max-width:340px;pointer-events:auto;cursor:pointer;background:rgba(255,255,255,.06);border:0;border-left:4px solid var(--pink);color:#fff;font-family:var(--hud);font-size:26px;letter-spacing:2px;text-align:left;padding:10px 18px;margin-bottom:8px;transition:background .15s,padding .15s}
-.btn:hover,.btn:focus-visible{background:var(--pink);padding-left:26px;outline:none}
+.btn{display:block;width:100%;max-width:340px;pointer-events:auto;cursor:pointer;background:rgba(255,255,255,.06);border:0;border-left:4px solid var(--pink);color:#fff;font-family:var(--hud);font-size:26px;letter-spacing:2px;text-align:left;padding:10px 18px;margin-bottom:8px;transition:background .15s}
+.btn:hover,.btn:focus-visible{background:var(--pink);outline:none}
 .btn.alt{border-left-color:var(--cyan);font-size:20px}
 .btn.alt:hover{background:var(--cyan);color:#000}
 .btn:disabled{opacity:.35;pointer-events:none}
@@ -107,30 +110,55 @@ html,body{width:100%;height:100%;overflow:hidden;background:var(--ink);color:#ff
 #loading .barL i{display:block;height:100%;width:30%;background:var(--pink);animation:load 1s infinite ease-in-out}
 @keyframes load{0%{margin-left:0}50%{margin-left:70%}100%{margin-left:0}}
 /* ---------- touch ---------- */
-#touchUI{position:fixed;inset:0;z-index:6;pointer-events:none}
-#stickZone{position:absolute;left:0;bottom:0;width:45%;height:60%;pointer-events:auto}
-#stickBase{position:absolute;width:130px;height:130px;border-radius:50%;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.25);left:60px;bottom:250px;opacity:.8}
-#stickKnob{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;background:rgba(255,255,255,.45)}
-#lookZone{position:absolute;right:0;top:0;width:55%;height:100%;pointer-events:auto}
-#tButtons{position:absolute;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));width:250px;height:250px;pointer-events:none}
-.tb{position:absolute;pointer-events:auto;border-radius:50%;border:2px solid rgba(255,255,255,.35);background:rgba(0,0,0,.35);color:#fff;font-family:var(--hud);font-size:15px;letter-spacing:1px;display:flex;align-items:center;justify-content:center}
-.tb.down{background:rgba(255,46,136,.6)}
-.tb[data-b=fire]{width:96px;height:96px;right:0;bottom:70px;font-size:20px;border-color:var(--pink)}
-.tb[data-b=jump]{width:70px;height:70px;right:110px;bottom:10px}
-.tb[data-b=car]{width:64px;height:64px;right:10px;bottom:180px;border-color:var(--cyan)}
-.tb[data-b=use]{width:58px;height:58px;right:88px;bottom:190px;border-color:var(--gold)}
-.tb[data-b=sprint]{width:62px;height:62px;right:118px;bottom:100px}
-.tb[data-b=weap]{width:52px;height:52px;right:190px;bottom:24px;font-size:12px}
-.tb[data-b=pause]{width:44px;height:44px;right:auto;left:calc(50% - 22px);bottom:auto;top:10px;position:fixed;font-size:14px}
-.tb[data-b=radio]{width:48px;height:48px;right:190px;bottom:170px;font-size:11px}
-body.touch #carHud{right:auto;left:50%;transform:translateX(-50%);top:58px;bottom:auto;text-align:center;min-width:0}
+#touchUI{position:fixed;inset:0;z-index:6;pointer-events:none;--u:min(0.26vh,1.35px)}
+#touchUI.hidden{display:none}
+#lookZone{position:absolute;right:0;top:0;width:58%;height:100%;pointer-events:auto}
+#stickZone{position:absolute;left:0;top:16%;width:42%;height:84%;pointer-events:auto}
+#stickBase{position:fixed;left:27%;top:64%;width:calc(var(--u)*150);height:calc(var(--u)*150);transform:translate(-50%,-50%);border-radius:50%;border:2px solid rgba(255,255,255,.25);background:rgba(255,255,255,.05);opacity:.45;pointer-events:none;transition:opacity .15s,border-color .15s}
+#stickBase.on{opacity:1}
+#stickBase.sprint{border-color:var(--gold);box-shadow:0 0 18px rgba(255,194,61,.45)}
+#stickKnob{position:absolute;left:28%;top:28%;width:44%;height:44%;border-radius:50%;background:rgba(255,255,255,.55)}
+.tb{position:absolute;pointer-events:auto;border-radius:50%;border:2px solid rgba(255,255,255,.35);background:rgba(10,12,20,.42);color:#fff;font-family:var(--hud);letter-spacing:1px;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1;font-size:calc(var(--u)*15);width:calc(var(--u)*var(--sz));height:calc(var(--u)*var(--sz));right:calc(var(--u)*var(--r));bottom:calc(var(--u)*var(--b));-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;transition:transform .06s}
+.tb.down{background:rgba(255,46,136,.55);transform:scale(.93)}
+.tb.on{background:rgba(34,228,255,.45);border-color:var(--cyan)}
+.tb.top{right:auto;bottom:auto;top:calc(var(--u)*8 + env(safe-area-inset-top));font-size:calc(var(--u)*13)}
+.tb.sm{font-size:calc(var(--u)*12)}
+#touchUI .car{display:none}#touchUI.incar .car{display:flex}#touchUI.incar .foot{display:none}
+#touchUI .tb.off{display:none!important}
+#weapBtn{position:fixed;border:0;background:transparent;border-radius:0;pointer-events:auto}
+body.touch #carHud{right:auto;left:50%;transform:translateX(-50%);top:62px;bottom:auto;text-align:center;min-width:0}
 body.touch #carHud .bar{width:140px;margin:4px auto 0}
 body.touch #speed{font-size:40px}
-body.touch #toasts{top:44%}
 body.touch #carName{font-size:12px;margin-top:2px}
-@media (max-height:500px){.logo{font-size:60px}.tag{margin:6px 0 12px;font-size:13px;letter-spacing:3px}.btn{font-size:20px;padding:6px 14px;margin-bottom:5px}.btn.alt{font-size:16px}.backlink{margin-top:8px;font-size:13px}.menuInner{margin-left:5vw}
-  #tButtons{transform:scale(.8);transform-origin:100% 100%}#topRight{gap:0}#clock{font-size:16px}#money{font-size:26px}#stars{font-size:20px}#weapon{margin-top:2px;padding:2px 6px 2px 20px}#wName,#wAmmo{font-size:15px}
-  #mission{max-width:42vw;padding:6px 20px 6px 10px}#mObj{font-size:15px}#mTimer{font-size:20px}#prompt{font-size:15px;bottom:auto;top:62%}.toast{font-size:15px}}
+body.touch #toasts{top:30%;max-width:52vw}
+body.touch .toast{font-size:14px;padding:5px 12px}
+@media (max-height:500px){body.touch #clock{display:none}body.touch #stars{margin-top:0}}
+body.touch #crosshair{display:none}
+body.touch.aiming #crosshair{display:block}
+#saveIcon{position:fixed;right:18px;bottom:14px;z-index:7;font-family:var(--hud);letter-spacing:2px;font-size:14px;color:var(--cyan);opacity:0;pointer-events:none}
+#saveIcon.show{animation:saveflash 2.2s}
+@keyframes saveflash{0%,100%{opacity:0}15%,70%{opacity:1}}
+body.touch #saveIcon{bottom:auto;top:44px;right:50%;transform:translateX(50%)}
+#soundHint{display:inline-block;margin:0 0 14px;padding:6px 12px;border:1px dashed rgba(255,255,255,.4);font-weight:700;letter-spacing:2px;font-size:14px;color:#fff;animation:starflash 1.4s infinite}
+#bigmap{background:rgba(5,6,10,.88);flex-direction:column;gap:10px}
+#bigmapC{display:block;max-width:100%;border:2px solid rgba(255,255,255,.15);cursor:crosshair;touch-action:none}
+#bigmap .hint{font-weight:700;letter-spacing:1px;opacity:.8;text-align:center;font-size:15px}
+#bigmap .legend{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center;font-weight:600;font-size:14px}
+#bigmap .legend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:5px;vertical-align:-1px;border:2px solid #000}
+.slot{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 14px;margin-bottom:6px;background:rgba(255,255,255,.05);border-left:3px solid var(--cyan);cursor:pointer;font-size:18px;font-weight:700}
+.slot:hover{background:rgba(34,228,255,.15)}
+.slot small{display:block;font-weight:500;font-size:14px;opacity:.75}
+.slot.empty{opacity:.55}
+.slot .go{font-family:var(--hud);font-size:18px;color:var(--gold);letter-spacing:1px}
+.pauseP{display:grid;grid-template-columns:1fr 1fr;gap:6px 30px;max-width:880px}
+.pauseP .stats{font-size:16px;gap:1px 18px}
+.pbtns .btn{font-size:20px;padding:8px 16px;margin-bottom:6px}
+.pbtns .btn:first-child{font-size:24px}
+@media (max-width:620px){.pauseP{grid-template-columns:1fr}}
+@media (max-height:500px){.panel{padding:14px 18px}.panel h2{font-size:28px;margin-bottom:4px}.pauseP .stats{font-size:14px}.pbtns .btn{font-size:16px;padding:5px 12px;margin-bottom:4px}.pbtns .btn:first-child{font-size:19px}.slot{padding:8px 12px;font-size:16px}}
+#menu{overflow-y:auto}
+@media (max-height:500px){#menu{align-items:flex-start;padding:12px 20px}.logo{font-size:46px!important}.tag{margin:4px 0 8px!important;font-size:12px!important}#soundHint{margin-bottom:8px;font-size:12px;padding:4px 10px}#menu .btn{font-size:18px;padding:5px 12px;margin-bottom:5px;max-width:300px}#menu .row{margin-top:4px!important}.chip{padding:4px 10px;font-size:13px}.backlink{margin-top:6px!important}}
+#rotate{z-index:30;background:rgba(5,6,10,.94);text-align:center}
 @media (max-width:700px){#minimap{width:150px;height:150px}#mapWrap{width:150px}#money{font-size:28px}#stars{font-size:22px}#speed{font-size:44px}#carHud{bottom:300px}.tag{font-size:15px}}
 @media (max-height:500px){#stickBase{bottom:120px}#mapWrap{bottom:8px}#minimap{width:120px;height:120px}#mapWrap{width:120px}#carHud{bottom:auto;top:110px}}
 </style>
@@ -162,29 +190,42 @@ body.touch #carName{font-size:12px;margin-top:2px}
 
 <div id="touchUI" class="hidden">
   <div id="lookZone"></div>
-  <div id="stickZone"><div id="stickBase"><div id="stickKnob"></div></div></div>
-  <div id="tButtons">
-    <div class="tb" data-b="fire">FIRE</div>
-    <div class="tb" data-b="jump">JUMP</div>
-    <div class="tb" data-b="car">CAR</div>
-    <div class="tb" data-b="use">USE</div>
-    <div class="tb" data-b="sprint">RUN</div>
-    <div class="tb" data-b="weap">GUN</div>
-    <div class="tb" data-b="radio">RADIO</div>
-  </div>
-  <div class="tb" data-b="pause">II</div>
+  <div id="stickZone"></div>
+  <div id="stickBase"><div id="stickKnob"></div></div>
+  <div class="tb foot" data-b="fire" data-look style="--sz:104;--r:26;--b:70;border-color:var(--pink);font-size:calc(var(--u)*20)">FIRE</div>
+  <div class="tb foot" data-b="jump" style="--sz:66;--r:146;--b:28">JUMP</div>
+  <div class="tb foot" data-b="aim" data-look style="--sz:62;--r:142;--b:120">AIM</div>
+  <div class="tb foot sm" data-b="reload" style="--sz:48;--r:220;--b:84">RELOAD</div>
+  <div class="tb car" data-b="gas" data-look style="--sz:104;--r:26;--b:70;border-color:#5cff8a;font-size:calc(var(--u)*20)">GAS</div>
+  <div class="tb car" data-b="brake" style="--sz:72;--r:142;--b:36">BRAKE</div>
+  <div class="tb car sm" data-b="hand" style="--sz:58;--r:150;--b:122">DRIFT</div>
+  <div class="tb car sm" data-b="cfire" style="--sz:48;--r:222;--b:96">SHOOT</div>
+  <div class="tb car sm" data-b="radio" style="--sz:44;--r:282;--b:44">RADIO</div>
+  <div class="tb car sm off" data-b="job" style="--sz:54;--r:286;--b:158;border-color:var(--gold)">JOB</div>
+  <div class="tb sm off" data-b="car" style="--sz:58;--r:226;--b:160;border-color:var(--cyan)">ENTER</div>
+  <div class="tb sm off" data-b="use" style="--sz:58;--r:292;--b:96;border-color:var(--gold)">USE</div>
+  <div class="tb top" data-b="pause" style="--sz:44;left:calc(50% - var(--u)*50)">II</div>
+  <div class="tb top" data-b="map" style="--sz:44;left:calc(50% + var(--u)*6)">MAP</div>
+  <div class="tb" id="weapBtn" data-b="weap"></div>
 </div>
+<div id="saveIcon">● SAVED</div>
 
 <div id="menu" class="screen hidden">
   <div class="menuInner">
     <div class="logo"><small>EON GAMES PRESENTS</small>EON CITY</div>
     <div class="tag">Steal it. Drive it. Own the city.</div>
+    <div id="soundHint" class="hidden">♪ TAP ANYWHERE FOR SOUND</div>
     <button class="btn" id="bContinue">CONTINUE</button>
     <button class="btn" id="bNew">NEW GAME</button>
+    <button class="btn alt" id="bLoad">LOAD GAME</button>
     <button class="btn alt" id="bControls">CONTROLS</button>
     <div class="row" style="margin:12px 0 0">
       <span style="font-weight:700;letter-spacing:2px;opacity:.7;align-self:center">GRAPHICS</span>
       <button class="chip" data-q="low">LOW</button><button class="chip" data-q="high">HIGH</button>
+    </div>
+    <div class="row" style="margin:8px 0 0">
+      <span style="font-weight:700;letter-spacing:2px;opacity:.7;align-self:center">MUSIC&nbsp;&nbsp;&nbsp;</span>
+      <button class="chip" data-m="0">OFF</button><button class="chip" data-m="0.35">LOW</button><button class="chip" data-m="0.7">HIGH</button>
     </div>
     <a class="backlink" href="../index.html">← BACK TO EON GAMES</a>
   </div>
@@ -199,6 +240,7 @@ body.touch #carName{font-size:12px;margin-top:2px}
     <b>F</b><span>Steal / enter / exit a vehicle</span>
     <b>E</b><span>Start jobs, use shops and the safehouse</span>
     <b>R</b><span>Reload &nbsp;·&nbsp; <b>Q / WHEEL / 1-4</b> switch weapon</span>
+    <b>M</b><span>Full map — click to set a GPS waypoint</span>
   </div>
   <h3>DRIVING</h3>
   <div class="ctl">
@@ -206,33 +248,57 @@ body.touch #carName{font-size:12px;margin-top:2px}
     <b>A / D</b><span>Steer &nbsp;·&nbsp; <b>SPACE</b> handbrake (drift)</span>
     <b>CLICK</b><span>Drive-by shooting &nbsp;·&nbsp; <b>H</b> horn &nbsp;·&nbsp; <b>T</b> change radio station</span>
     <b>C</b><span>Change camera distance &nbsp;·&nbsp; <b>ESC</b> pause</span>
+    <b>J</b><span>Start / stop a side job in a taxi (fares) or police car (vigilante)</span>
+  </div>
+  <h3>PHONE &amp; TABLET</h3>
+  <div class="ctl">
+    <b>LEFT THUMB</b><span>Drag anywhere on the left to move or steer — push to the edge to sprint</span>
+    <b>RIGHT THUMB</b><span>Drag to look (you can drag on FIRE and GAS too) &nbsp;·&nbsp; AIM locks on to targets</span>
+    <b>BUTTONS</b><span>ENTER / EXIT and USE appear when there's something to do &nbsp;·&nbsp; tap your weapon to switch</span>
   </div>
   <h3>GAMEPAD</h3>
   <div class="ctl">
     <b>STICKS</b><span>Move / look &nbsp;·&nbsp; <b>RT</b> shoot or accelerate &nbsp;·&nbsp; <b>LT</b> aim or brake</span>
     <b>A</b><span>Jump / handbrake &nbsp;·&nbsp; <b>B</b> sprint &nbsp;·&nbsp; <b>Y</b> vehicle &nbsp;·&nbsp; <b>X</b> use / reload</span>
-    <b>LB / RB</b><span>Switch weapon (RB fires in a car) &nbsp;·&nbsp; <b>D-PAD</b> radio &nbsp;·&nbsp; <b>START</b> pause</span>
+    <b>LB / RB</b><span>Switch weapon (RB fires in a car) &nbsp;·&nbsp; <b>D-PAD ↑</b> radio &nbsp;·&nbsp; <b>D-PAD ↓</b> side job</span>
+    <b>BACK</b><span>Map &nbsp;·&nbsp; <b>START</b> pause</span>
   </div>
   <h3>THE CITY</h3>
   <div class="ctl">
     <b style="color:var(--pink)">PINK</b><span>Job contacts — races, heists and hits for cash</span>
     <b style="color:#5cff8a">GREEN</b><span>Armory (weapons) &nbsp;·&nbsp; <b style="color:#b06cff">PURPLE</b> Spray shop — clears your wanted level</span>
-    <b style="color:var(--cyan)">CYAN</b><span>Safehouse — save your game and heal</span>
+    <b style="color:var(--cyan)">CYAN</b><span>Safehouse — save, heal, and keep up to 3 cars in your garage</span>
+    <b style="color:#ff6fb5">CHIPS</b><span>30 Eon Chips are hidden in alleys, parks and on the beach. Find them all.</span>
+    <b>SAVING</b><span>The game autosaves every minute. Save to a slot any time from the pause menu.</span>
   </div>
   <button class="btn" style="margin-top:18px" id="bCtlBack">BACK</button>
 </div></div>
 
-<div id="pause" class="screen hidden" style="background:rgba(5,6,10,.6)"><div class="panel">
-  <h2>PAUSED</h2>
-  <div class="stats" id="statsList"></div>
-  <button class="btn" id="bResume">RESUME</button>
-  <button class="btn alt" id="bPControls">CONTROLS</button>
-  <div class="row" style="margin:6px 0 14px">
-    <span style="font-weight:700;letter-spacing:2px;opacity:.7;align-self:center">MUSIC</span>
-    <button class="chip" data-m="0">OFF</button><button class="chip" data-m="0.35">LOW</button><button class="chip" data-m="0.7">HIGH</button>
+<div id="pause" class="screen hidden" style="background:rgba(5,6,10,.6)"><div class="panel pauseP">
+  <div><h2>PAUSED</h2><div class="stats" id="statsList"></div></div>
+  <div class="pbtns">
+    <button class="btn" id="bResume">RESUME</button>
+    <button class="btn alt" id="bSave">SAVE GAME</button>
+    <button class="btn alt" id="bPLoad">LOAD GAME</button>
+    <button class="btn alt" id="bPMap">MAP</button>
+    <button class="btn alt" id="bPControls">CONTROLS</button>
+    <div class="row" style="margin:6px 0 12px">
+      <span style="font-weight:700;letter-spacing:2px;opacity:.7;align-self:center">MUSIC</span>
+      <button class="chip" data-m="0">OFF</button><button class="chip" data-m="0.35">LOW</button><button class="chip" data-m="0.7">HIGH</button>
+    </div>
+    <button class="btn alt" id="bQuit">QUIT TO MENU</button>
   </div>
-  <button class="btn alt" id="bQuit">QUIT TO MENU</button>
 </div></div>
+
+<div id="slots" class="screen hidden" style="background:rgba(5,6,10,.6);z-index:12"><div class="panel" id="slotsPanel"></div></div>
+
+<div id="bigmap" class="screen hidden"><canvas id="bigmapC"></canvas>
+  <div class="legend"><span><i style="background:#ff2e88"></i>Jobs</span><span><i style="background:#5cff8a"></i>Armory</span><span><i style="background:#b06cff"></i>Spray shop</span><span><i style="background:#22e4ff"></i>Safehouse / garage</span><span><i style="background:#c38bff"></i>Waypoint</span><span><i style="background:#ffd23d"></i>Objective</span></div>
+  <div class="hint" id="mapHint">Click the map to set a waypoint · click it again to clear · M / Esc to close</div>
+  <button class="btn alt" id="bMapClose" style="max-width:200px;text-align:center">CLOSE</button>
+</div>
+
+<div id="rotate" class="screen hidden"><div class="panel" style="text-align:center;max-width:420px"><h2>TURN YOUR PHONE</h2><p style="font-size:18px;margin-bottom:16px">Eon City plays best in landscape.</p><button class="btn" id="bRotateOk" style="margin:0 auto;text-align:center">PLAY ANYWAY</button></div></div>
 
 <div id="shop" class="screen hidden" style="background:rgba(5,6,10,.5)"><div class="panel" id="shopPanel"></div></div>
 
@@ -307,19 +373,19 @@ addEventListener('keyup', e => { keys[e.code] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; mouse.left = mouse.right = false; });
 const mouse = { dx: 0, dy: 0, left: false, right: false, leftPressed: false, wheel: 0 };
 const isLocked = () => document.pointerLockElement === canvas;
-function lockPointer() { if (IS_TOUCH || isLocked()) return; try { const p = canvas.requestPointerLock(); if (p && p.catch) p.catch(() => { }); } catch (e) { } }
+function lockPointer() { if (touchMode || isLocked()) return; try { const p = canvas.requestPointerLock(); if (p && p.catch) p.catch(() => { }); } catch (e) { } }
 canvas.addEventListener('mousedown', e => {
   initAudio();
-  if (game.state === 'play' && !IS_TOUCH && !isLocked()) { lockPointer(); return; }
+  if (game.state === 'play' && !touchMode && !isLocked()) { lockPointer(); return; }
   if (e.button === 0) { mouse.left = true; mouse.leftPressed = true; }
   if (e.button === 2) mouse.right = true;
 });
 addEventListener('mouseup', e => { if (e.button === 0) mouse.left = false; if (e.button === 2) mouse.right = false; });
-addEventListener('mousemove', e => { if (isLocked()) { mouse.dx += e.movementX; mouse.dy += e.movementY; } });
+addEventListener('mousemove', e => { if (isLocked()) { mouse.dx += e.movementX; mouse.dy += e.movementY; gamepadActive = false; } });
 addEventListener('wheel', e => { if (game.state === 'play') mouse.wheel += Math.sign(e.deltaY); }, { passive: true });
 addEventListener('contextmenu', e => e.preventDefault());
 document.addEventListener('pointerlockchange', () => {
-  if (!isLocked() && game.state === 'play' && !IS_TOUCH && !game.shopOpen && !game.ignoreUnlock) pauseGame();
+  if (!isLocked() && game.state === 'play' && !touchMode && !game.shopOpen && !game.ignoreUnlock) pauseGame();
   game.ignoreUnlock = false;
 });
 
@@ -337,47 +403,62 @@ function pollGamepad() {
 }
 const dz = v => Math.abs(v) < 0.15 ? 0 : (v - Math.sign(v) * 0.15) / 0.85;
 
-// touch
-const touch = { mx: 0, my: 0, lookDX: 0, lookDY: 0, btn: {}, btnPressed: {}, stickId: null, lookId: null };
+// touch — the game switches into touch mode as soon as a finger touches the screen
+let touchMode = IS_TOUCH, gamepadActive = false;
+const touch = { mx: 0, my: 0, mag: 0, lookDX: 0, lookDY: 0, btn: {}, btnPressed: {}, stickId: null, looks: new Map(), aimToggle: false };
+function setTouchMode(on) {
+  touchMode = on; document.body.classList.toggle('touch', on);
+  if (typeof onTouchModeChange === 'function') onTouchModeChange();
+}
+function buzz(ms) { if (touchMode && navigator.vibrate) { try { navigator.vibrate(ms); } catch (e) { } } }
+addEventListener('touchstart', () => { if (!touchMode) setTouchMode(true); }, { passive: true, capture: true });
+addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && touchMode && !IS_TOUCH && Math.abs(e.movementX) + Math.abs(e.movementY) > 6) setTouchMode(false); });
 function setupTouch() {
   const zone = $('stickZone'), base = $('stickBase'), knob = $('stickKnob'), look = $('lookZone');
-  let ox = 0, oy = 0, lx = 0, ly = 0;
+  let ox = 0, oy = 0;
+  const R = () => clamp(innerHeight * 0.13, 38, 72);
   zone.addEventListener('touchstart', e => {
-    initAudio();
-    const t = e.changedTouches[0]; touch.stickId = t.identifier;
-    const r = zone.getBoundingClientRect();
-    ox = t.clientX; oy = t.clientY;
-    base.style.left = (t.clientX - r.left - 65) + 'px'; base.style.bottom = 'auto'; base.style.top = (t.clientY - r.top - 65) + 'px';
-    e.preventDefault();
+    initAudio(); e.preventDefault();
+    if (touch.stickId !== null) return;
+    const t = e.changedTouches[0]; touch.stickId = t.identifier; ox = t.clientX; oy = t.clientY;
+    base.style.left = ox + 'px'; base.style.top = oy + 'px'; base.classList.add('on');
   }, { passive: false });
   zone.addEventListener('touchmove', e => {
+    e.preventDefault();
     for (const t of e.changedTouches) if (t.identifier === touch.stickId) {
-      let dx = (t.clientX - ox) / 55, dy = (t.clientY - oy) / 55;
-      const l = Math.hypot(dx, dy); if (l > 1) { dx /= l; dy /= l; }
-      touch.mx = dx; touch.my = -dy;
-      knob.style.transform = `translate(${dx * 40}px,${dy * 40}px)`;
+      const r = R(); let dx = (t.clientX - ox) / r, dy = (t.clientY - oy) / r; const l = Math.hypot(dx, dy);
+      if (l > 1.35) { ox += (t.clientX - ox) * (1 - 1.35 / l); oy += (t.clientY - oy) * (1 - 1.35 / l); base.style.left = ox + 'px'; base.style.top = oy + 'px'; }
+      if (l > 1) { dx /= l; dy /= l; }
+      touch.mx = dx; touch.my = -dy; touch.mag = Math.min(1, l);
+      knob.style.transform = `translate(${dx * r * 0.62}px,${dy * r * 0.62}px)`;
+      base.classList.toggle('sprint', touch.mag > 0.95 && !(typeof player !== 'undefined' && player.car));
     }
-    e.preventDefault();
   }, { passive: false });
-  const endStick = e => { for (const t of e.changedTouches) if (t.identifier === touch.stickId) { touch.stickId = null; touch.mx = touch.my = 0; knob.style.transform = ''; } };
+  const endStick = e => { for (const t of e.changedTouches) if (t.identifier === touch.stickId) { touch.stickId = null; touch.mx = touch.my = touch.mag = 0; knob.style.transform = ''; base.classList.remove('on', 'sprint'); base.style.left = ''; base.style.top = ''; } };
   zone.addEventListener('touchend', endStick); zone.addEventListener('touchcancel', endStick);
-  look.addEventListener('touchstart', e => { initAudio(); const t = e.changedTouches[0]; touch.lookId = t.identifier; lx = t.clientX; ly = t.clientY; e.preventDefault(); }, { passive: false });
-  look.addEventListener('touchmove', e => {
-    for (const t of e.changedTouches) if (t.identifier === touch.lookId) { touch.lookDX += t.clientX - lx; touch.lookDY += t.clientY - ly; lx = t.clientX; ly = t.clientY; }
-    e.preventDefault();
-  }, { passive: false });
-  const endLook = e => { for (const t of e.changedTouches) if (t.identifier === touch.lookId) touch.lookId = null; };
-  look.addEventListener('touchend', endLook); look.addEventListener('touchcancel', endLook);
+  const lookStart = e => { for (const t of e.changedTouches) touch.looks.set(t.identifier, [t.clientX, t.clientY]); };
+  const lookMove = e => { for (const t of e.changedTouches) { const p = touch.looks.get(t.identifier); if (!p) continue; touch.lookDX += t.clientX - p[0]; touch.lookDY += t.clientY - p[1]; p[0] = t.clientX; p[1] = t.clientY; } };
+  const lookEnd = e => { for (const t of e.changedTouches) touch.looks.delete(t.identifier); };
+  look.addEventListener('touchstart', e => { initAudio(); lookStart(e); e.preventDefault(); }, { passive: false });
+  look.addEventListener('touchmove', e => { lookMove(e); e.preventDefault(); }, { passive: false });
+  look.addEventListener('touchend', lookEnd); look.addEventListener('touchcancel', lookEnd);
   document.querySelectorAll('#touchUI .tb').forEach(el => {
-    const b = el.dataset.b;
-    el.addEventListener('touchstart', e => { initAudio(); touch.btn[b] = true; touch.btnPressed[b] = true; el.classList.add('down'); e.preventDefault(); e.stopPropagation(); }, { passive: false });
-    const up = e => { touch.btn[b] = false; el.classList.remove('down'); e.preventDefault(); };
+    const b = el.dataset.b, canLook = el.hasAttribute('data-look');
+    el.addEventListener('touchstart', e => {
+      initAudio(); e.preventDefault(); e.stopPropagation();
+      touch.btn[b] = true; touch.btnPressed[b] = true; el.classList.add('down'); buzz(8);
+      if (b === 'aim') touch.aimToggle = !touch.aimToggle;
+      if (canLook) lookStart(e);
+    }, { passive: false });
+    el.addEventListener('touchmove', e => { if (canLook) lookMove(e); e.preventDefault(); }, { passive: false });
+    const up = e => { touch.btn[b] = false; el.classList.remove('down'); if (canLook) lookEnd(e); e.preventDefault(); };
     el.addEventListener('touchend', up, { passive: false }); el.addEventListener('touchcancel', up, { passive: false });
   });
 }
 
 // unified per-frame input
 const I = {};
+let prevAim = false;
 function readInput(dt, inCar) {
   const gp = pollGamepad();
   let mx = 0, my = 0;
@@ -385,45 +466,54 @@ function readInput(dt, inCar) {
   if (keys.KeyS || keys.ArrowDown) my -= 1;
   if (keys.KeyA || keys.ArrowLeft) mx -= 1;
   if (keys.KeyD || keys.ArrowRight) mx += 1;
-  mx += touch.mx; my += touch.my;
+  mx += touch.mx; if (!inCar) my += touch.my;
   let gx = 0, gy = 0, lt = 0, rt = 0;
-  if (gp) { gx = dz(gp.axes[0] || 0); gy = -dz(gp.axes[1] || 0); mx += gx; my += gy; lt = gp.buttons[6] ? gp.buttons[6].value : 0; rt = gp.buttons[7] ? gp.buttons[7].value : 0; }
+  if (gp) {
+    gx = dz(gp.axes[0] || 0); gy = -dz(gp.axes[1] || 0); mx += gx; my += gy;
+    lt = gp.buttons[6] ? gp.buttons[6].value : 0; rt = gp.buttons[7] ? gp.buttons[7].value : 0;
+    if (gx || gy || lt > 0.1 || rt > 0.1 || dz(gp.axes[2] || 0) || dz(gp.axes[3] || 0) || gp.buttons.some(b => b.pressed)) gamepadActive = true;
+  }
   const l = Math.hypot(mx, my); if (l > 1) { mx /= l; my /= l; }
   I.mx = mx; I.my = my;
-  const s = settings.sens;
-  I.lookX = mouse.dx * 0.0024 * s + touch.lookDX * 0.006 * s + (gp ? dz(gp.axes[2] || 0) * dt * 3.4 * s : 0);
-  I.lookY = mouse.dy * 0.0024 * s + touch.lookDY * 0.005 * s + (gp ? dz(gp.axes[3] || 0) * dt * 2.4 * s : 0);
+  const s = settings.sens, tAim = (!inCar && (touch.aimToggle || (touchMode && I.aim))) ? 0.55 : 1;
+  I.lookX = mouse.dx * 0.0024 * s + touch.lookDX * 0.0062 * s * tAim + (gp ? dz(gp.axes[2] || 0) * dt * 3.4 * s : 0);
+  I.lookY = mouse.dy * 0.0024 * s + touch.lookDY * 0.0052 * s * tAim + (gp ? dz(gp.axes[3] || 0) * dt * 2.4 * s : 0);
   I.lookActive = Math.abs(mouse.dx) + Math.abs(touch.lookDX) > 0 || (gp && (Math.abs(dz(gp.axes[2] || 0)) + Math.abs(dz(gp.axes[3] || 0)) > 0));
   mouse.dx = mouse.dy = 0; touch.lookDX = touch.lookDY = 0;
   const gb = i => !!(gp && gp.buttons[i] && gp.buttons[i].pressed);
   const gbp = i => !!(gp && gpPressed[i]);
+  const tb = touch.btn, tp = touch.btnPressed;
   if (inCar) {
-    I.throttle = clamp(Math.max(0, my) * (gp && gy > 0 && rt < 0.05 ? 0 : 1) + rt, 0, 1);
-    I.brake = clamp(Math.max(0, -my) + lt, 0, 1);
+    const tGas = tb.gas || touch.my > 0.6 ? 1 : 0, tBrake = tb.brake || touch.my < -0.6 ? 1 : 0;
+    I.throttle = clamp(Math.max(0, my) * (gp && gy > 0 && rt < 0.05 ? 0 : 1) + rt + tGas, 0, 1);
+    I.brake = clamp(Math.max(0, -my) + lt + tBrake, 0, 1);
     if (gp && Math.abs(gy) > 0 && (rt > 0.05 || lt > 0.05)) { I.throttle = rt; I.brake = lt; }
     I.steer = mx;
-    I.handbrake = !!(keys.Space || touch.btn.jump || gb(0));
-    I.fire = mouse.left || !!touch.btn.fire || gb(5);
-    I.firePressed = mouse.leftPressed || !!touch.btnPressed.fire || gbp(5);
-    I.aim = false;
+    I.handbrake = !!(keys.Space || tb.hand || gb(0));
+    I.fire = mouse.left || !!tb.cfire || gb(5);
+    I.firePressed = mouse.leftPressed || !!tp.cfire || gbp(5);
+    I.aim = false; touch.aimToggle = false;
   } else {
-    I.fire = mouse.left || !!touch.btn.fire || rt > 0.4;
-    I.firePressed = mouse.leftPressed || !!touch.btnPressed.fire || gbp(7);
-    I.aim = mouse.right || lt > 0.4;
+    I.fire = mouse.left || !!tb.fire || rt > 0.4;
+    I.firePressed = mouse.leftPressed || !!tp.fire || gbp(7);
+    I.aim = mouse.right || lt > 0.4 || (touchMode && touch.aimToggle);
     I.handbrake = false;
   }
-  I.sprint = !!(keys.ShiftLeft || keys.ShiftRight || touch.btn.sprint || gb(1));
-  I.jump = !!(pressed.Space || touch.btnPressed.jump || gbp(0));
-  I.enter = !!(pressed.KeyF || pressed.Enter || touch.btnPressed.car || gbp(3));
-  I.use = !!(pressed.KeyE || touch.btnPressed.use || gbp(2));
-  I.reload = !!(pressed.KeyR || gbp(2));
-  I.weapNext = !!(pressed.KeyQ || touch.btnPressed.weap || gbp(5) && !inCar) || mouse.wheel > 0;
+  I.aimPressed = I.aim && !prevAim; prevAim = I.aim;
+  I.sprint = !!(keys.ShiftLeft || keys.ShiftRight || gb(1) || (touchMode && !inCar && touch.mag > 0.95));
+  I.jump = !!(pressed.Space || tp.jump || gbp(0));
+  I.enter = !!(pressed.KeyF || pressed.Enter || tp.car || gbp(3));
+  I.use = !!(pressed.KeyE || tp.use || gbp(2));
+  I.reload = !!(pressed.KeyR || tp.reload || gbp(2));
+  I.weapNext = !!(pressed.KeyQ || tp.weap || gbp(5) && !inCar) || mouse.wheel > 0;
   I.weapPrev = !!(gbp(4)) || mouse.wheel < 0;
   I.weapSlot = pressed.Digit1 ? 'fist' : pressed.Digit2 ? 'pistol' : pressed.Digit3 ? 'smg' : pressed.Digit4 ? 'shotgun' : null;
   I.horn = !!(keys.KeyH || (inCar && gb(10)));
-  I.radio = !!(pressed.KeyT || touch.btnPressed.radio || gbp(15) || gbp(12));
+  I.radio = !!(pressed.KeyT || tp.radio || gbp(12) || gbp(15));
+  I.job = !!(pressed.KeyJ || tp.job || gbp(13));
+  I.map = !!(pressed.KeyM || tp.map || gbp(8) || gbp(14));
   I.cam = !!(pressed.KeyC || gbp(11));
-  I.pause = !!(pressed.Escape || pressed.KeyP || touch.btnPressed.pause || gbp(9));
+  I.pause = !!(pressed.Escape || pressed.KeyP || tp.pause || gbp(9));
   mouse.wheel = 0; mouse.leftPressed = false;
   for (const k in pressed) delete pressed[k];
   for (const k in touch.btnPressed) delete touch.btnPressed[k];
@@ -787,6 +877,7 @@ function generateCity() {
         if (b.special === 'spray' || b.special === 'safehouse') { // garage door
           bProps.add(cx, CURB, z0 + 0.95, 9, 4.4, 0.2, 0, 0x50545c);
         }
+        if (b.special === 'safehouse') bProps.add(cx - 16, CURB, z0 + 0.95, 1.7, 2.6, 0.2, 0, 0x3b2a20);
         bNeon.add(cx, CURB + Math.min(h - 3, 7.5) - 2.4, z0 + 0.9, 17, 0.25, 0.25, 0, info.neon);
       } else {
         // normal city block: subdivide into lots
@@ -1306,7 +1397,7 @@ class Vehicle {
           if (imp > 6) {
             this.damage((imp - 6) * 2.0 * (this === player.car ? 0.55 : 1));
             if (imp > 7) { fxSparks(_cp.x - hit.nx * this.r, 0.6, _cp.z - hit.nz * this.r, 8); this.heading += (Math.random() - 0.5) * 0.15; }
-            if (this === player.car) { SFX.thud(imp / 20); camShake(clamp(imp / 30, 0, 0.6)); }
+            if (this === player.car) { SFX.thud(imp / 20); camShake(clamp(imp / 30, 0, 0.6)); buzz(Math.min(80, imp * 3)); }
           }
         }
       }
@@ -1416,12 +1507,12 @@ const player = {
   weapon: 'pistol', inv: null, fireT: 0, reloadT: 0, aimT: 0, knockT: 0, dead: false, stats: null, jobs: null, hurtFlash: 0,
 };
 function freshInventory() { return { fist: { owned: true, mag: 0, ammo: 0 }, pistol: { owned: true, mag: 12, ammo: 48 }, smg: { owned: false, mag: 0, ammo: 0 }, shotgun: { owned: false, mag: 0, ammo: 0 } }; }
-function freshStats() { return { kills: 0, cops: 0, cars: 0, missions: 0, earned: 0, wrecks: 0, deaths: 0, arrests: 0, dist: 0 }; }
+function freshStats() { return { kills: 0, cops: 0, cars: 0, missions: 0, earned: 0, wrecks: 0, deaths: 0, arrests: 0, dist: 0, fares: 0, vigil: 0 }; }
 const cam = { yaw: 0, pitch: -0.18, carOff: 0, carPitch: -0.18, lookT: 0, shake: 0, far: false, fov: 65 };
 function camShake(a) { cam.shake = Math.max(cam.shake, a); }
 const lerpAngle = (a, b, t) => a + angDiff(a, b) * t;
 const focusPos = () => player.car ? player.car.pos : player.pos;
-const keyName = a => IS_TOUCH ? ({ use: 'USE', enter: 'CAR', fire: 'FIRE' }[a]) : ({ use: 'E', enter: 'F', fire: 'CLICK' }[a]);
+const keyName = a => touchMode ? ({ use: 'USE', enter: 'CAR', fire: 'FIRE' }[a]) : ({ use: 'E', enter: 'F', fire: 'CLICK' }[a]);
 
 // ---------------------------------------------------------------- player
 function addMoney(n, silent) {
@@ -1432,7 +1523,7 @@ function addMoney(n, silent) {
 function damagePlayer(n, src) {
   if (player.dead || game.state !== 'play') return;
   if (player.armor > 0) { const a = Math.min(player.armor, n * 0.7); player.armor -= a; n -= a; }
-  player.health -= n; player.hurtFlash = 1; SFX.hurt();
+  player.health -= n; player.hurtFlash = 1; SFX.hurt(); buzz(35);
   if (player.health <= 0) { player.health = 0; playerDown('dead'); }
 }
 function updatePlayer(dt) {
@@ -1442,6 +1533,8 @@ function updatePlayer(dt) {
   if (I.radio && p.car) { radio.station = (radio.station + 1) % STATIONS.length; setRadio(true); radio.step = 0; showRadio(); }
   if (I.cam) cam.far = !cam.far;
   if (p.car) updatePlayerCar(dt); else updatePlayerFoot(dt);
+  if (!p.car && I.aimPressed && (touchMode || gamepadActive) && p.weapon !== 'fist') cam.lock = aimTarget(0.6);
+  if (!I.aim || (cam.lock && !cam.lock.alive)) cam.lock = null;
   // weapons
   if (I.weapSlot && p.inv[I.weapSlot].owned) switchWeapon(I.weapSlot);
   else if (I.weapNext) cycleWeapon(1); else if (I.weapPrev) cycleWeapon(-1);
@@ -1516,7 +1609,7 @@ function enterVehicle(v) {
   if (v.t.police && v.copsInside === 0 && v.ai && v.ai.mode === 'parked' && wanted.stars === 0) crime('stealCop');
   v.copsInside = 0; v.driver = 'player'; v.ai = null; v.persistent = v.persistent || false;
   if (v.slot) { v.slot.car = null; v.slot = null; }
-  p.car = v; p.human.g.visible = false; p.reloadT = 0;
+  p.car = v; p.human.g.visible = false; p.reloadT = 0; touch.aimToggle = false; cam.lock = null;
   if (!v.stolen) { v.stolen = true; p.stats.cars++; }
   cam.yaw = v.heading; cam.carOff = 0;
   if (v.t.police) { p.inv.pistol.ammo += 12; }
@@ -1597,6 +1690,7 @@ function playerFire() {
   if (inv.mag <= 0) { if (inv.ammo > 0) startReload(); else { SFX.click(); cycleWeapon(1); } return; }
   inv.mag--;
   camera.getWorldDirection(_d);
+  if ((touchMode || gamepadActive) && !p.car) { const t = aimTarget(I.aim ? 0.2 : 0.12, w.range); if (t) _d.set(t.pos.x - camera.position.x, t.pos.y + 1.3 - camera.position.y, t.pos.z - camera.position.z).normalize(); }
   if (p.car) { const v = p.car, [fx, fz] = v.fwd(); const side = Math.sign(-(_d.x * -fz + _d.z * fx)) || 1; _m.set(v.pos.x - fz * side * 0 + _d.x * 1.5, v.pos.y + 1.5, v.pos.z + _d.z * 1.5); }
   else { p.human.g.updateMatrixWorld(true); _m.set(0, -0.62, 0.32); p.human.armR.localToWorld(_m); }
   const pc = p.car ? p.car.pos : p.pos;
@@ -1617,6 +1711,21 @@ function playerFire() {
   gunshotEvent(p.pos, true);
   if (inv.mag === 0 && inv.ammo > 0) startReload();
 }
+// soft lock-on for touch and gamepad players
+const _ad = new V3();
+function aimTarget(maxAng, range = 60) {
+  camera.getWorldDirection(_ad);
+  const pp = player.pos; let best = null, bs = maxAng;
+  for (const t of peds) {
+    if (!t.alive) continue;
+    const dx = t.pos.x - camera.position.x, dy = t.pos.y + 1.25 - camera.position.y, dz = t.pos.z - camera.position.z, L = Math.hypot(dx, dy, dz);
+    if (L > range || dist2(t.pos.x, t.pos.z, pp.x, pp.z) < 1) continue;
+    if ((t.pos.x - pp.x) * _ad.x + (t.pos.z - pp.z) * _ad.z < 0) continue;
+    const ang = Math.acos(clamp((dx * _ad.x + dy * _ad.y + dz * _ad.z) / L, -1, 1)) * (t.kind === 'civ' ? 1 : 0.6);
+    if (ang < bs && lineClear(pp.x, pp.y + 1.5, pp.z, t.pos.x, t.pos.y + 1.3, t.pos.z)) { bs = ang; best = t; }
+  }
+  return best;
+}
 function punch() {
   const p = player; if (p.car) return;
   const fx = Math.sin(p.heading), fz = Math.cos(p.heading);
@@ -1629,7 +1738,7 @@ function punch() {
 }
 function gunshotEvent(pos, byPlayer) {
   for (const ped of peds) if (ped.alive && ped.kind === 'civ' && dist2(ped.pos.x, ped.pos.z, pos.x, pos.z) < 45 * 45) ped.flee(pos, rand(7, 12));
-  if (byPlayer) { crime('shots', pos); if (mission && mission.onGunshot) mission.onGunshot(pos); }
+  if (byPlayer) { if (!(mission && mission.kind === 'vigilante')) crime('shots', pos); if (mission && mission.onGunshot) mission.onGunshot(pos); }
 }
 
 // ---------------------------------------------------------------- pedestrians
@@ -1657,7 +1766,7 @@ class Ped {
     let best = 0, bd = 1e9; for (let k = 0; k < 4; k++) { const [x, z] = cornerPos(i, j, k); const d = dist2(x, z, this.pos.x, this.pos.z); if (d < bd) { bd = d; best = k; } }
     this.path = { i, j, k: best, dir: Math.random() < 0.5 ? 1 : -1 }; this.state = 'walk';
   }
-  flee(from, t = 8) { if (!this.alive || this.kind !== 'civ') return; this.state = 'flee'; this.t = t; this.fleeFrom.copy(from); }
+  flee(from, t = 8) { if (!this.alive || this.kind !== 'civ' || this.mission) return; this.state = 'flee'; this.t = t; this.fleeFrom.copy(from); }
   hurt(dmg, dir, src) {
     if (!this.alive) return;
     this.health -= dmg; fxHit(this.pos.x, this.pos.y + 1.2, this.pos.z);
@@ -1721,8 +1830,11 @@ class Ped {
     this.pos.y = lerp(this.pos.y, groundAt(this.pos.x, this.pos.z), clamp(dt * 15, 0, 1));
     this.h.g.rotation.y = this.heading;
     this.h.animate(this.speedNow, dt, aiming, false);
+    if (this.state === 'hail') { this.h.armR.rotation.x = -2.7 + Math.sin(game.elapsed * 9) * 0.25; this.h.armR.rotation.z = -0.2; }
   }
   civAI(dt) {
+    if (this.state === 'hail') { const f = focusPos(); this.heading = lerpAngle(this.heading, Math.atan2(f.x - this.pos.x, f.z - this.pos.z), 1 - Math.exp(-6 * dt)); return; }
+    if (this.state === 'board') { if (this.boardTo) this.moveToward(this.boardTo.x, this.boardTo.z, 2.6, dt); return; }
     if (this.state === 'flee') {
       this.t -= dt;
       let dx = this.pos.x - this.fleeFrom.x, dz = this.pos.z - this.fleeFrom.z; const d = Math.hypot(dx, dz) || 1;
@@ -1853,7 +1965,7 @@ function trafficDrive(v, dt) {
   speedControl(v, target);
   if (target === 0 && Math.abs(v.vF) < 0.5) { ai.waitT = (ai.waitT || 0) + dt; if (ai.waitT > 4) { ai.ignoreT = 1.6; ai.waitT = 0; } if (ai.waitT > 1.8 && !player.car && dist2(player.pos.x, player.pos.z, v.pos.x, v.pos.z) < 140 && !ai.honked) { ai.honked = true; honkAt(v); } } else { ai.waitT = 0; ai.honked = false; }
   // patrolling police notice crimes via crime(); join pursuit
-  if (v.t.police && wanted.stars > 0 && dist2(v.pos.x, v.pos.z, focusPos().x, focusPos().z) < 160 * 160) { v.ai = { mode: 'chase', navT: 0 }; v.siren = true; }
+  if (v.t.police && wanted.stars > 0 && (wanted.chaseCount || 0) < (wanted.desired || 0) && dist2(v.pos.x, v.pos.z, focusPos().x, focusPos().z) < 160 * 160) { v.ai = { mode: 'chase', navT: 0 }; v.siren = true; wanted.chaseCount = (wanted.chaseCount || 0) + 1; }
 }
 function honkAt(v) { if (!AC) return; const d = camera.position.distanceTo(v.pos); const t = AC.currentTime; const g = att(d, 0.12); tone('square', 370, t, 0.35, g, null, 1300); tone('square', 466, t, 0.35, g, null, 1300); }
 function navTo(v, tx, tz, dt, maxSpeed) {
@@ -1915,7 +2027,19 @@ function policeDrive(v, dt) {
   }
   let tx = tp.x, tz = tp.z;
   if (player.car) { tx += player.car.vel.x * clamp(d / 30, 0.2, 1.2); tz += player.car.vel.y * clamp(d / 30, 0.2, 1.2); }
-  navTo(v, tx, tz, dt, v.t.max * (wanted.stars >= 3 ? 0.98 : 0.9));
+  let max = v.t.max * (wanted.stars >= 3 ? 0.98 : 0.9);
+  if (player.car && player.car.speed < 6) max = clamp((d - 9) * 1.1, 4, max);
+  navTo(v, tx, tz, dt, max);
+}
+function fleeDrive(v, dt) {
+  const ai = v.ai, f = focusPos();
+  ai.fleeT = (ai.fleeT || 0) - dt;
+  if (ai.fleeT <= 0 || dist2(v.pos.x, v.pos.z, ai.tx, ai.tz) < 400) {
+    ai.fleeT = 3; let best = null, bd = -1e9;
+    for (let k = 0; k < 14; k++) { const i = randi(0, N), j = randi(0, N), x = nodeX(i), z = nodeX(j); const d = dist2(x, z, f.x, f.z) - dist2(x, z, v.pos.x, v.pos.z) * 0.6; if (d > bd) { bd = d; best = [x, z]; } }
+    ai.tx = best[0]; ai.tz = best[1];
+  }
+  navTo(v, ai.tx, ai.tz, dt, v.t.max * (ai.speedK || 0.8));
 }
 function deployCops(v) {
   const [fx, fz] = v.fwd();
@@ -1977,6 +2101,7 @@ function updateVehicles(dt) {
       else if (v.ai.mode === 'chase') policeDrive(v, dt);
       else if (v.ai.mode === 'race') raceDrive(v, dt);
       else if (v.ai.mode === 'leave') navTo(v, v.ai.tx, v.ai.tz, dt, 20);
+      else if (v.ai.mode === 'flee') fleeDrive(v, dt);
       else if (v.ai.mode === 'parked') { v.throttle = 0; v.brake = 1; }
     } else if (v !== player.car) { v.throttle = 0; v.brake = 0; v.rev = false; v.handbrake = !v.dead; v.steer *= 0.9; }
     const far = dist2(v.pos.x, v.pos.z, f.x, f.z) > 240 * 240 && !v.persistent && !(v.ai && v.ai.mode === 'chase');
@@ -2086,8 +2211,9 @@ function updateWanted(dt) {
     if (v.siren && !v.dead) nearSiren = Math.min(nearSiren, camera.position.distanceTo(v.pos));
   }
   if (AC) setSiren(game.state === 'play' ? clamp(1 - nearSiren / 140, 0, 1) : 0);
+  wanted.chaseCount = chase; wanted.desired = [0, 1, 2, 3, 5, 6][s];
   if (s === 0 || player.dead) { wanted.seen = false; return; }
-  const desired = [0, 1, 2, 3, 5, 6][s];
+  const desired = wanted.desired;
   wanted.spawnCD -= dt;
   if (chase < desired && wanted.spawnCD <= 0) { spawnPoliceCar(); wanted.spawnCD = 3.5 - s * 0.4; }
   // line of sight from cops
@@ -2153,11 +2279,13 @@ function buildPOIs() {
   add('job', new V3((s.ax + s.bx) / 2, 0, (s.az + s.bz) / 2), 5, 0xff2e88, { giver: 'nitro', name: 'Nitro', desc: 'street races', needCar: true, icon: 'R' });
   add('armory', frontOf(specialPos('armory')), 2.4, 0x5cff8a, { name: 'Armory', icon: 'A' });
   for (const b of specialsOf('spray')) add('spray', frontOf(b, 4), 4.2, 0xb06cff, { name: 'Spray Shop', icon: 'S' });
-  add('safe', frontOf(specialPos('safehouse')), 2.4, 0x22e4ff, { name: 'Safehouse', icon: 'H' });
+  const sh = specialPos('safehouse');
+  add('safe', new V3(sh.cx - 16, CURB, sh.cz - BLOCK / 2 + 2.2), 2.4, 0x22e4ff, { name: 'Safehouse', icon: 'H' });
+  add('garage', frontOf(sh, 4), 4.2, 0x22e4ff, { name: 'Garage', icon: 'G' });
 }
 function checkInteractions() {
   game.usedThisFrame = false;
-  const p = player, f = focusPos(); let prompt = null;
+  const p = player, f = focusPos(); let prompt = null, ctxUse = false;
   for (const o of POI) {
     o.marker.visible = !(o.type === 'job' && mission);
     if (dist2(f.x, f.z, o.pos.x, o.pos.z) > o.r * o.r) continue;
@@ -2165,26 +2293,37 @@ function checkInteractions() {
       if (mission) continue;
       if (o.needCar && !p.car) { prompt = `<b>${o.name}</b>: come back with a car to race.`; continue; }
       if (!o.needCar && p.car) { prompt = `Get out of the car to talk to ${o.name}.`; continue; }
-      prompt = `Press <kbd>${keyName('use')}</kbd> ${o.name} — ${o.desc}`;
+      prompt = `Press <kbd>${keyName('use')}</kbd> ${o.name} — ${o.desc}`; ctxUse = true;
       if (I.use) { game.usedThisFrame = true; startMission(o.giver); }
     } else if (o.type === 'armory') {
-      if (p.car) continue; prompt = `Press <kbd>${keyName('use')}</kbd> to shop at the Armory`;
+      if (p.car) continue; prompt = `Press <kbd>${keyName('use')}</kbd> to shop at the Armory`; ctxUse = true;
       if (I.use) { game.usedThisFrame = true; openShop(); }
     } else if (o.type === 'spray') {
       if (!p.car) { prompt = 'Drive a vehicle in here to respray it.'; continue; }
-      prompt = `Press <kbd>${keyName('use')}</kbd> Respray &amp; repair — $100`;
+      prompt = `Press <kbd>${keyName('use')}</kbd> Respray &amp; repair — $100`; ctxUse = true;
       if (I.use) { game.usedThisFrame = true; doSpray(); }
     } else if (o.type === 'safe') {
-      if (p.car) continue; prompt = `Press <kbd>${keyName('use')}</kbd> to save &amp; rest`;
+      if (p.car) continue; prompt = `Press <kbd>${keyName('use')}</kbd> to save &amp; rest`; ctxUse = true;
       if (I.use) { game.usedThisFrame = true; doSave(); }
+    } else if (o.type === 'garage') {
+      const n = player.garage.length;
+      if (p.car) { prompt = n >= 3 ? 'Your garage is full (3/3). Take a car out first.' : `Press <kbd>${keyName('use')}</kbd> to park this ${p.car.t.name} in your garage (${n}/3)`; ctxUse = n < 3; if (I.use && n < 3) { game.usedThisFrame = true; storeCar(); } }
+      else if (n) { prompt = `Press <kbd>${keyName('use')}</kbd> to open your garage (${n}/3)`; ctxUse = true; if (I.use) { game.usedThisFrame = true; openGarage(); } }
+      else prompt = 'Your garage is empty. Drive a car in here to keep it.';
     }
   }
   if (!prompt && mission && mission.prompt) prompt = mission.prompt;
-  if (!prompt && !p.car && !p.dead) {
+  let ctxCar = !!p.car;
+  if (!p.car && !p.dead) {
     let best = null, bd = 4.2 * 4.2;
     for (const v of vehicles) { if (v.dead) continue; const d = dist2(v.pos.x, v.pos.z, p.pos.x, p.pos.z); if (d < bd) { bd = d; best = v; } }
-    if (best && !(best.ai && best.ai.mode === 'race')) prompt = `Press <kbd>${keyName('enter')}</kbd> to ${best.driver === 'ai' || best.copsInside ? 'steal' : 'get in'} the ${best.t.name}`;
+    if (best && !(best.ai && best.ai.mode === 'race')) { ctxCar = true; if (!prompt) prompt = `Press <kbd>${keyName('enter')}</kbd> to ${best.driver === 'ai' || best.copsInside ? 'steal' : 'get in'} the ${best.t.name}`; }
   }
+  const sideKind = p.car && !p.car.dead ? (p.car.type === 'taxi' ? 'taxi' : p.car.t.police ? 'vigilante' : null) : null;
+  game.ctxJob = sideKind && (!mission || mission.side) ? (mission && mission.side ? 'STOP' : sideKind === 'taxi' ? 'TAXI' : 'VIGIL') : null;
+  if (!prompt && sideKind && !mission && p.car.speed < 3) { prompt = `Press <kbd>${touchMode ? 'JOB' : 'J'}</kbd> to start ${sideKind === 'taxi' ? 'taxi fares' : 'vigilante'}`; }
+  if (I.job && game.ctxJob) { if (mission && mission.side) { endMission(false, '', 0, true); toast(sideKind === 'taxi' ? 'Taxi shift over.' : 'Off duty.'); } else { game.sideHinted = true; startSide(sideKind); } }
+  game.ctxUse = ctxUse; game.ctxCar = ctxCar;
   if (wanted.arrestT > 0.2) prompt = '<b style="color:#6cb6ff">GETTING ARRESTED — MOVE!</b>';
   setPrompt(prompt);
 }
@@ -2193,6 +2332,7 @@ function checkInteractions() {
 let shopSel = 0;
 function shopItems() {
   const inv = player.inv;
+  if (game.shopKind === 'garage') return player.garage.map((c, i) => ({ label: (CAR_TYPES[c.type] || CAR_TYPES.sedan).name, sub: 'Take it out for a drive', price: 0, color: c.color, buy() { takeOutCar(i); } }));
   return [
     { label: 'Pistol ammo', sub: '+36 rounds', price: 60, buy() { inv.pistol.owned = true; inv.pistol.ammo += 36; } },
     inv.smg.owned ? { label: 'SMG ammo', sub: '+90 rounds', price: 120, buy() { inv.smg.ammo += 90; } }
@@ -2205,8 +2345,9 @@ function shopItems() {
 }
 function renderShop() {
   const items = shopItems();
-  $('shopPanel').innerHTML = `<h2>ARMORY</h2><div style="font-family:var(--hud);font-size:24px;color:var(--green);margin-bottom:10px">${fmtMoney(player.money)}</div>` +
-    items.map((it, i) => `<div class="item ${it.disabled || player.money < it.price ? 'no' : ''}" data-i="${i}" style="${i === shopSel ? 'background:rgba(34,228,255,.18)' : ''}"><div>${i + 1}. ${it.label}<small>${it.disabled ? 'Already maxed' : it.sub}</small></div><div class="p">${fmtMoney(it.price)}</div></div>`).join('') +
+  const gar = game.shopKind === 'garage';
+  $('shopPanel').innerHTML = `<h2>${gar ? 'GARAGE' : 'ARMORY'}</h2><div style="font-family:var(--hud);font-size:24px;color:var(--green);margin-bottom:10px">${gar ? player.garage.length + ' / 3 CARS' : fmtMoney(player.money)}</div>` +
+    items.map((it, i) => `<div class="item ${it.disabled || player.money < it.price ? 'no' : ''}" data-i="${i}" style="${i === shopSel ? 'background:rgba(34,228,255,.18)' : ''}"><div>${gar ? `<span style="display:inline-block;width:14px;height:14px;border-radius:3px;margin-right:8px;vertical-align:-1px;background:#${it.color.toString(16).padStart(6, '0')}"></span>` : `${i + 1}. `}${it.label}<small>${it.disabled ? 'Already maxed' : it.sub}</small></div><div class="p">${gar ? 'TAKE OUT' : fmtMoney(it.price)}</div></div>`).join('') +
     `<button class="btn alt" id="shopLeave" style="margin-top:12px">LEAVE</button>`;
   $('shopPanel').querySelectorAll('.item').forEach(el => el.onclick = () => buyItem(+el.dataset.i));
   $('shopLeave').onclick = closeShop;
@@ -2217,15 +2358,15 @@ function buyItem(i) {
   if (player.money < it.price) { SFX.fail(); toast("You can't afford that."); return; }
   addMoney(-it.price, true); it.buy(); SFX.pickup(); renderShop();
 }
-function openShop() {
-  game.shopOpen = true; game.state = 'shop'; shopSel = 0;
+function openShop(kind = 'armory') {
+  game.shopKind = kind; game.shopOpen = true; game.state = 'shop'; shopSel = 0; setVis('touchUI', false);
   if (isLocked()) { game.ignoreUnlock = true; document.exitPointerLock(); }
   renderShop(); $('shop').classList.remove('hidden'); setEngine(false); setSiren(0);
 }
-function closeShop() { game.shopOpen = false; game.state = 'play'; $('shop').classList.add('hidden'); lockPointer(); SFX.ui(); }
+function closeShop() { game.shopOpen = false; game.state = 'play'; $('shop').classList.add('hidden'); setVis('touchUI', touchMode); lockPointer(); SFX.ui(); }
 function shopInput() {
   const gp = pollGamepad(), n = shopItems().length;
-  if (pressed.Escape || pressed.KeyE || (gp && gpPressed[1])) closeShop();
+  if (!n || pressed.Escape || pressed.KeyE || (gp && gpPressed[1])) { if (game.shopOpen) closeShop(); }
   else if (pressed.ArrowDown || pressed.KeyS || (gp && gpPressed[13])) { shopSel = (shopSel + 1) % n; renderShop(); }
   else if (pressed.ArrowUp || pressed.KeyW || (gp && gpPressed[12])) { shopSel = (shopSel + n - 1) % n; renderShop(); }
   else if (pressed.Enter || pressed.Space || (gp && gpPressed[0])) buyItem(shopSel);
@@ -2246,9 +2387,7 @@ function doSpray() {
     toast(had ? 'Fresh paint. The cops have no idea who you are.' : 'Fresh paint, fixed engine. Looking sharp.', 3);
   });
 }
-function saveData() { return { v: 1, money: player.money, inv: player.inv, weapon: player.weapon, stats: player.stats, jobs: player.jobs, time: game.time, armor: player.armor }; }
-function doSave() { player.health = 100; SFX.pickup(); toast(writeSave(saveData()) ? 'Game saved. Health restored.' : 'Health restored. (Saving is blocked in this browser.)'); }
-function autoSave() { writeSave(saveData()); }
+function doSave() { player.health = 100; SFX.pickup(); toast('Rested. Health restored.', 2); openSlots('save'); }
 
 // ---------------------------------------------------------------- pickups
 const pickups = [];
@@ -2327,9 +2466,10 @@ function endMission(pass, msg = '', reward = 0, silent = false) {
   if (m.cleanup) m.cleanup();
   for (const mk of m.markers) removeObj(mk);
   game.freezeCar = 0;
+  if (m.side) { if (!silent && msg) { toast(msg, 3); SFX.fail(); } return; }
   if (pass) {
     addMoney(reward); player.jobs[m.giver] = (player.jobs[m.giver] || 0) + 1; player.stats.missions++;
-    bigText('MISSION PASSED', '+' + fmtMoney(reward), '#ffc23d', 4); SFX.pass(); autoSave();
+    bigText('MISSION PASSED', '+' + fmtMoney(reward), '#ffc23d', 4); SFX.pass(); saveTo('auto', true);
   } else if (!silent) { bigText('MISSION FAILED', msg, '#ff4d4d', 3.5); SFX.fail(); }
 }
 function mStealCar(lvl) {
@@ -2531,55 +2671,101 @@ function pauseGame() {
   if (game.state !== 'play') return;
   game.state = 'pause'; setEngine(false); if (AC) setSiren(0); setHorn(false);
   const s = player.stats;
-  $('statsList').innerHTML = [['Cash', fmtMoney(player.money)], ['Jobs done', s.missions], ['Cars taken', s.cars], ['Takedowns', s.kills], ['Cops dropped', s.cops], ['Wrecks', s.wrecks], ['Distance', (s.dist / 1000).toFixed(1) + ' km'], ['Busted / flatlined', s.arrests + ' / ' + s.deaths]].map(([a, b]) => `<span>${a}</span><span>${b}</span>`).join('');
+  $('statsList').innerHTML = [['Completion', completion() + '%'], ['Cash', fmtMoney(player.money)], ['Jobs done', s.missions], ['Eon Chips', chipsGot() + ' / ' + CHIP_TOTAL], ['Taxi fares', s.fares || 0], ['Vigilante best', 'Level ' + (s.vigil || 0)], ['Cars taken', s.cars], ['Takedowns', s.kills], ['Cops dropped', s.cops], ['Distance', (s.dist / 1000).toFixed(1) + ' km'], ['Busted / flatlined', s.arrests + ' / ' + s.deaths]].map(([a, b]) => `<span>${a}</span><span>${b}</span>`).join('');
   document.querySelectorAll('[data-m]').forEach(c => c.classList.toggle('on', +c.dataset.m === settings.music));
   $('pause').classList.remove('hidden'); setVis('touchUI', false);
 }
-function resumeGame() { $('pause').classList.add('hidden'); $('controls').classList.add('hidden'); game.state = 'play'; if (IS_TOUCH) setVis('touchUI', true); lockPointer(); SFX.ui(); }
+function resumeGame() { $('pause').classList.add('hidden'); $('controls').classList.add('hidden'); $('slots').classList.add('hidden'); game.state = 'play'; if (touchMode) setVis('touchUI', true); lockPointer(); SFX.ui(); }
 function showMenu() {
   game.state = 'menu';
   setVis('hud', false); setVis('touchUI', false);
+  $('pause').classList.add('hidden');
   $('menu').classList.remove('hidden');
-  $('bContinue').disabled = !loadSave();
-  if ($('bContinue').disabled) $('bContinue').style.display = 'none';
+  const has = anySave();
+  $('bContinue').style.display = has ? '' : 'none';
+  $('bLoad').style.display = has ? '' : 'none';
   document.querySelectorAll('[data-q]').forEach(c => c.classList.toggle('on', c.dataset.q === settings.quality));
+  document.querySelectorAll('[data-m]').forEach(c => c.classList.toggle('on', +c.dataset.m === settings.music));
+  playMenuMusic();
 }
 function newGame(save) {
-  initAudio();
+  initAudio(); stopMenuMusic(); goFullscreen();
+  if (mission) endMission(false, '', 0, true);
+  if (player.car) { const v = player.car; player.car = null; v.driver = null; }
+  setRadio(false); setSiren(0);
   player.inv = save && save.inv ? save.inv : freshInventory();
   player.money = save ? save.money : 500; player.stats = Object.assign(freshStats(), save && save.stats || {});
   player.jobs = save && save.jobs || {}; player.weapon = save && save.weapon || 'pistol'; player.armor = save && save.armor || 0;
-  player.health = 100; player.dead = false; player.car = null; player.knockT = 0;
+  player.health = save && save.health ? clamp(save.health, 1, 100) : 100;
+  player.dead = false; player.knockT = 0; player.reloadT = 0; player.vel.set(0, 0, 0);
+  player.garage = save && Array.isArray(save.garage) ? save.garage.slice(0, 3) : [];
+  setChips(save && save.chips || []);
+  clearWaypoint();
   if (save && typeof save.time === 'number') game.time = save.time;
   if (!player.human) player.human = new Human({ shirt: 0x17a398, sleeves: 0x17a398, pants: 0x1f2a44, skin: 0xc68a5e, hair: 0x141010, armed: true });
-  const sp = frontOf(specialPos('safehouse'), 2.2); player.pos.copy(sp); player.pos.z -= 5.5; player.pos.y = 0; player.heading = Math.PI;
-  cam.yaw = Math.PI; cam.pitch = -0.15;
+  const h = player.human; h.fall = 0; h.body.rotation.set(0, 0, 0); h.body.position.y = 0; h.g.visible = true;
+  const safe = POI.find(o => o.type === 'safe').pos;
+  const spawn = new V3(safe.x, 0, safe.z - 3.5); let yaw = Math.PI;
+  if (save && Array.isArray(save.pos)) { _cp.set(clamp(+save.pos[0] || 0, -LIMIT + 2, LIMIT - 2), 0, clamp(+save.pos[1] || 0, -LIMIT + 2, LIMIT - 2)); collideCircle(_cp, 1.2, 0.5); spawn.set(_cp.x, 0, _cp.z); yaw = +save.heading || 0; }
+  spawn.y = groundAt(spawn.x, spawn.z);
+  player.pos.copy(spawn); player.heading = yaw; cam.yaw = yaw; cam.pitch = -0.15; cam.lock = null;
   clearWanted(true);
-  for (let i = vehicles.length - 1; i >= 0; i--) if (dist2(vehicles[i].pos.x, vehicles[i].pos.z, sp.x, sp.z) < 15 * 15 && vehicles[i].driver !== 'ai') vehicles[i].dispose();
-  $('menu').classList.add('hidden'); setVis('hud', true); if (IS_TOUCH) setVis('touchUI', true);
-  game.state = 'play'; lockPointer();
+  for (let i = vehicles.length - 1; i >= 0; i--) { const v = vehicles[i], d = dist2(v.pos.x, v.pos.z, spawn.x, spawn.z); if ((d < 15 * 15 && v.driver !== 'ai') || d < 7 * 7) v.dispose(); }
+  for (let i = peds.length - 1; i >= 0; i--) if (peds[i].kind !== 'civ' && !peds[i].mission) peds[i].dispose();
+  $('menu').classList.add('hidden'); $('pause').classList.add('hidden'); $('slots').classList.add('hidden');
+  setVis('hud', true); setVis('touchUI', touchMode);
+  game.state = 'play'; game.autoT = 0; lockPointer();
+  if (save && save.car && CAR_TYPES[save.car.type]) { const v = new Vehicle(save.car.type, spawn.x, spawn.z, yaw, save.car.color); v.stolen = true; enterVehicle(v); }
   if (!save) {
     const tips = [
       'Welcome to <b>Eon City</b>. Pink markers on your map are people with work for you.',
       `Walk up to any car and press <b>${keyName('enter')}</b> to take it — whether or not it's yours.`,
       'Crimes near cops earn wanted stars. Break line of sight until the stars stop flashing.',
-      'The <b>Armory</b> (green) sells guns. <b>Spray shops</b> (purple) make the heat disappear.',
-      'Save your progress at the <b>Safehouse</b> (cyan) right behind you.',
+      `Open the <b>map</b> (${touchMode ? 'MAP button' : 'M'}) and tap a spot to set a GPS route.`,
+      'Your <b>Safehouse</b> (cyan) is right here: save your game and park up to 3 cars in the garage.',
     ];
     tips.forEach((t, k) => setTimeout(() => { if (game.state === 'play') toast(t, 5.5); }, 1200 + k * 6500));
   } else toast('Welcome back to <b>Eon City</b>.', 3);
 }
+function onTouchModeChange() {
+  if (game.state === 'play') setVis('touchUI', touchMode);
+  checkRotate(); hc.cross = null;
+}
+function checkRotate() { const show = touchMode && innerHeight > innerWidth && !game.rotateOk; $('rotate').classList.toggle('hidden', !show); if (show && game.state === 'play') pauseGame(); }
+addEventListener('resize', () => { checkRotate(); });
+function goFullscreen() {
+  if (!touchMode) return;
+  const el = document.documentElement, rq = el.requestFullscreen || el.webkitRequestFullscreen;
+  if (!rq || document.fullscreenElement || document.webkitFullscreenElement) return;
+  try {
+    const p = rq.call(el, { navigationUI: 'hide' });
+    const lock = () => { try { const q = screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape'); if (q && q.catch) q.catch(() => { }); } catch (e) { } };
+    if (p && p.then) p.then(lock).catch(() => { }); else lock();
+  } catch (e) { }
+}
 function wireMenus() {
   $('bNew').onclick = () => { SFX.ui(); newGame(null); };
-  $('bContinue').onclick = () => { SFX.ui(); newGame(loadSave()); };
+  $('bContinue').onclick = () => { SFX.ui(); newGame(latestSave()); };
+  $('bLoad').onclick = () => { SFX.ui(); openSlots('load'); };
+  $('bSave').onclick = () => { SFX.ui(); openSlots('save'); };
+  $('bPLoad').onclick = () => { SFX.ui(); openSlots('load'); };
+  $('bPMap').onclick = () => { $('pause').classList.add('hidden'); game.state = 'play'; openMap(); };
   $('bControls').onclick = () => { $('controls').classList.remove('hidden'); };
   $('bPControls').onclick = () => { $('controls').classList.remove('hidden'); };
   $('bCtlBack').onclick = () => { $('controls').classList.add('hidden'); };
   $('bResume').onclick = resumeGame;
-  $('bQuit').onclick = () => { $('pause').classList.add('hidden'); if (mission) endMission(false, '', 0, true); if (player.car) exitVehicle(); if (player.human) player.human.g.visible = false; setRadio(false); setSiren(0); showMenu(); };
+  $('bMapClose').onclick = closeMap;
+  $('bRotateOk').onclick = () => { game.rotateOk = true; checkRotate(); goFullscreen(); };
+  $('bQuit').onclick = () => { $('pause').classList.add('hidden'); if (!player.dead) saveTo('auto', true); if (mission) endMission(false, '', 0, true); if (player.car) exitVehicle(); if (player.human) player.human.g.visible = false; setRadio(false); setSiren(0); showMenu(); };
   document.querySelectorAll('[data-q]').forEach(c => c.onclick = () => { settings.quality = c.dataset.q; saveSettings(); applyQuality(); document.querySelectorAll('[data-q]').forEach(x => x.classList.toggle('on', x.dataset.q === settings.quality)); });
-  document.querySelectorAll('[data-m]').forEach(c => c.onclick = () => { settings.music = +c.dataset.m; saveSettings(); if (musicBus) musicBus.gain.value = settings.music * 0.55; document.querySelectorAll('[data-m]').forEach(x => x.classList.toggle('on', +x.dataset.m === settings.music)); });
-  if (IS_TOUCH) { setupTouch(); document.body.classList.add('touch'); }
+  document.querySelectorAll('[data-m]').forEach(c => c.onclick = () => {
+    settings.music = +c.dataset.m; saveSettings(); if (musicBus) musicBus.gain.value = settings.music * 0.55;
+    document.querySelectorAll('[data-m]').forEach(x => x.classList.toggle('on', +x.dataset.m === settings.music));
+    if (game.state === 'menu') { if (settings.music > 0) { if (menuMusic.paused) playMenuMusic(); else menuMusic.volume = menuMusicVol(); } else stopMenuMusic(); }
+  });
+  setupTouch();
+  if (touchMode) document.body.classList.add('touch');
+  checkRotate();
 }
 
 // ---------------------------------------------------------------- minimap
@@ -2617,6 +2803,11 @@ function drawMinimap() {
     g.beginPath(); g.arc(bx, by, size, 0, Math.PI * 2); g.fill(); g.stroke();
     if (label) { g.fillStyle = '#000'; g.font = `bold ${size * 1.3}px Rajdhani, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(label, bx, by + 1); }
   };
+  if (gps.path.length > 1) {
+    g.save(); g.strokeStyle = gps.color; g.globalAlpha = 0.85; g.lineWidth = 9; g.lineCap = g.lineJoin = 'round'; g.beginPath();
+    gps.path.forEach(([x, z], i) => { const [sx, sy] = toS(x, z); if (i) g.lineTo(sx, sy); else g.moveTo(sx, sy); }); g.stroke(); g.restore();
+  }
+  if (waypoint) blip(waypoint.x, waypoint.z, '#c38bff', true, 10, 'W');
   for (const o of POI) { if (o.type === 'job' && mission) continue; blip(o.pos.x, o.pos.z, '#' + o.color.toString(16).padStart(6, '0'), o.type === 'job', 11, o.icon); }
   if (wanted.stars > 0) {
     const ph = Math.floor(game.elapsed * 4) % 2;
@@ -2653,6 +2844,7 @@ function updateHUD() {
   const aiming = !p.car && I.aim && p.weapon !== 'fist';
   if (hc.cross !== aiming) { hc.cross = aiming; $('crosshair').className = aiming ? '' : 'small'; }
   setVis('crosshair', game.state === 'play' && !(p.car && !I.fire));
+  if (touchMode) updateTouchUI();
   setVis('mission', !!mission);
   if (mission) {
     setText('mTitle', mission.title.toUpperCase());
@@ -2683,6 +2875,11 @@ function updateCamera(dt) {
     fovT = 64 + clamp(v.speed * 0.32, 0, 20);
   } else {
     if (game.state === 'play') { cam.yaw -= I.lookX; cam.pitch = clamp(cam.pitch - I.lookY, -1.25, 0.9); }
+    if (cam.lock && cam.lock.alive) {
+      const t = cam.lock, dx = t.pos.x - p.pos.x, dz = t.pos.z - p.pos.z, hd = Math.hypot(dx, dz);
+      if (hd > 70) cam.lock = null;
+      else { const k = 1 - Math.exp(-9 * dt); cam.yaw = lerpAngle(cam.yaw, Math.atan2(dx, dz), k); cam.pitch = lerp(cam.pitch, clamp(Math.atan2(t.pos.y + 1.2 - (p.pos.y + 1.6), hd), -0.8, 0.6), k); }
+    }
     const aim = I.aim && p.weapon !== 'fist' && game.state === 'play';
     dist = aim ? 2.4 : 4.4; fovT = aim ? 48 : 65;
     const sh = aim ? 0.75 : 0.45, rx = -Math.cos(cam.yaw), rz = Math.sin(cam.yaw);
@@ -2734,8 +2931,12 @@ function simulate(dt) {
   headMat.emissiveIntensity = lerp(0.4, 3.2, NIGHT); tailMat.emissiveIntensity = lerp(0.5, 2.2, NIGHT);
 }
 function playStep(dt) {
+  if (I.map) { openMap(); return; }
   checkInteractions();
   if (game.state !== 'play') return;
+  game.autoT = (game.autoT || 0) + dt;
+  if (game.autoT > 60 && !mission && wanted.stars === 0 && !player.dead) { game.autoT = 0; saveTo('auto', true); }
+  updateGPS(dt); updateChips(dt);
   updatePlayer(dt);
   simulate(dt);
   if (mission && mission.update) mission.update(dt);
@@ -2761,13 +2962,17 @@ function frame(now) {
     simulate(dt); updateDown(dt); updateCamera(dt); updateHUD(); setPrompt(null);
   } else if (st === 'menu') {
     simulate(dt); menuCamera(dt);
-    const gp = pollGamepad(); if (gp && (gpPressed[0] || gpPressed[9])) { (loadSave() ? $('bContinue') : $('bNew')).click(); }
+    if (pressed.Escape) { $('slots').classList.add('hidden'); $('controls').classList.add('hidden'); }
+    const gp = pollGamepad(); if (gp && (gpPressed[0] || gpPressed[9]) && $('slots').classList.contains('hidden')) { (anySave() ? $('bContinue') : $('bNew')).click(); }
     for (const k in pressed) delete pressed[k];
   } else if (st === 'shop') { shopInput(); }
+  else if (st === 'map') { mapInput(); drawBigMap(); }
+  else if (st === 'slots') { const gp = pollGamepad(); if (pressed.Escape || (gp && gpPressed[1])) closeSlots(); for (const k in pressed) delete pressed[k]; }
   else if (st === 'pause') {
     const gp = pollGamepad();
-    if ((pressed.KeyP || (gp && (gpPressed[9] || gpPressed[1]))) && $('controls').classList.contains('hidden')) resumeGame();
-    if (IS_TOUCH && touch.btnPressed.pause) resumeGame();
+    const overlay = !$('controls').classList.contains('hidden') || !$('slots').classList.contains('hidden');
+    if (overlay && (pressed.Escape || (gp && gpPressed[1]))) { $('controls').classList.add('hidden'); $('slots').classList.add('hidden'); }
+    else if ((pressed.KeyP || (gp && (gpPressed[9] || gpPressed[1]))) && !overlay) resumeGame();
     for (const k in pressed) delete pressed[k]; for (const k in touch.btnPressed) delete touch.btnPressed[k];
   }
   updateSky(st === 'menu' ? camera.position : focusPos());
@@ -2778,6 +2983,8 @@ function frame(now) {
 function boot() {
   generateCity();
   buildPOIs();
+  placeChips();
+  migrateLegacy();
   placeWorldPickups();
   buildMapCanvas();
   wireMenus();
@@ -2789,11 +2996,381 @@ function boot() {
   showMenu();
   requestAnimationFrame(frame);
 }
-window.__eon = { game, player, vehicles, peds, wanted, POI, blocks, startMission, newGame, setStars, crime, I, get mission() { return mission; }, endMission, enterVehicle, exitVehicle, cam, settings, renderer, mouse, playerFire, switchWeapon, simulate, openShop, closeShop, pickups, updateVehicles, keys, tick(n, dt = 1 / 60) { for (let i = 0; i < n; i++) { if (game.state === 'play') { readInput(dt, !!player.car); playStep(dt); } else if (game.state === 'down') { simulate(dt); updateDown(dt); } } } };
+window.__eon = { game, player, vehicles, peds, wanted, POI, blocks, startMission, newGame, setStars, crime, I, get mission() { return mission; }, endMission, enterVehicle, exitVehicle, cam, settings, renderer, mouse, playerFire, switchWeapon, simulate, openShop, closeShop, pickups, updateVehicles, keys, get chips() { return chips; }, openMap, closeMap, startSide, saveTo, readSlot, get gps() { return gps; }, setWaypoint, get menuMusic() { return menuMusic; }, storeCar, openGarage, touch, buildSave, tick(n, dt = 1 / 60) { for (let i = 0; i < n; i++) { if (game.state === 'play') { readInput(dt, !!player.car); playStep(dt); } else if (game.state === 'down') { simulate(dt); updateDown(dt); } } } };
 requestAnimationFrame(() => setTimeout(() => {
   try { boot(); }
   catch (e) { console.error(e); $('loading').innerHTML = '<div style="max-width:80vw;text-align:center;line-height:1.4">Eon City could not start on this device.<br><small style="font-family:var(--ui);letter-spacing:0">' + (e && e.message || e) + '</small></div>'; }
 }, 30));
+
+// =====================================================================
+//  EXTRAS — menu music, save slots, collectibles, full map & GPS,
+//  side jobs (taxi / vigilante), garage, touch UI state
+// =====================================================================
+
+// ---------------------------------------------------------------- menu music (eoncity.mp3, next to this file)
+const menuMusic = new Audio();
+menuMusic.src = 'eoncity.mp3'; menuMusic.loop = true; menuMusic.preload = 'auto';
+let musicOK = true, musicWaiting = false, musicFadeT = null;
+menuMusic.addEventListener('error', () => { musicOK = false; $('soundHint').classList.add('hidden'); });
+const menuMusicVol = () => clamp(settings.music, 0, 1) * 0.9;
+function fadeAudio(el, to, ms, done) {
+  clearInterval(musicFadeT);
+  const from = el.volume, t0 = performance.now();
+  musicFadeT = setInterval(() => {
+    const k = Math.min(1, (performance.now() - t0) / ms);
+    try { el.volume = clamp(from + (to - from) * k, 0, 1); } catch (e) { }
+    if (k >= 1) { clearInterval(musicFadeT); if (done) done(); }
+  }, 40);
+}
+function playMenuMusic() {
+  if (!musicOK) return;
+  if (settings.music <= 0) { menuMusic.pause(); return; }
+  if (game.state !== 'loading' && game.state !== 'menu') return;
+  if (!menuMusic.paused && !musicWaiting) { fadeAudio(menuMusic, menuMusicVol(), 600); return; }
+  try { menuMusic.volume = 0; } catch (e) { }
+  const ok = () => { musicWaiting = false; $('soundHint').classList.add('hidden'); if (game.state !== 'menu' && game.state !== 'loading') { menuMusic.pause(); return; } fadeAudio(menuMusic, menuMusicVol(), 1200); };
+  const p = menuMusic.play();
+  if (p && p.then) p.then(ok).catch(() => { musicWaiting = true; if (musicOK) $('soundHint').classList.remove('hidden'); });
+  else ok();
+}
+function stopMenuMusic() { musicWaiting = false; $('soundHint').classList.add('hidden'); if (menuMusic.paused) return; fadeAudio(menuMusic, 0, 900, () => menuMusic.pause()); }
+// browsers only allow sound after the first tap / click / key press — start the song then
+['pointerdown', 'keydown', 'touchstart'].forEach(ev => addEventListener(ev, () => { if (musicWaiting) playMenuMusic(); }, { capture: true, passive: true }));
+playMenuMusic();
+
+// ---------------------------------------------------------------- saves (autosave + 3 slots)
+const SLOTS = ['auto', '1', '2', '3'];
+const slotKey = k => 'eoncity_save_' + k;
+function readSlot(k) { try { const s = JSON.parse(localStorage.getItem(slotKey(k)) || 'null'); return s && typeof s === 'object' ? s : null; } catch (e) { return null; } }
+function migrateLegacy() {
+  try {
+    const old = localStorage.getItem('eoncity_save_v1');
+    if (old && !localStorage.getItem(slotKey('auto'))) { const s = JSON.parse(old); s.savedAt = s.savedAt || Date.now(); localStorage.setItem(slotKey('auto'), JSON.stringify(s)); }
+  } catch (e) { }
+}
+function latestSave() { let best = null; for (const k of SLOTS) { const s = readSlot(k); if (s && (!best || (s.savedAt || 0) > (best.savedAt || 0))) best = s; } return best; }
+function anySave() { return SLOTS.some(k => readSlot(k)); }
+function completion() {
+  const s = player.stats || {};
+  return Math.round(40 * Math.min(s.missions || 0, 20) / 20 + 35 * chipsGot() / CHIP_TOTAL + 15 * Math.min(s.fares || 0, 20) / 20 + 10 * Math.min(s.vigil || 0, 10) / 10);
+}
+function buildSave() {
+  const p = player, v = p.car;
+  return {
+    v: 2, savedAt: Date.now(), money: p.money, inv: p.inv, weapon: p.weapon, stats: p.stats, jobs: p.jobs, time: game.time,
+    armor: Math.round(p.armor), health: Math.max(1, Math.round(p.health)), pos: [+p.pos.x.toFixed(1), +p.pos.z.toFixed(1)], heading: +p.heading.toFixed(2),
+    car: v && !v.dead && !v.t.police ? { type: v.type, color: v.color } : null, garage: p.garage, chips: chips.filter(c => c.got).map(c => c.id), completion: completion(),
+  };
+}
+function saveTo(k, quiet) {
+  if (!player.stats || player.dead) return false;
+  let ok = false;
+  try { localStorage.setItem(slotKey(k), JSON.stringify(buildSave())); ok = true; } catch (e) { }
+  if (ok) { const el = $('saveIcon'); el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); }
+  if (!quiet) toast(ok ? (k === 'auto' ? 'Game saved.' : `Saved to slot ${k}.`) : 'Could not save: this browser is blocking storage.');
+  return ok;
+}
+const saveOnLeave = () => { if (['play', 'pause', 'shop', 'map', 'slots'].includes(game.state)) saveTo('auto', true); };
+document.addEventListener('visibilitychange', () => { if (document.hidden) { saveOnLeave(); if (game.state === 'play') pauseGame(); } });
+addEventListener('pagehide', saveOnLeave);
+function openSlots(mode) {
+  if (game.state === 'play') { game.state = 'slots'; if (isLocked()) { game.ignoreUnlock = true; document.exitPointerLock(); } setVis('touchUI', false); setEngine(false); }
+  renderSlots(mode); $('slots').classList.remove('hidden');
+}
+function closeSlots() { $('slots').classList.add('hidden'); if (game.state === 'slots') { game.state = 'play'; setVis('touchUI', touchMode); lockPointer(); } }
+function renderSlots(mode) {
+  const list = mode === 'load' ? SLOTS : ['1', '2', '3'];
+  const fmtD = t => t ? new Date(t).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
+  const note = mode === 'save' && (mission || wanted.stars) ? '<div style="opacity:.75;margin-bottom:10px;font-size:15px">Saving keeps your cash, weapons, cars and progress, but not the job in progress or your wanted level.</div>' : '';
+  $('slotsPanel').innerHTML = `<h2>${mode === 'load' ? 'LOAD GAME' : 'SAVE GAME'}</h2>${note}` + list.map(k => {
+    const sv = readSlot(k), name = k === 'auto' ? 'AUTOSAVE' : 'SLOT ' + k;
+    return `<div class="slot ${sv ? '' : 'empty'}" data-k="${k}"><div>${name}<small>${sv ? `${fmtMoney(sv.money || 0)} · ${sv.completion || 0}% complete · ${fmtD(sv.savedAt)}` : 'Empty'}</small></div><div class="go">${mode === 'load' ? (sv ? 'LOAD' : '') : (sv ? 'OVERWRITE' : 'SAVE')}</div></div>`;
+  }).join('') + `<button class="btn alt" id="slotsBack" style="margin-top:12px">BACK</button>`;
+  $('slotsPanel').querySelectorAll('.slot').forEach(el => el.onclick = () => {
+    const k = el.dataset.k;
+    if (mode === 'load') { const sv = readSlot(k); if (!sv) return; SFX.ui(); newGame(sv); }
+    else if (saveTo(k)) { SFX.pickup(); renderSlots('save'); }
+  });
+  $('slotsBack').onclick = () => { SFX.ui(); closeSlots(); };
+}
+
+// ---------------------------------------------------------------- Eon Chips (30 hidden collectibles)
+const CHIP_TOTAL = 30, chips = [];
+const chipGeo = new THREE.CylinderGeometry(0.42, 0.42, 0.12, 6).rotateX(Math.PI / 2);
+const chipMat = new THREE.MeshStandardMaterial({ color: 0xff2e88, emissive: 0xff2e88, emissiveIntensity: 0.9, metalness: 0.4, roughness: 0.3 });
+function placeChips() {
+  const r = mulberry32(4242);
+  const ok = (x, z) => {
+    const b = blockAt(x, z);
+    if (b) { for (const a of b.boxes) if (x > a.minX - 1.2 && x < a.maxX + 1.2 && z > a.minZ - 1.2 && z < a.maxZ + 1.2) return false; for (const t of b.trees) if (dist2(x, z, t.x, t.z) < (t.r + 1) ** 2) return false; }
+    return !chips.some(c => dist2(c.x, c.z, x, z) < 70 * 70) && !POI.some(o => dist2(o.pos.x, o.pos.z, x, z) < 15 * 15);
+  };
+  const add = (x, z) => { const m = new THREE.Mesh(chipGeo, chipMat); const y = groundAt(x, z) + 1; m.position.set(x, y, z); scene.add(m); chips.push({ id: chips.length, x, z, y, mesh: m, got: false }); };
+  let tries = 0;
+  while (chips.length < 5 && tries++ < 600) {
+    const side = Math.floor(r() * 4), t = (r() * 2 - 1) * (HALF - 10), off = HALF + 14 + r() * 12;
+    const x = side < 2 ? t : (side === 2 ? off : -off), z = side < 2 ? (side === 0 ? off : -off) : t;
+    if (ok(x, z)) add(x, z);
+  }
+  tries = 0;
+  while (chips.length < CHIP_TOTAL && tries++ < 30000) {
+    const b = blocks[Math.floor(r() * N)][Math.floor(r() * N)];
+    const x = b.cx + (r() * 2 - 1) * 25, z = b.cz + (r() * 2 - 1) * 25;
+    if (ok(x, z)) add(x, z);
+  }
+}
+const chipsGot = () => chips.reduce((n, c) => n + (c.got ? 1 : 0), 0);
+function setChips(ids) { const s = new Set(ids); for (const c of chips) { c.got = s.has(c.id); c.mesh.visible = !c.got; } }
+function updateChips(dt) {
+  const f = focusPos(), r = player.car ? 3 : 1.8;
+  for (const c of chips) {
+    if (c.got) continue;
+    const d2 = dist2(f.x, f.z, c.x, c.z);
+    if (d2 > 160 * 160) continue;
+    c.mesh.rotation.y += dt * 2.2; c.mesh.position.y = c.y + Math.sin(game.elapsed * 2.5 + c.id) * 0.15;
+    if (d2 < 45 * 45 && Math.random() < dt * 3) glow.emit(c.x + rand(-0.4, 0.4), c.y + rand(-0.3, 0.5), c.z + rand(-0.4, 0.4), { vy: 0.8, life: 0.7, size: 0.35, end: 0.05, color: 0xff6fb5 });
+    if (d2 < r * r && Math.abs(f.y + 1 - c.y) < 2.2) {
+      c.got = true; c.mesh.visible = false; addMoney(100, true); SFX.pickup(); fxSparks(c.x, c.y, c.z, 12, 0xff6fb5);
+      const n = chipsGot();
+      toast(`Eon Chip <b>${n}/${CHIP_TOTAL}</b> · +$100`, 2.2);
+      if (n === CHIP_TOTAL) {
+        addMoney(10000);
+        if (player.garage.length < 3) player.garage.push({ type: 'sports', color: 0xd4af37 });
+        bigText('ALL EON CHIPS FOUND', '+$10,000 and a gold Nova GT in your garage', '#ffc23d', 5); SFX.pass();
+      }
+      saveTo('auto', true);
+    }
+  }
+}
+
+// ---------------------------------------------------------------- waypoint, GPS route, full map
+let waypoint = null, wpMarker = null;
+const gps = { path: [], color: '#c38bff', t: 0 };
+function setWaypoint(x, z) {
+  waypoint = { x, z };
+  if (!wpMarker) { wpMarker = makeMarker(0xc38bff, 1.3, 70, false); wpMarker.children[0].material.opacity = 0.2; }
+  wpMarker.visible = true; wpMarker.position.set(x, 0, z); gps.t = 0;
+}
+function clearWaypoint() { waypoint = null; if (wpMarker) wpMarker.visible = false; gps.t = 0; gps.path = []; }
+function gpsTarget() {
+  if (mission && mission.blips) { const b = mission.blips.find(b => b.edge); if (b) return b; }
+  if (waypoint) return { x: waypoint.x, z: waypoint.z, color: '#c38bff' };
+  return null;
+}
+function updateGPS(dt) {
+  const f = focusPos();
+  if (waypoint && dist2(f.x, f.z, waypoint.x, waypoint.z) < 16 * 16) { clearWaypoint(); toast('You have reached your destination.', 2); SFX.beep(true); }
+  gps.t -= dt; if (gps.t > 0) return; gps.t = 0.4;
+  const tg = gpsTarget(); if (!tg) { gps.path = []; return; }
+  gps.color = tg.color;
+  if (dist2(f.x, f.z, tg.x, tg.z) < 45 * 45) { gps.path = [[f.x, f.z], [tg.x, tg.z]]; return; }
+  const F = bfsField(nodeOf(tg.x), nodeOf(tg.z)), idx = (i, j) => F[i * (N + 1) + j];
+  const ci = clamp(cellOf(f.x), 0, N - 1), cj = clamp(cellOf(f.z), 0, N - 1);
+  const h = player.car ? player.car.heading : cam.yaw, hx = Math.sin(h), hz = Math.cos(h);
+  let cur = null, bs = 1e9;
+  for (const [a, b] of [[ci, cj], [ci + 1, cj], [ci, cj + 1], [ci + 1, cj + 1]]) {
+    const nx = nodeX(a), nz = nodeX(b), d = Math.hypot(nx - f.x, nz - f.z);
+    const sc = idx(a, b) * CELL + d + (((nx - f.x) * hx + (nz - f.z) * hz) < 0 && player.car ? 30 : 0);
+    if (sc < bs) { bs = sc; cur = [a, b]; }
+  }
+  const path = [[f.x, f.z], [nodeX(cur[0]), nodeX(cur[1])]];
+  for (let guard = 0; idx(cur[0], cur[1]) > 0 && guard < 40; guard++) {
+    let nb = null, nv = idx(cur[0], cur[1]);
+    for (const [dx, dz] of DIRS) { const a = cur[0] + dx, b = cur[1] + dz; if (a < 0 || b < 0 || a > N || b > N) continue; if (idx(a, b) < nv) { nv = idx(a, b); nb = [a, b]; } }
+    if (!nb) break; cur = nb; path.push([nodeX(cur[0]), nodeX(cur[1])]);
+  }
+  // skip the last junction if the target is closer to the one before it
+  if (path.length > 3) { const a = path[path.length - 2], b = path[path.length - 1]; if (dist2(a[0], a[1], tg.x, tg.z) < dist2(b[0], b[1], tg.x, tg.z) && (a[0] === tg.x || a[1] === tg.z || Math.abs(a[0] - tg.x) < 12 || Math.abs(a[1] - tg.z) < 12)) path.pop(); }
+  path.push([tg.x, tg.z]); gps.path = path;
+}
+function openMap() {
+  if (game.state !== 'play') return;
+  game.state = 'map'; if (isLocked()) { game.ignoreUnlock = true; document.exitPointerLock(); }
+  setEngine(false); if (AC) setSiren(0); setHorn(false); setVis('touchUI', false);
+  sizeBigMap(); $('bigmap').classList.remove('hidden');
+  $('mapHint').textContent = touchMode ? 'Tap the map to set a waypoint · tap it again to clear' : 'Click the map to set a waypoint · click it again to clear · M / Esc to close';
+  gps.t = 0; updateGPS(0); SFX.ui();
+}
+function closeMap() { $('bigmap').classList.add('hidden'); if (game.state === 'map') { game.state = 'play'; setVis('touchUI', touchMode); lockPointer(); } }
+function sizeBigMap() {
+  const c = $('bigmapC'), sz = Math.max(200, Math.floor(Math.min(innerWidth * 0.94, innerHeight - 140))), dpr = Math.min(2, devicePixelRatio || 1);
+  c.style.width = c.style.height = sz + 'px'; c.width = c.height = Math.floor(sz * dpr);
+}
+function mapInput() { const gp = pollGamepad(); if (pressed.KeyM || pressed.Escape || (gp && (gpPressed[1] || gpPressed[8]))) closeMap(); for (const k in pressed) delete pressed[k]; }
+$('bigmapC').addEventListener('pointerdown', e => {
+  const r = e.currentTarget.getBoundingClientRect();
+  const x = (e.clientX - r.left) / r.width * MAPW - MAPW / 2, z = (e.clientY - r.top) / r.height * MAPW - MAPW / 2;
+  if (Math.abs(x) > LIMIT || Math.abs(z) > LIMIT) return;
+  if (waypoint && dist2(x, z, waypoint.x, waypoint.z) < 28 * 28) { clearWaypoint(); SFX.ui(); }
+  else { setWaypoint(x, z); SFX.beep(true); gps.t = 0; updateGPS(0); }
+});
+function drawBigMap() {
+  const c = $('bigmapC'), g = c.getContext('2d'), S = c.width, k = S / MAPW, W = x => (x + MAPW / 2) * k;
+  g.drawImage(mapCanvas, 0, 0, S, S);
+  if (gps.path.length > 1) { g.save(); g.strokeStyle = gps.color; g.globalAlpha = 0.9; g.lineWidth = Math.max(3, S / 170); g.lineCap = g.lineJoin = 'round'; g.beginPath(); gps.path.forEach(([x, z], i) => i ? g.lineTo(W(x), W(z)) : g.moveTo(W(x), W(z))); g.stroke(); g.restore(); }
+  const r = Math.max(7, S / 85);
+  const dot = (x, z, col, lab, rad = r) => { g.fillStyle = col; g.strokeStyle = '#000'; g.lineWidth = 2; g.beginPath(); g.arc(W(x), W(z), rad, 0, 7); g.fill(); g.stroke(); if (lab) { g.fillStyle = '#000'; g.font = `bold ${rad * 1.25}px Rajdhani, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(lab, W(x), W(z) + 1); } };
+  for (const ch of chips) if (ch.got) dot(ch.x, ch.z, '#ff6fb5', null, r * 0.35);
+  for (const o of POI) { if (o.type === 'job' && mission) continue; dot(o.pos.x, o.pos.z, '#' + o.color.toString(16).padStart(6, '0'), o.icon); }
+  if (mission) for (const b of mission.blips) dot(b.x, b.z, b.color, null, b.small ? r * 0.55 : r);
+  if (waypoint) dot(waypoint.x, waypoint.z, '#c38bff', 'W');
+  const f = focusPos(), h = player.car ? player.car.heading : player.heading, ax = Math.sin(h), ay = Math.cos(h), px = -ay, py = ax, X = W(f.x), Y = W(f.z), s2 = r * 1.7;
+  g.fillStyle = '#fff'; g.strokeStyle = '#000'; g.lineWidth = 2;
+  g.beginPath(); g.moveTo(X + ax * s2, Y + ay * s2); g.lineTo(X - ax * s2 * 0.6 + px * s2 * 0.6, Y - ay * s2 * 0.6 + py * s2 * 0.6); g.lineTo(X - ax * s2 * 0.3, Y - ay * s2 * 0.3); g.lineTo(X - ax * s2 * 0.6 - px * s2 * 0.6, Y - ay * s2 * 0.6 - py * s2 * 0.6); g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = 'rgba(255,255,255,.85)'; g.font = `bold ${Math.round(r * 1.4)}px Anton, Impact, sans-serif`; g.textAlign = 'left'; g.textBaseline = 'top';
+  g.fillText(`EON CITY  ·  ${completion()}% COMPLETE  ·  CHIPS ${chipsGot()}/${CHIP_TOTAL}`, r, r);
+}
+
+// ---------------------------------------------------------------- side jobs: taxi & vigilante
+function startSide(kind) {
+  if (mission) return;
+  const m = kind === 'taxi' ? mTaxi() : mVigilante(); if (!m) return;
+  m.giver = kind; m.markers = m.markers || []; m.blips = m.blips || [];
+  mission = m; SFX.ui();
+  toast(kind === 'taxi' ? '<b>Taxi</b>: pick up fares and get them there fast. Tips for speed, bonuses for streaks.' : '<b>Vigilante</b>: chase down fleeing suspects. Wreck their car, then deal with them.', 3.5);
+}
+function mTaxi() {
+  const m = {
+    kind: 'taxi', side: true, title: 'Taxi', stage: 'pickup', ped: null, dest: null, streak: 0, earned: 0, timer: null, outT: 0, mk: null, markers: [], blips: [], obj: '',
+    newFare() {
+      this.timer = null; this.stage = 'pickup';
+      const f = focusPos(); let best = null, bd = 1e9;
+      for (const p of peds) { if (!p.alive || p.kind !== 'civ' || p.mission) continue; const d = dist2(p.pos.x, p.pos.z, f.x, f.z); if (d > 20 * 20 && d < 110 * 110 && d < bd) { bd = d; best = p; } }
+      if (!best) { const sp = sidewalkSpot(40, 120, f); best = new Ped('civ', sp.x, sp.z); }
+      best.mission = true; best.state = 'hail'; this.ped = best; this.obj = 'Pick up the passenger waving you down.';
+    },
+    update(dt) {
+      const car = player.car;
+      if (!car || car.type !== 'taxi' || car.dead) { this.outT += dt; this.obj = 'Get back in your cab!'; if (this.outT > 12) return endMission(false, 'You abandoned the taxi.'); return; }
+      this.outT = 0;
+      if (this.stage === 'pickup') {
+        const p = this.ped;
+        if (!p || !p.alive) { if (p) p.mission = false; toast('Your passenger is gone. Finding another fare…', 2); return this.newFare(); }
+        this.blips = [{ x: p.pos.x, z: p.pos.z, color: '#ffd23d', edge: true }];
+        if (dist2(car.pos.x, car.pos.z, p.pos.x, p.pos.z) < 8 * 8 && car.speed < 2) { this.stage = 'board'; p.state = 'board'; p.boardTo = car.pos; this.boardT = 0; this.obj = 'Wait for them to get in…'; }
+      } else if (this.stage === 'board') {
+        const p = this.ped; this.boardT += dt;
+        if (!p.alive) { this.stage = 'pickup'; return; }
+        if (car.speed > 3) { p.state = 'hail'; this.stage = 'pickup'; this.obj = 'Stop next to the passenger.'; return; }
+        if (dist2(car.pos.x, car.pos.z, p.pos.x, p.pos.z) < 2.8 * 2.8 || this.boardT > 4) {
+          p.mission = false; p.dispose(); this.ped = null; SFX.ui();
+          this.dest = sidewalkSpot(140, 420, car.pos);
+          const d = Math.sqrt(dist2(car.pos.x, car.pos.z, this.dest.x, this.dest.z));
+          this.timer = Math.round(d / 11) + 20; this.fare = Math.round((25 + d * 0.35) / 5) * 5; this.stage = 'ride';
+          if (!this.mk) { this.mk = makeMarker(0xffd23d, 2.4, 2.4); this.markers.push(this.mk); }
+          this.mk.visible = true; this.mk.position.copy(this.dest);
+          this.obj = `Drive your passenger to the marked stop. Fare: ${fmtMoney(this.fare)}`;
+        }
+      } else if (this.stage === 'ride') {
+        this.timer -= dt; this.blips = [{ x: this.dest.x, z: this.dest.z, color: '#ffd23d', edge: true }];
+        if (this.timer <= 0) { toast('Too slow. Your passenger bailed.', 2.5); SFX.fail(); this.streak = 0; const q = new Ped('civ', car.pos.x + 2, car.pos.z); q.flee(car.pos, 6); this.mk.visible = false; return this.newFare(); }
+        if (dist2(car.pos.x, car.pos.z, this.dest.x, this.dest.z) < 7 * 7 && car.speed < 2.5) {
+          this.streak++; const tip = Math.round(this.timer) * 3 + (this.streak > 1 ? this.streak * 25 : 0), pay = this.fare + tip;
+          addMoney(pay); this.earned += pay; player.stats.fares = (player.stats.fares || 0) + 1;
+          toast(`Fare <b>${fmtMoney(this.fare)}</b> + tip <b>${fmtMoney(tip)}</b>${this.streak > 1 ? ` · streak ×${this.streak}` : ''}`, 3);
+          const q = new Ped('civ', this.dest.x, this.dest.z); q.setWalk(); this.mk.visible = false;
+          this.newFare();
+        }
+      }
+    },
+    cleanup() { if (this.ped && this.ped.alive) { this.ped.mission = false; this.ped.state = 'walk'; this.ped.path = null; } if (this.earned) toast(`Taxi shift earnings: <b>${fmtMoney(this.earned)}</b>`, 3); },
+  };
+  m.newFare(); return m;
+}
+function mVigilante() {
+  const m = {
+    kind: 'vigilante', side: true, title: 'Vigilante', level: 1, stage: 'chase', car: null, sus: null, timer: 0, outT: 0, earned: 0, retry: 0, markers: [], blips: [], obj: '',
+    spawn() {
+      const r = spawnRoadCar(pick(['muscle', 'sports', 'sedan', 'muscle']), 110, 220, false);
+      if (!r) { this.retry = 1; return; }
+      const v = r.v; v.driver = 'ai'; v.ai = { mode: 'flee', navT: 0, speedK: Math.min(0.95, 0.72 + this.level * 0.03) }; v.persistent = true; v.health = v.t.hp * (1 + this.level * 0.1);
+      this.car = v; this.stage = 'chase'; this.timer = 90 + this.level * 10; this.obj = `Level ${this.level}: wreck the suspect's car.`;
+    },
+    win(msg) {
+      const pay = 200 + this.level * 150; addMoney(pay); this.earned += pay; player.stats.vigil = Math.max(player.stats.vigil || 0, this.level);
+      toast(`${msg} <b>+${fmtMoney(pay)}</b> · level ${this.level} cleared`, 3); SFX.pass();
+      if (this.car) this.car.persistent = false; if (this.sus) this.sus.mission = false;
+      this.sus = null; this.level++; this.retry = 2.5; this.blips = []; this.obj = 'Dispatch is finding the next suspect…';
+    },
+    update(dt) {
+      const pc = player.car;
+      if (!pc || !pc.t.police || pc.dead) { this.outT += dt; this.obj = 'Get back in a police car!'; if (this.outT > 15) return endMission(false, 'Vigilante ended.'); } else this.outT = 0;
+      if (this.retry > 0) { this.retry -= dt; if (this.retry <= 0) this.spawn(); return; }
+      this.timer -= dt; if (this.timer <= 0) return endMission(false, 'The suspect got away.');
+      const v = this.car;
+      if (this.stage === 'chase') {
+        this.blips = [{ x: v.pos.x, z: v.pos.z, color: '#ff3b3b', edge: true }];
+        if (v.dead) return this.win('The suspect went up in flames.');
+        if (v.health < v.t.hp * 0.35) {
+          v.ai = { mode: 'parked' }; v.driver = null;
+          const [fx, fz] = v.fwd(); const s = new Ped('guard', v.pos.x - fz * (v.t.W / 2 + 0.9), v.pos.z + fx * (v.t.W / 2 + 0.9));
+          s.mission = true; s.aggro = true; s.health = 50 + this.level * 8; this.sus = s; this.stage = 'foot';
+          this.obj = 'The suspect is on foot and armed. Take them down!'; toast('Suspect bailed out!', 2);
+        }
+        if (dist2(v.pos.x, v.pos.z, player.pos.x, player.pos.z) > 430 * 430) return endMission(false, 'The suspect got away.');
+      } else if (this.stage === 'foot') {
+        const s = this.sus; this.blips = [{ x: s.pos.x, z: s.pos.z, color: '#ff3b3b', edge: true }];
+        if (!s.alive) return this.win('Suspect down.');
+      }
+    },
+    cleanup() {
+      if (this.car) { this.car.persistent = false; if (this.car.ai && this.car.ai.mode === 'flee') this.car.ai = { mode: 'leave', tx: nodeX(randi(0, N)), tz: nodeX(randi(0, N)) }; }
+      if (this.sus && this.sus.alive) { this.sus.mission = false; this.sus.aggro = false; }
+      if (this.earned) toast(`Vigilante earnings: <b>${fmtMoney(this.earned)}</b>`, 3);
+    },
+  };
+  m.spawn(); return m;
+}
+
+// ---------------------------------------------------------------- garage at the safehouse
+function storeCar() {
+  const v = player.car; if (!v || v.dead) return;
+  if (mission && !mission.side) { toast('Finish the job first.'); return; }
+  if (wanted.stars > 0) { toast("You can't park up while the cops are on you."); return; }
+  if (v.t.police) { toast("You can't keep a police car here, it's too hot."); return; }
+  SFX.ui();
+  fade(() => {
+    if (player.car !== v) return;
+    player.garage.push({ type: v.type, color: v.color });
+    exitVehicle(); v.dispose();
+    const sh = specialPos('safehouse'); player.pos.set(sh.cx - 6, CURB, sh.cz - BLOCK / 2 + 2); player.heading = Math.PI; cam.yaw = Math.PI;
+    toast(`${v.t.name} parked in your garage (${player.garage.length}/3).`, 2.5); saveTo('auto', true);
+  });
+}
+function openGarage() { openShop('garage'); }
+function takeOutCar(i) {
+  const c = player.garage.splice(i, 1)[0]; if (!c || !CAR_TYPES[c.type]) return;
+  closeShop();
+  const sh = specialPos('safehouse'), x = sh.cx, z = sh.cz - BLOCK / 2 - ROAD / 2 + LANE;
+  for (let k = vehicles.length - 1; k >= 0; k--) if (dist2(vehicles[k].pos.x, vehicles[k].pos.z, x, z) < 7 * 7 && vehicles[k] !== player.car) vehicles[k].dispose();
+  fade(() => { const v = new Vehicle(c.type, x, z, Math.PI / 2, c.color); v.stolen = true; enterVehicle(v); saveTo('auto', true); });
+}
+
+// ---------------------------------------------------------------- touch UI state
+let tuiKey = '', weapT = 0;
+function updateTouchUI() {
+  const p = player, inCar = !!p.car, ui = $('touchUI');
+  const key = [inCar, game.ctxCar, game.ctxUse, game.ctxJob, touch.aimToggle, p.weapon].join('|');
+  if (key !== tuiKey) {
+    tuiKey = key;
+    const q = b => ui.querySelector(`[data-b="${b}"]`);
+    ui.classList.toggle('incar', inCar);
+    q('car').classList.toggle('off', !game.ctxCar); q('car').textContent = inCar ? 'EXIT' : 'ENTER';
+    q('use').classList.toggle('off', !game.ctxUse);
+    q('job').classList.toggle('off', !game.ctxJob); if (game.ctxJob) q('job').textContent = game.ctxJob;
+    q('aim').classList.toggle('on', touch.aimToggle); q('aim').classList.toggle('off', p.weapon === 'fist');
+    q('reload').classList.toggle('off', p.weapon === 'fist');
+    q('fire').textContent = p.weapon === 'fist' ? 'PUNCH' : 'FIRE';
+    document.body.classList.toggle('aiming', touch.aimToggle && !inCar);
+    weapT = 0;
+  }
+  weapT -= 1 / 60;
+  if (weapT <= 0) {
+    weapT = 1;
+    const r = $('weapon').getBoundingClientRect(), b = $('weapBtn');
+    Object.assign(b.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', right: 'auto', bottom: 'auto' });
+  }
+}
 
 </script>
 </body>
