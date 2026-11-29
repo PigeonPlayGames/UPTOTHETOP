@@ -407,6 +407,40 @@
       z-index: 3;
     }
 
+    /* ───────────────── Nav: brother platform logos ───────────────── */
+
+    .nav-brothers {
+      display: inline-flex;
+      align-items: center;
+      gap: .45rem;
+    }
+
+    .nav .nav-logo {
+      display: inline-grid;
+      place-items: center;
+      flex: none;
+      width: 28px;
+      height: 28px;
+      padding: 2px;
+      border-radius: 8px;
+      overflow: hidden;
+      background: rgba(5, 8, 22, .55);
+      border: 1px solid var(--hair);
+      transition: border-color .2s ease, transform .2s ease;
+    }
+
+    .nav .nav-logo:hover { border-color: rgba(38, 208, 255, .5); transform: translateY(-1px); }
+
+    .nav .nav-logo img {
+      width: 100%;
+      height: 100%;
+      max-width: none;
+      object-fit: contain;
+      display: block;
+    }
+
+    .nav .nav-logo.is-missing { display: none; }
+
     /* ───────────────── Brother Game Platforms ───────────────── */
 
     .friends-grid {
@@ -446,9 +480,9 @@
       flex: none;
       display: grid;
       place-items: center;
-      width: 84px;
-      height: 84px;
-      padding: 10px;
+      width: 104px;
+      height: 104px;
+      padding: 12px;
       border-radius: 18px;
       overflow: hidden;
       background: rgba(5, 8, 22, .55);
@@ -479,7 +513,7 @@
     }
 
     @media (max-width: 420px) {
-      .friend-mark { width: 68px; height: 68px; padding: 8px; border-radius: 14px; }
+      .friend-mark { width: 84px; height: 84px; padding: 10px; border-radius: 16px; }
     }
 
     .friend-text { flex: 1; min-width: 0; }
@@ -617,7 +651,7 @@
     @media (prefers-reduced-motion: reduce) {
       html { scroll-behavior: auto; }
       .reveal { opacity: 1; transform: none; transition: none; }
-      .title-card, .stage-replay, .card-cover, .friend-card, .friend-arrow { transition: none; }
+      .title-card, .stage-replay, .card-cover, .friend-card, .friend-arrow, .nav .nav-logo { transition: none; }
       .title-card:hover, .title-card:focus-within,
       .title-card.reveal.is-visible:hover,
       .friend-card:hover { transform: none; }
@@ -639,7 +673,15 @@
 
     <nav class="nav" aria-label="Main">
       <a href="#games">Games</a>
-      <a href="#friends">Brother Game Platforms</a>
+      <span class="nav-brothers">
+        <a class="nav-logo" href="https://mrpocketsgames.com" target="_blank" rel="noopener" aria-label="Mr Pockets Games (opens in a new tab)" title="Mr Pockets Games">
+          <img src="Mrpocketsgames.png" alt="" width="26" height="26" decoding="async" onerror="this.parentNode.classList.add('is-missing');this.remove()" />
+        </a>
+        <a href="#friends">Brother Game Platforms</a>
+        <a class="nav-logo" href="https://moonweave.net" target="_blank" rel="noopener" aria-label="Moonweave (opens in a new tab)" title="Moonweave">
+          <img src="moonweave1.png" alt="" width="26" height="26" decoding="async" onerror="this.parentNode.classList.add('is-missing');this.remove()" />
+        </a>
+      </span>
       <a href="#community">Community</a>
       <a href="#about">About</a>
     </nav>
