@@ -22,7 +22,6 @@
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
 
   <link rel="stylesheet" href="styles.css" />
-  <link rel="stylesheet" href="styles-home.css" />
   <noscript><style>.reveal{opacity:1 !important;transform:none !important;}</style></noscript>
 
   <!--
@@ -408,7 +407,7 @@
       z-index: 3;
     }
 
-    /* ───────────────── Friends ───────────────── */
+    /* ───────────────── Brother Game Platforms ───────────────── */
 
     .friends-grid {
       display: grid;
@@ -439,16 +438,48 @@
       transform: translateY(-2px);
     }
 
+    /* Logo tile: every logo sits in the same square box and is
+       scaled to fit inside it, so different image sizes and shapes
+       line up neatly. If an image is missing, initials show instead. */
     .friend-mark {
+      position: relative;
       flex: none;
       display: grid;
       place-items: center;
-      width: 52px;
-      height: 52px;
-      border-radius: 14px;
-      font: 700 1.3rem/1 var(--font-display);
-      color: var(--void);
-      background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 55%, #ffffff));
+      width: 84px;
+      height: 84px;
+      padding: 10px;
+      border-radius: 18px;
+      overflow: hidden;
+      background: rgba(5, 8, 22, .55);
+      border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+    }
+
+    .friend-mark::before {
+      content: attr(data-initials);
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      font: 700 1.5rem/1 var(--font-display);
+      color: var(--accent);
+      z-index: 0;
+    }
+
+    .friend-mark img {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      height: 100%;
+      max-width: none;
+      object-fit: contain;
+      object-position: center;
+      display: block;
+      background: var(--deep);
+    }
+
+    @media (max-width: 420px) {
+      .friend-mark { width: 68px; height: 68px; padding: 8px; border-radius: 14px; }
     }
 
     .friend-text { flex: 1; min-width: 0; }
@@ -516,27 +547,6 @@
 
     .panel textarea::placeholder { color: rgba(238, 242, 255, .42); }
     .panel textarea:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
-
-    .about-grid {
-      display: grid;
-      gap: var(--gap-l);
-      grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
-      margin-top: var(--gap-l);
-    }
-
-    .about-grid h3 {
-      margin: 0 0 var(--gap-xs);
-      font-size: 1rem;
-      font-weight: 600;
-      color: var(--paper);
-    }
-
-    .about-grid p {
-      margin: 0;
-      font-size: .94rem;
-      line-height: 1.6;
-      color: var(--muted);
-    }
 
     /* ───────────────── Footer ───────────────── */
 
@@ -629,7 +639,7 @@
 
     <nav class="nav" aria-label="Main">
       <a href="#games">Games</a>
-      <a href="#friends">Friends</a>
+      <a href="#friends">Brother Game Platforms</a>
       <a href="#community">Community</a>
       <a href="#about">About</a>
     </nav>
@@ -777,13 +787,13 @@
     <section id="friends" class="band">
       <div class="shell">
         <div class="band-head">
-          <h2>Friends of eon</h2>
-          <p>More good stuff from people I know. Go and give them a visit.</p>
+          <h2>Brother Game Platforms</h2>
+          <p>More free games from platforms we're proud to stand alongside. Go and give them a visit.</p>
         </div>
 
         <div class="friends-grid">
           <a class="friend-card reveal" href="https://mrpocketsgames.com" target="_blank" rel="noopener" style="--accent: #ff9f43;">
-            <span class="friend-mark" aria-hidden="true">MP</span>
+            <span class="friend-mark" data-initials="MP"><img src="mrpocketsgames.png" alt="" width="200" height="200" loading="lazy" decoding="async" onerror="this.remove()" /></span>
             <div class="friend-text">
               <h3>Mr Pockets Games</h3>
               <span>mrpocketsgames.com</span>
@@ -796,7 +806,7 @@
           </a>
 
           <a class="friend-card reveal" href="https://moonweave.net" target="_blank" rel="noopener" style="--accent: #a78bfa;">
-            <span class="friend-mark" aria-hidden="true">MW</span>
+            <span class="friend-mark" data-initials="MW"><img src="moonweave1.png" alt="" width="200" height="200" loading="lazy" decoding="async" onerror="this.remove()" /></span>
             <div class="friend-text">
               <h3>Moonweave</h3>
               <span>moonweave.net</span>
@@ -848,21 +858,6 @@
             A one-person studio, running since 2021, building games that run entirely in a browser tab. Every title here is free.
           </p>
         </div>
-
-        <div class="about-grid">
-          <div>
-            <h3>Built from scratch</h3>
-            <p>No game engine and no framework. Each game is plain JavaScript, written and tested in the browser it runs in.</p>
-          </div>
-          <div>
-            <h3>Plays anywhere</h3>
-            <p>Desktop, tablet or phone. The games take touch controls as well as mouse, keyboard and a controller.</p>
-          </div>
-          <div>
-            <h3>Free, with no catch</h3>
-            <p>Nothing to buy and nothing to install. An account is only needed to leave a comment.</p>
-          </div>
-        </div>
       </div>
     </section>
   </main>
@@ -870,8 +865,8 @@
   <footer class="site-footer">
     <div class="shell footer-inner">
       <p>© <span id="year">2026</span> eon games · est. 2021. All rights reserved.</p>
-      <ul class="footer-links" aria-label="Friends' sites">
-        <li class="footer-label">Friends:</li>
+      <ul class="footer-links" aria-label="Brother game platforms">
+        <li class="footer-label">Brother Game Platforms:</li>
         <li><a href="https://mrpocketsgames.com" target="_blank" rel="noopener">Mr Pockets Games</a></li>
         <li><a href="https://moonweave.net" target="_blank" rel="noopener">Moonweave</a></li>
       </ul>
