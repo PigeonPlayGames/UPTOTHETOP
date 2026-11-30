@@ -52,7 +52,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:var(--ink);color:#ff
 #carHud .bar{margin-top:5px}
 #carHud .bar i{background:linear-gradient(90deg,#ff9b2f,#ffd36b)}
 #radio{font-family:var(--hud);font-size:14px;letter-spacing:2px;color:var(--gold);margin-top:8px}
-#prompt{position:absolute;left:50%;bottom:22%;transform:translateX(-50%);background:rgba(0,0,0,.7);padding:8px 16px;font-size:19px;font-weight:700;border-radius:4px;white-space:nowrap;border-bottom:2px solid var(--cyan)}
+#prompt{position:absolute;left:50%;bottom:9%;transform:translateX(-50%);background:rgba(0,0,0,.7);padding:8px 16px;font-size:19px;font-weight:700;border-radius:4px;white-space:nowrap;border-bottom:2px solid var(--cyan)}
 #prompt kbd{display:inline-block;background:#fff;color:#000;border-radius:3px;padding:0 7px;margin:0 3px;font-family:var(--hud);font-size:16px;font-weight:400}
 #crosshair{position:absolute;left:50%;top:50%;width:22px;height:22px;transform:translate(-50%,-50%)}
 #crosshair:before,#crosshair:after{content:"";position:absolute;background:#fff;box-shadow:0 0 2px #000}
@@ -116,7 +116,7 @@ body.touch #phonePeek .av{width:32px;height:32px;font-size:16px}
 #sub{position:fixed;left:50%;bottom:calc(11vh + 26px);transform:translateX(-50%);z-index:10;width:min(860px,88vw);text-align:center;font-size:clamp(17px,2.2vw,24px);font-weight:600;line-height:1.3;text-shadow:0 2px 0 #000,0 0 8px #000,0 0 16px rgba(0,0,0,.8);pointer-events:none}
 #sub b{font-family:var(--hud);font-weight:400;letter-spacing:1px;margin-right:8px}
 #sub.ingame{bottom:20%;font-size:clamp(15px,1.9vw,21px)}
-body.touch #sub.ingame{bottom:auto;top:24%}
+body.touch #sub.ingame{bottom:max(6px,env(safe-area-inset-bottom));top:auto;width:44vw;font-size:13px;background:rgba(0,0,0,.5);padding:4px 8px;border-radius:4px}
 #mMeter{margin-top:6px;height:10px;width:220px;max-width:100%;background:rgba(255,255,255,.12);position:relative;border-radius:2px;overflow:hidden}
 #mMeter i{position:absolute;top:0;bottom:0;width:6px;background:#fff;box-shadow:0 0 6px #fff;transform:translateX(-50%)}
 #mMeter .z{position:absolute;top:0;bottom:0;background:rgba(92,255,138,.35)}
@@ -174,10 +174,35 @@ body.touch #sub.ingame{bottom:auto;top:24%}
 #touchUI .car{display:none}#touchUI.incar .car{display:flex}#touchUI.incar .foot{display:none}
 #touchUI .tb.off{display:none!important}
 #weapBtn{position:fixed;border:0;background:transparent;border-radius:0;pointer-events:auto}
-body.touch #carHud{right:auto;left:50%;transform:translateX(-50%);top:62px;bottom:auto;text-align:center;min-width:0}
-body.touch #carHud .bar{width:140px;margin:4px auto 0}
-body.touch #speed{font-size:40px}
-body.touch #carName{font-size:12px;margin-top:2px}
+
+/* phone layout: minimap top-left (clear of the left thumb), job panel beside it, car readout under the cash */
+body.touch #mapWrap{left:max(12px,env(safe-area-inset-left));top:max(8px,env(safe-area-inset-top));bottom:auto;width:124px}
+body.touch #minimap{width:124px;height:124px}
+body.touch #bars{margin-top:5px;gap:4px}
+body.touch .bar{height:6px}
+body.touch #mission{left:calc(max(12px,env(safe-area-inset-left)) + 136px);top:max(6px,env(safe-area-inset-top));max-width:min(330px,32vw);padding:5px 14px 6px 9px;border-left-width:3px}
+body.touch #mTitle{font-size:11px;letter-spacing:1px}
+body.touch #mObj{font-size:13px;line-height:1.2}
+body.touch #mTimer{font-size:17px;margin-top:2px}
+body.touch #mMeter{width:150px;height:7px}
+body.touch #carHud{position:static;transform:none;text-align:right;min-width:0;margin-top:2px}
+body.touch #carHud #speed,body.touch #carHud .unit{display:inline-block}
+body.touch #speed{font-size:30px;line-height:1}
+body.touch #carHud .unit{font-size:11px;letter-spacing:2px;margin-left:4px}
+body.touch #carName{display:none}
+body.touch #carHud .bar{width:110px;margin:3px 0 0 auto}
+body.touch #radio{font-size:11px;margin-top:3px;letter-spacing:1px}
+body.touch.incar #weapon{display:none}
+body.touch #phoneBadge{display:none!important}
+.tb[data-n]:not([data-n="0"])::after{content:attr(data-n);position:absolute;top:-3px;right:-3px;min-width:18px;height:18px;border-radius:9px;background:var(--pink);color:#fff;font-family:var(--ui);font-weight:700;font-size:12px;display:flex;align-items:center;justify-content:center}
+body.touch #stickZone{top:36%;height:64%}
+body.touch #stickBase{top:70%}
+body.inclub #mapWrap{display:none}
+body.touch #prompt{font-size:14px;padding:6px 12px;top:auto;bottom:max(10px,env(safe-area-inset-bottom))}
+body.touch #prompt kbd{font-size:13px}
+body.touch #bigText{top:30%}
+body.touch #bigText .t{font-size:clamp(30px,6vw,52px)}
+body.touch #bigText .s{font-size:18px}
 body.touch #toasts{top:30%;max-width:52vw}
 body.touch .toast{font-size:14px;padding:5px 12px}
 @media (max-height:500px){body.touch #clock{display:none}body.touch #stars{margin-top:0}}
@@ -257,9 +282,9 @@ body.touch #saveIcon{bottom:auto;top:44px;right:50%;transform:translateX(50%)}
   <div class="tb car sm off" data-b="job" style="--sz:54;--r:286;--b:158;border-color:var(--gold)">JOB</div>
   <div class="tb sm off" data-b="car" style="--sz:58;--r:226;--b:160;border-color:var(--cyan)">ENTER</div>
   <div class="tb sm off" data-b="use" style="--sz:58;--r:292;--b:96;border-color:var(--gold)">USE</div>
-  <div class="tb top" data-b="pause" style="--sz:44;left:calc(50% - var(--u)*50)">II</div>
-  <div class="tb top" data-b="map" style="--sz:44;left:calc(50% + var(--u)*6)">MAP</div>
-  <div class="tb top" data-b="phone" style="--sz:44;left:calc(50% + var(--u)*62)">✉</div>
+  <div class="tb top" data-b="pause" style="--sz:44;left:calc(50% + var(--u)*24)">II</div>
+  <div class="tb top" data-b="map" style="--sz:44;left:calc(50% + var(--u)*78)">MAP</div>
+  <div class="tb top" data-b="phone" style="--sz:44;left:calc(50% + var(--u)*132)">✉</div>
   <div class="tb" id="weapBtn" data-b="weap"></div>
 </div>
 <div id="saveIcon">● SAVED</div>
@@ -280,6 +305,10 @@ body.touch #saveIcon{bottom:auto;top:44px;right:50%;transform:translateX(50%)}
     <div class="row" style="margin:8px 0 0">
       <span style="font-weight:700;letter-spacing:2px;opacity:.7;align-self:center">MUSIC&nbsp;&nbsp;&nbsp;</span>
       <button class="chip" data-m="0">OFF</button><button class="chip" data-m="0.35">LOW</button><button class="chip" data-m="0.7">HIGH</button>
+    </div>
+    <div class="row" style="margin:8px 0 0">
+      <span style="font-weight:700;letter-spacing:2px;opacity:.7;align-self:center">VOICES</span>
+      <button class="chip" data-v="1">ON</button><button class="chip" data-v="0">OFF</button>
     </div>
     <a class="backlink" href="../index.html">← BACK TO EON GAMES</a>
   </div>
@@ -325,6 +354,7 @@ body.touch #saveIcon{bottom:auto;top:44px;right:50%;transform:translateX(50%)}
     <b style="color:#5cff8a">GREEN</b><span>Armory (weapons) &nbsp;·&nbsp; <b style="color:#b06cff">PURPLE</b> Spray shop — clears your wanted level</span>
     <b style="color:var(--cyan)">CYAN</b><span>Safehouse — save, heal, and keep up to 3 cars in your garage</span>
     <b style="color:#ff6fb5">CHIPS</b><span>30 Eon Chips are hidden in alleys, parks and on the beach. Find them all.</span>
+    <b style="color:#ff4fd8">CLUB</b><span>The Velvet Room (magenta) — drinks, dancers, a DJ and a VIP show</span>
     <b>SAVING</b><span>The game autosaves every minute. Save to a slot any time from the pause menu.</span>
   </div>
   <button class="btn" style="margin-top:18px" id="bCtlBack">BACK</button>
@@ -341,6 +371,10 @@ body.touch #saveIcon{bottom:auto;top:44px;right:50%;transform:translateX(50%)}
     <div class="row" style="margin:6px 0 12px">
       <span style="font-weight:700;letter-spacing:2px;opacity:.7;align-self:center">MUSIC</span>
       <button class="chip" data-m="0">OFF</button><button class="chip" data-m="0.35">LOW</button><button class="chip" data-m="0.7">HIGH</button>
+    </div>
+    <div class="row" style="margin:0 0 12px">
+      <span style="font-weight:700;letter-spacing:2px;opacity:.7;align-self:center">VOICES</span>
+      <button class="chip" data-v="1">ON</button><button class="chip" data-v="0">OFF</button>
     </div>
     <button class="btn alt" id="bQuit">QUIT TO MENU</button>
   </div>
@@ -386,7 +420,7 @@ const IS_TOUCH = (window.matchMedia && matchMedia('(pointer:coarse)').matches) |
 
 // ---------------------------------------------------------------- settings / storage
 const settings = (() => {
-  const s = { quality: IS_TOUCH ? 'low' : 'high', sens: 1, music: 0.7, sfx: 0.9 };
+  const s = { quality: IS_TOUCH ? 'low' : 'high', sens: 1, music: 0.7, sfx: 0.9, voice: true };
   try { Object.assign(s, JSON.parse(localStorage.getItem('eoncity_settings') || '{}')); } catch (e) { }
   return s;
 })();
@@ -688,7 +722,7 @@ const STATIONS = [
 const radio = { station: 0, step: 0, next: 0, on: false };
 setInterval(() => {
   if (!AC || !radio.on || game.state !== 'play') return;
-  const st = STATIONS[radio.station]; if (!st.bpm) return;
+  const st = radio.override || STATIONS[radio.station]; if (!st.bpm) return;
   const spb = 60 / st.bpm / 4;
   if (radio.next < AC.currentTime) radio.next = AC.currentTime + 0.05;
   while (radio.next < AC.currentTime + 0.15) { st.play(radio.step, radio.next, spb, musicBus); radio.next += spb; radio.step++; }
@@ -705,7 +739,7 @@ const blockC = i => -HALF + i * CELL + CELL / 2;
 const cellOf = x => Math.floor((x + HALF) / CELL);
 const nodeOf = x => clamp(Math.round((x + HALF) / CELL), 0, N);
 
-const SPECIAL = { '4,4': 'tower', '4,2': 'police', '5,6': 'hospital', '2,3': 'safehouse', '6,5': 'armory', '3,7': 'spray', '7,2': 'spray', '1,6': 'vinnie', '6,7': 'fixer' };
+const SPECIAL = { '5,1': 'club', '4,4': 'tower', '4,2': 'police', '5,6': 'hospital', '2,3': 'safehouse', '6,5': 'armory', '3,7': 'spray', '7,2': 'spray', '1,6': 'vinnie', '6,7': 'fixer' };
 const PARKS = new Set(['2,6', '6,2', '0,8', '8,0', '4,6']);
 const LOTS = new Set(['3,5', '5,3', '1,3', '7,6', '2,1']);
 
@@ -1043,6 +1077,7 @@ const SPECIAL_INFO = {
   armory: { label: 'ARMORY', bg: '#0b1408', fg: '#5cff8a', color: 0x5d5a52, h: 9, neon: 0x5cff8a },
   spray: { label: 'SPRAY SHOP', bg: '#140a1c', fg: '#c38bff', color: 0x8c7f99, h: 8, neon: 0xb06cff },
   vinnie: { label: "VINNIE'S AUTO", bg: '#1c0a12', fg: '#ff2e88', color: 0x9a6b55, h: 10, neon: 0xff2e88 },
+  club: { label: 'VELVET ROOM', bg: '#1a0614', fg: '#ff4fd8', color: 0x2a1830, h: 12, neon: 0xff4fd8 },
   fixer: { label: 'LUCKY CLUB', bg: '#1c0a12', fg: '#ff2e88', color: 0x4a3a52, h: 16, neon: 0xff2e88 },
 };
 function knockLamp(L) {
@@ -1060,6 +1095,7 @@ function onRoad(x, z) { return groundAt(x, z) === 0 && Math.abs(x) < HALF + ROAD
 const _hit = { nx: 0, nz: 0, depth: 0 };
 // push a circle (p.x, p.z, radius r) out of static geometry. Returns hit info or null.
 function collideCircle(p, r, y = 0, withLamps = true) {
+  if (p.z > INT.z - 200) return collideInterior(p, r);
   let hit = null; _hit.lamp = null;
   const b = blockAt(p.x, p.z);
   if (b) {
@@ -1308,7 +1344,7 @@ class Human {
   pose(anim, t, talking) {
     const L = this.legL, R = this.legR, aL = this.armL, aR = this.armR, hd = this.headG;
     L.rotation.x = R.rotation.x = 0; aL.rotation.set(0, 0, 0.06); aR.rotation.set(0, 0, -0.06);
-    this.body.position.y = Math.sin(t * 1.6) * 0.008; this.body.rotation.x = 0;
+    this.body.position.y = Math.sin(t * 1.6) * 0.008; this.body.rotation.x = 0; this.body.rotation.z = 0;
     hd.rotation.set(Math.sin(t * 0.9) * 0.03, Math.sin(t * 0.5) * 0.08, 0);
     if (anim === 'cross') { aR.rotation.set(-1.15, 0, -0.62); aL.rotation.set(-1.05, 0, 0.62); }
     else if (anim === 'point') { aR.rotation.set(-1.5, 0, -0.1); }
@@ -1320,6 +1356,19 @@ class Human {
       if (anim === 'idle' || anim === 'talk') { aR.rotation.x = -0.55 + Math.sin(t * 5.5) * 0.3; aL.rotation.x = -0.2 + Math.sin(t * 4.3 + 1) * 0.18; }
       hd.rotation.x = Math.sin(t * 8) * 0.05; hd.rotation.y = Math.sin(t * 1.9) * 0.16;
     }
+  }
+  dance(t, style = 0) {
+    const L = this.legL, R = this.legR, aL = this.armL, aR = this.armR, b = Math.sin(t * 6.2);
+    L.rotation.x = Math.max(0, b) * -0.45; R.rotation.x = Math.max(0, -b) * -0.45;
+    this.body.position.y = Math.abs(b) * 0.06; this.body.rotation.x = 0; this.body.rotation.z = Math.sin(t * 3.1) * 0.12;
+    if (style === 0) { aL.rotation.set(-2.6 + Math.sin(t * 3.1) * 0.4, 0, 0.35); aR.rotation.set(-2.6 + Math.cos(t * 3.1) * 0.4, 0, -0.35); }
+    else if (style === 1) { aL.rotation.set(-1.1 + Math.sin(t * 6.2) * 0.5, 0, 0.45); aR.rotation.set(-1.1 - Math.sin(t * 6.2) * 0.5, 0, -0.45); }
+    else { aR.rotation.set(-2.85, 0, -0.15); aL.rotation.set(-0.5, 0, 0.7 + Math.sin(t * 3.1) * 0.25); }
+    this.headG.rotation.set(Math.sin(t * 6.2) * 0.08, Math.sin(t * 1.5) * 0.3, 0);
+  }
+  sit(t) {
+    this.legL.rotation.x = this.legR.rotation.x = -1.45; this.body.position.y = -0.42; this.body.rotation.set(0, 0, 0);
+    this.armL.rotation.set(-0.5, 0, 0.1); this.armR.rotation.set(-0.5 + Math.sin(t * 0.7) * 0.1, 0, -0.1); this.headG.rotation.set(0, Math.sin(t * 0.4) * 0.4, 0);
   }
   die(dt) { this.fall = Math.min(1, this.fall + dt * 3.2); this.body.rotation.x = -Math.PI / 2 * smooth(0, 1, this.fall); this.body.position.y = 0.16 * this.fall; this.armR.rotation.x = -2.6 * this.fall; this.armL.rotation.x = -2.4 * this.fall; this.legL.rotation.x = 0.1; this.legR.rotation.x = -0.15; }
   dispose() { removeObj(this.g); }
@@ -2380,6 +2429,7 @@ function checkInteractions() {
   for (const o of POI) {
     o.marker.visible = !(o.type === 'job' && mission);
     if (dist2(f.x, f.z, o.pos.x, o.pos.z) > o.r * o.r) continue;
+    if (o.custom) { const r = o.check(); if (!r) continue; prompt = r.prompt; if (r.act) { ctxUse = true; if (I.use) { game.usedThisFrame = true; r.act(); } } continue; }
     if (o.type === 'job') {
       if (mission) continue;
       if (o.needCar && !p.car) { prompt = `<b>${o.name}</b>: come back with a car to race.`; continue; }
@@ -2809,6 +2859,8 @@ function newGame(save) {
   setVis('hud', true); setVis('touchUI', touchMode);
   game.state = 'play'; game.autoT = 0; lockPointer();
   if (save && save.car && CAR_TYPES[save.car.type]) { const v = new Vehicle(save.car.type, spawn.x, spawn.z, yaw, save.car.color); v.stolen = true; enterVehicle(v); }
+  if (game.inClub) { game.inClub = false; document.body.classList.remove('inclub'); CLUB.group.visible = false; }
+  radio.override = null; player.drunk = 0; player.drunkT = 0; CLUB.vip = false;
   player.story = save && save.story ? Object.assign(freshStory(), save.story) : freshStory();
   player.msgs = save && Array.isArray(save.msgs) ? save.msgs : [];
   subQ.length = 0; subCur = null; setVis('sub', false);
@@ -2826,7 +2878,9 @@ function startTips() {
     tips.forEach((t, k) => setTimeout(() => { if (game.state === 'play') toast(t, 5.5); }, 1200 + k * 6500));
   }
 }
+function placeCarHud() { const ch = $('carHud'); if (touchMode) { if (ch.parentNode !== $('topRight')) $('topRight').appendChild(ch); } else if (ch.parentNode !== $('hud')) $('hud').appendChild(ch); }
 function onTouchModeChange() {
+  placeCarHud();
   if (game.state === 'play') setVis('touchUI', touchMode);
   checkRotate(); hc.cross = null;
 }
@@ -2864,6 +2918,9 @@ function wireMenus() {
   });
   setupTouch();
   if (touchMode) document.body.classList.add('touch');
+  placeCarHud();
+  document.querySelectorAll('[data-v]').forEach(c => c.onclick = () => { settings.voice = c.dataset.v === '1'; saveSettings(); if (!settings.voice) stopSpeech(); else speak('you', 'Voices on.'); document.querySelectorAll('[data-v]').forEach(x => x.classList.toggle('on', x.dataset.v === (settings.voice ? '1' : '0'))); });
+  document.querySelectorAll('[data-v]').forEach(x => x.classList.toggle('on', x.dataset.v === (settings.voice ? '1' : '0')));
   checkRotate();
 }
 
@@ -2907,7 +2964,7 @@ function drawMinimap() {
     gps.path.forEach(([x, z], i) => { const [sx, sy] = toS(x, z); if (i) g.lineTo(sx, sy); else g.moveTo(sx, sy); }); g.stroke(); g.restore();
   }
   if (waypoint) blip(waypoint.x, waypoint.z, '#c38bff', true, 10, 'W');
-  for (const o of POI) { if (o.type === 'job' && mission) continue; blip(o.pos.x, o.pos.z, '#' + o.color.toString(16).padStart(6, '0'), o.type === 'job', 11, o.icon); }
+  for (const o of POI) { if ((o.type === 'job' && mission) || o.hidden) continue; blip(o.pos.x, o.pos.z, '#' + o.color.toString(16).padStart(6, '0'), o.type === 'job', 11, o.icon); }
   if (wanted.stars > 0) {
     const ph = Math.floor(game.elapsed * 4) % 2;
     for (const v of vehicles) if (v.t.police && !v.dead && v.siren) blip(v.pos.x, v.pos.z, ph ? '#ff3030' : '#3060ff', false, 7);
@@ -2996,9 +3053,11 @@ function updateCamera(dt) {
   const t = rayBuildings(target.x, target.y, target.z, dx / L, dy / L, dz / L, L);
   if (t < L) _cd.copy(target).addScaledVector(_cf, -Math.max(0.5, t - 0.35));
   _cd.y = Math.max(_cd.y, groundAt(_cd.x, _cd.z) + 0.35);
+  if (game.inClub) _cd.y = Math.min(_cd.y, INT.h - 0.6);
   camera.position.copy(_cd);
   if (cam.shake > 0) { camera.position.x += rand(-1, 1) * cam.shake * 0.3; camera.position.y += rand(-1, 1) * cam.shake * 0.3; cam.shake = Math.max(0, cam.shake - dt * 2.5); }
   camera.lookAt(_cd.x + _cf.x * 10, _cd.y + _cf.y * 10, _cd.z + _cf.z * 10);
+  if (player.drunk) camera.rotateZ(Math.sin(game.elapsed * 1.1) * 0.045 * player.drunk);
   cam.fov = lerp(cam.fov, fovT, 1 - Math.exp(-8 * dt));
   if (Math.abs(camera.fov - cam.fov) > 0.05) { camera.fov = cam.fov; camera.updateProjectionMatrix(); }
 }
@@ -3027,6 +3086,7 @@ function simulate(dt) {
   updateWanted(dt);
   updatePickups(dt);
   for (const o of POI) animMarker(o.marker, game.elapsed);
+  updateClub(dt);
   if (mission) { for (const mk of mission.markers) animMarker(mk, game.elapsed); }
   smoke.update(dt); glow.update(dt); updateTracers(dt);
   flash.intensity *= Math.exp(-dt * 9);
@@ -3040,6 +3100,7 @@ function playStep(dt) {
   game.autoT = (game.autoT || 0) + dt;
   if (game.autoT > 60 && !mission && wanted.stars === 0 && !player.dead) { game.autoT = 0; saveTo('auto', true); }
   updateGPS(dt); updateChips(dt); updateStory(dt); updateSubs(dt);
+  applyDrunk();
   updatePlayer(dt);
   simulate(dt);
   if (mission && mission.update) mission.update(dt);
@@ -3091,6 +3152,8 @@ function boot() {
   buildPOIs();
   placeChips();
   buildStoryProps();
+  buildClub();
+  buildClubEntrance();
   migrateLegacy();
   placeWorldPickups();
   buildMapCanvas();
@@ -3103,7 +3166,7 @@ function boot() {
   showMenu();
   requestAnimationFrame(frame);
 }
-window.__eon = { game, player, vehicles, peds, wanted, POI, blocks, startMission, newGame, setStars, crime, I, get mission() { return mission; }, endMission, enterVehicle, exitVehicle, cam, settings, renderer, mouse, playerFire, switchWeapon, simulate, openShop, closeShop, pickups, updateVehicles, keys, get chips() { return chips; }, openMap, closeMap, startSide, saveTo, readSlot, get gps() { return gps; }, setWaypoint, get menuMusic() { return menuMusic; }, storeCar, openGarage, touch, buildSave, get STORY() { return STORY; }, get meet() { return meet; }, openPhone, closePhone, spotOf, get SPOTS() { return SPOTS; }, tick(n, dt = 1 / 60) { for (let i = 0; i < n; i++) { if (game.state === 'play') { readInput(dt, !!player.car); playStep(dt); } else if (game.state === 'down') { simulate(dt); updateDown(dt); } } } };
+window.__eon = { game, player, vehicles, peds, wanted, POI, blocks, startMission, newGame, setStars, crime, I, get mission() { return mission; }, endMission, enterVehicle, exitVehicle, cam, settings, renderer, mouse, playerFire, switchWeapon, simulate, openShop, closeShop, pickups, updateVehicles, keys, get chips() { return chips; }, openMap, closeMap, startSide, saveTo, readSlot, get gps() { return gps; }, setWaypoint, get menuMusic() { return menuMusic; }, storeCar, openGarage, touch, buildSave, get STORY() { return STORY; }, get meet() { return meet; }, openPhone, closePhone, spotOf, get SPOTS() { return SPOTS; }, get CLUB() { return CLUB; }, get POIs() { return POI; }, tick(n, dt = 1 / 60) { for (let i = 0; i < n; i++) { if (game.state === 'play') { readInput(dt, !!player.car); playStep(dt); } else if (game.state === 'down') { simulate(dt); updateDown(dt); } } } };
 requestAnimationFrame(() => setTimeout(() => {
   try { boot(); }
   catch (e) { console.error(e); $('loading').innerHTML = '<div style="max-width:80vw;text-align:center;line-height:1.4">Eon City could not start on this device.<br><small style="font-family:var(--ui);letter-spacing:0">' + (e && e.message || e) + '</small></div>'; }
@@ -3166,7 +3229,7 @@ function buildSave() {
   const p = player, v = p.car;
   return {
     v: 2, savedAt: Date.now(), money: p.money, inv: p.inv, weapon: p.weapon, stats: p.stats, jobs: p.jobs, time: game.time,
-    armor: Math.round(p.armor), health: Math.max(1, Math.round(p.health)), pos: [+p.pos.x.toFixed(1), +p.pos.z.toFixed(1)], heading: +p.heading.toFixed(2),
+    armor: Math.round(p.armor), health: Math.max(1, Math.round(p.health)), pos: game.inClub ? [CLUB.door.x, CLUB.door.z - 2] : [+p.pos.x.toFixed(1), +p.pos.z.toFixed(1)], heading: +p.heading.toFixed(2),
     car: v && !v.dead && !v.t.police ? { type: v.type, color: v.color } : null, garage: p.garage, chips: chips.filter(c => c.got).map(c => c.id), completion: completion(),
     story: p.story, msgs: (p.msgs || []).slice(0, 15),
   };
@@ -3320,7 +3383,7 @@ function drawBigMap() {
   const r = Math.max(7, S / 85);
   const dot = (x, z, col, lab, rad = r) => { g.fillStyle = col; g.strokeStyle = '#000'; g.lineWidth = 2; g.beginPath(); g.arc(W(x), W(z), rad, 0, 7); g.fill(); g.stroke(); if (lab) { g.fillStyle = '#000'; g.font = `bold ${rad * 1.25}px Rajdhani, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(lab, W(x), W(z) + 1); } };
   for (const ch of chips) if (ch.got) dot(ch.x, ch.z, '#ff6fb5', null, r * 0.35);
-  for (const o of POI) { if (o.type === 'job' && mission) continue; dot(o.pos.x, o.pos.z, '#' + o.color.toString(16).padStart(6, '0'), o.icon); }
+  for (const o of POI) { if ((o.type === 'job' && mission) || o.hidden) continue; dot(o.pos.x, o.pos.z, '#' + o.color.toString(16).padStart(6, '0'), o.icon); }
   if (mission) for (const b of mission.blips) dot(b.x, b.z, b.color, null, b.small ? r * 0.55 : r);
   if (waypoint) dot(waypoint.x, waypoint.z, '#c38bff', 'W');
   const f = focusPos(), h = player.car ? player.car.heading : player.heading, ax = Math.sin(h), ay = Math.cos(h), px = -ay, py = ax, X = W(f.x), Y = W(f.z), s2 = r * 1.7;
@@ -3471,7 +3534,8 @@ function updateTouchUI() {
     q('aim').classList.toggle('on', touch.aimToggle); q('aim').classList.toggle('off', p.weapon === 'fist');
     q('reload').classList.toggle('off', p.weapon === 'fist');
     q('fire').textContent = p.weapon === 'fist' ? 'PUNCH' : 'FIRE';
-    q('phone').classList.toggle('on', un > 0);
+    q('phone').classList.toggle('on', un > 0); q('phone').dataset.n = String(un);
+    document.body.classList.toggle('incar', inCar);
     document.body.classList.toggle('aiming', touch.aimToggle && !inCar);
     weapT = 0;
   }
@@ -3503,6 +3567,10 @@ const CAST = {
   serpent: { name: 'SERPENT', color: '#5cff8a', pitch: 0.8 },
   guard: { name: 'GUARD', color: '#9fb3c8', pitch: 0.8 },
   nitro: { name: 'NITRO', color: '#ff8a30', pitch: 1.3 },
+  host: { name: 'MC', color: '#ff4fd8', pitch: 1.1 },
+  dancer: { name: 'STARLA', color: '#ff8ad8', pitch: 1.4 },
+  bartender: { name: 'BARTENDER', color: '#ffc23d', pitch: 1.2 },
+  dj: { name: 'DJ NOVA', color: '#22e4ff', pitch: 0.9 },
   fixer: { name: 'THE FIXER', color: '#ff2e88', pitch: 0.75 },
   dispatch: { name: 'EON CABS', color: '#ffd23d', pitch: 1 },
 };
@@ -3511,13 +3579,55 @@ const castOf = id => CAST[id] || { name: String(id).toUpperCase(), color: '#ffd2
 const clockStr = () => { const h = Math.floor(game.time), m = Math.floor((game.time - h) * 60); return pad2(h) + ':' + pad2(m); };
 function voiceBlip(who) { if (!AC) return; const p = castOf(who).pitch || 1; tone('triangle', 170 * p * rand(0.9, 1.3), AC.currentTime, 0.055, 0.035, null, 1900); }
 
+// ---------------------------------------------------------------- spoken dialogue (browser text-to-speech)
+const VOICE = { ok: typeof window.speechSynthesis !== 'undefined' && typeof window.SpeechSynthesisUtterance !== 'undefined', voices: [], map: {}, unlocked: false };
+const FEMALE = new Set(['rosa', 'lin', 'dispatch', 'host', 'dancer', 'bartender']);
+const VPARAM = { you: [0.9, 1.0], rosa: [1.0, 1.0], vinnie: [0.85, 1.08], hale: [0.7, 0.94], dex: [1.35, 1.18], lin: [1.12, 0.92], viktor: [0.55, 0.88], tito: [1.45, 1.12], moss: [0.8, 1.0], shop: [1.1, 1.15], dealer: [0.75, 1.0], serpent: [0.7, 1.05], guard: [0.8, 1.0], nitro: [1.1, 1.15], fixer: [0.6, 0.9], dispatch: [1.2, 1.05], host: [1.05, 1.02], dancer: [1.25, 1.05], bartender: [1.1, 1.0], dj: [0.8, 1.12], bouncer: [0.5, 0.9] };
+const FEM_RE = /female|woman|samantha|victoria|karen|moira|tessa|fiona|zira|susan|hazel|serena|allison|\bava\b|kate|libby|sonia|aria|jenny|emma|amy|joanna|salli|kimberly|ivy|kendra|natasha|catherine|martha|nicky|zoe|veena|yuna|ellen|nora|anna|sara|clara|michelle|ana\b/i;
+const MALE_RE = /\bmale\b|daniel|alex|fred|david|mark|george|ryan|guy|arthur|oliver|thomas|rishi|aaron|matthew|joey|justin|brian|russell|\blee\b|gordon|\btom\b|reed|eddy|grandpa|ralph|bruce|junior|james|william|eric|roger|andrew|christopher/i;
+function loadVoices() { if (!VOICE.ok) return; try { VOICE.voices = speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang)); VOICE.map = {}; } catch (e) { } }
+if (VOICE.ok) { loadVoices(); try { speechSynthesis.addEventListener('voiceschanged', loadVoices); } catch (e) { speechSynthesis.onvoiceschanged = loadVoices; } }
+function voiceFor(who) {
+  if (VOICE.map[who] !== undefined) return VOICE.map[who];
+  const vs = VOICE.voices; if (!vs.length) return null;
+  const fem = FEMALE.has(who);
+  let pool = vs.filter(v => fem ? FEM_RE.test(v.name) : (MALE_RE.test(v.name) && !FEM_RE.test(v.name)));
+  if (!pool.length) pool = vs;
+  const local = pool.filter(v => v.localService); if (local.length >= 2) pool = local;
+  const h = [...who].reduce((a, c) => a * 31 + c.charCodeAt(0) | 0, 7);
+  return (VOICE.map[who] = pool[Math.abs(h) % pool.length]);
+}
+// returns a handle {started, ended} or null if speech is off / unavailable
+function speak(who, text, onEnd) {
+  if (!VOICE.ok || !settings.voice) return null;
+  try {
+    const u = new SpeechSynthesisUtterance(String(text).replace(/<[^>]+>/g, '').replace(/…/g, '...'));
+    const v = voiceFor(who); if (v) { u.voice = v; u.lang = v.lang; }
+    const [pi, ra] = VPARAM[who] || [1, 1]; u.pitch = pi; u.rate = ra; u.volume = clamp(settings.sfx + 0.1, 0.2, 1);
+    const h = { started: false, ended: false };
+    u.onstart = () => { h.started = true; }; u.onend = u.onerror = () => { h.ended = true; if (onEnd) onEnd(); };
+    speechSynthesis.speak(u); return h;
+  } catch (e) { return null; }
+}
+function stopSpeech() { if (VOICE.ok) { try { speechSynthesis.cancel(); } catch (e) { } } }
+// mobile browsers only allow speech that starts from a tap — prime it on the first one
+['pointerdown', 'touchend', 'keydown'].forEach(ev => addEventListener(ev, () => {
+  if (VOICE.unlocked || !VOICE.ok) return; VOICE.unlocked = true;
+  try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch (e) { }
+}, { capture: true, passive: true }));
+
 // ---------------------------------------------------------------- in-game subtitles
 const subQ = []; let subCur = null, subT = 0, subBlipT = 0;
 function say(who, text, dur) { subQ.push({ who, text, dur: dur || clamp(1.6 + text.length * 0.05, 2.6, 6.5) }); }
 function showSub(who, text, ingame) { const c = castOf(who), el = $('sub'); el.innerHTML = `<b style="color:${c.color}">${c.name}:</b>${text}`; el.className = ingame ? 'ingame' : ''; }
 function updateSubs(dt) {
-  if (subCur) { subT -= dt; subBlipT -= dt; if (subBlipT <= 0 && subT > subCur.dur - 1) { subBlipT = 0.08; voiceBlip(subCur.who); } if (subT <= 0) subCur = null; }
-  if (!subCur && subQ.length) { subCur = subQ.shift(); subT = subCur.dur; showSub(subCur.who, subCur.text, true); }
+  if (subCur) {
+    subT -= dt; subCur.age += dt; subBlipT -= dt;
+    const sp = subCur.speech, talking = sp && (sp.started || subCur.age < 1.2);
+    if (!sp && subBlipT <= 0 && subT > subCur.dur - 1) { subBlipT = 0.08; voiceBlip(subCur.who); }
+    if (talking ? (sp.ended && subCur.age > 0.6) || subCur.age > 14 : subT <= 0) subCur = null;
+  }
+  if (!subCur && subQ.length) { subCur = subQ.shift(); subT = subCur.dur; subCur.age = 0; showSub(subCur.who, subCur.text, true); subCur.speech = speak(subCur.who, subCur.text); }
   setVis('sub', !!subCur);
 }
 
@@ -3626,6 +3736,10 @@ function nextLine() {
   cine.blend = !!L.blend && !!cine.pose; cine.from = cine.pose ? { pos: camera.position.clone(), look: cine.lookNow.clone() } : null;
   cine.pose = pose;
   if (L.ev) L.ev();
+  stopSpeech();
+  const myI = cine.i, mySc = cine.sc;
+  cine.spokeAt = null;
+  cine.speech = speak(L.who, L.text, () => { if (cine.i === myI && cine.sc === mySc) cine.spokeAt = cine.t; });
 }
 function cineUpdate(dt) {
   const sc = cine.sc; if (!sc) return;
@@ -3645,14 +3759,14 @@ function cineUpdate(dt) {
     if (cine.actors[id].isPlayer) cine.actors[id].h.gun.visible = false;
     const a = cine.actors[id], talking = L && L.who === id;
     const anim = (L && L.anims && L.anims[id]) || (talking && L.anim) || a.anim;
-    a.h.pose(anim, game.elapsed + a.off, talking && cine.typed < L.text.length + 6);
+    a.h.pose(anim, game.elapsed + a.off, talking && (cine.speech ? !cine.speech.ended : cine.typed < L.text.length + 6));
   }
   // subtitles (typewriter + voice)
   if (L) {
     const before = Math.floor(cine.typed); cine.typed += dt * 46;
     const n = Math.min(L.text.length, Math.floor(cine.typed));
     if (n !== before || cine.i !== cine.shownI) { cine.shownI = cine.i; showSub(L.who, L.text.slice(0, n) + (n < L.text.length ? '<span style="opacity:0">' + L.text.slice(n) + '</span>' : ''), false); setVis('sub', true); }
-    cine.blipT -= dt; if (n < L.text.length && cine.blipT <= 0) { cine.blipT = 0.075; voiceBlip(L.who); }
+    cine.blipT -= dt; if (!cine.speech && n < L.text.length && cine.blipT <= 0) { cine.blipT = 0.075; voiceBlip(L.who); }
   }
   // input
   const gp = pollGamepad();
@@ -3662,12 +3776,15 @@ function cineUpdate(dt) {
   if (cine.ending) return;
   if (skip) { endScene(); return; }
   if (adv) { if (L && cine.typed < L.text.length) cine.typed = 1e6; else nextLine(); return; }
-  if (cine.t > cine.dur) nextLine();
+  const sp = cine.speech;
+  if (sp && (sp.started || cine.t < 1.2)) { if ((sp.ended && cine.t > 0.8 && cine.t - (cine.spokeAt || cine.t) > 0.35) || cine.t > Math.max(cine.dur * 2.6, 14)) nextLine(); }
+  else if (cine.t > cine.dur) nextLine();
 }
 function endScene() {
   if (cine.ending) return; cine.ending = true;
   const sc = cine.sc;
   for (const l of sc.lines) if (l.ev && sc.lines.indexOf(l) > cine.i) l.ev();   // skipped events still happen
+  stopSpeech(); cine.speech = null;
   fade(() => {
     for (const id in cine.actors) if (!cine.actors[id].isPlayer) cine.actors[id].h.dispose();
     $('cine').classList.remove('on'); setTimeout(() => { if (game.state !== 'cutscene') $('cine').classList.add('hidden'); }, 750);
@@ -4233,6 +4350,258 @@ function playIntro() {
     { who: 'you', shot: { pos: [p.x + 0.6, p.y + 1.7, p.z - 2.4], look: [p.x, p.y + 1.6, p.z], drift: [0, 0, 0.6], fov: 45 }, text: "They say if you're useful here, the city finds you.", dur: 4.5 },
     { who: 'you', shot: { pos: [p.x - 1.2, p.y + 0.5, p.z - 3], look: [p.x, p.y + 1.9, p.z], drift: [0.6, 0, 0], fov: 50 }, text: 'Time to get useful.', dur: 3 },
   ] }, startTips);
+}
+
+// =====================================================================
+//  THE VELVET ROOM — an enterable nightclub with dancers, a bar, a DJ,
+//  a VIP show and drinks (the interior lives far off the map)
+// =====================================================================
+const INT = { x: 0, z: 2600, hw: 15, hd: 11, h: 6.2, boxes: [] };
+const CLUB = { built: false, dancers: [], crowd: [], seated: [], cones: [], tiles: null, vip: false, t: 0, block: null, track: 0 };
+const CLUB_STATION = { name: 'VELVET MIX', bpm: 118, play(step, t, spb, out) {
+    const bar = Math.floor(step / 16) % 4, s = step % 16, roots = [41, 41, 46, 44], root = roots[bar];
+    if (s % 4 === 0) kick(t, 0.9, out);
+    if (s % 4 === 2) noise(t, 0.09, 0.14, 'highpass', 7000, out);
+    if (s === 4 || s === 12) noise(t, 0.16, 0.26, 'bandpass', 1600, out);
+    if ([0, 3, 6, 10, 11, 14].includes(s)) tone('sawtooth', mf(root - 12 + (s === 11 ? 12 : 0)), t, spb * 1.4, 0.13, out, 420);
+    if (s === 2 || s === 10) [0, 3, 7, 10].forEach(k => tone('square', mf(root + 12 + k), t, spb * 1.2, 0.022, out, 1900));
+    if (bar === 3 && s % 2 === 0) tone('triangle', mf(root + 24 + [0, 3, 7, 10, 12, 10, 7, 3][s / 2]), t, spb * 1.5, 0.03, out);
+  } };
+const CLUB_TRACKS = [CLUB_STATION, STATIONS[2], STATIONS[0]];
+
+// ---------------------------------------------------------------- collision inside the club
+function collideInterior(p, r) {
+  let hit = null; _hit.lamp = null;
+  for (const a of INT.boxes) {
+    const cx = clamp(p.x, a.minX, a.maxX), cz = clamp(p.z, a.minZ, a.maxZ);
+    let dx = p.x - cx, dz = p.z - cz; const d2 = dx * dx + dz * dz;
+    if (d2 >= r * r) continue;
+    if (d2 > 1e-8) { const d = Math.sqrt(d2), push = r - d; dx /= d; dz /= d; p.x += dx * push; p.z += dz * push; hit = _hit; _hit.nx = dx; _hit.nz = dz; _hit.depth = push; }
+    else { p.z = a.minZ - r; hit = _hit; _hit.nx = 0; _hit.nz = -1; _hit.depth = r; }
+  }
+  p.x = clamp(p.x, INT.x - INT.hw + r, INT.x + INT.hw - r); p.z = clamp(p.z, INT.z - INT.hd + r, INT.z + INT.hd - r);
+  return hit;
+}
+const inClubArea = (x, z) => z > INT.z - 200;
+
+// ---------------------------------------------------------------- build
+function buildClub() {
+  const X = INT.x, Z = INT.z, HW = INT.hw, HD = INT.hd, H = INT.h;
+  const g = new THREE.Group(); scene.add(g); CLUB.group = g;
+  const basic = (c, o = {}) => new THREE.MeshBasicMaterial(Object.assign({ color: c }, o));
+  const glowM = c => new THREE.MeshBasicMaterial({ color: c, toneMapped: false });
+  const add = (geo, mat, x, y, z, ry = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.y = ry; g.add(m); return m; };
+  const solid = (x0, x1, z0, z1, top = H) => { const b = { minX: x0, maxX: x1, minZ: z0, maxZ: z1, top }; INT.boxes.push(b); allBoxes.push(b); };
+  // shell
+  const floorTex = canvasTex(256, 256, (c, w, h) => { for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { c.fillStyle = (i + j) % 2 ? '#1d0c1b' : '#120710'; c.fillRect(i * 32, j * 32, 32, 32); } }, 6);
+  add(new THREE.PlaneGeometry(HW * 2, HD * 2).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ map: floorTex }), X, 0.01, Z).receiveShadow = true;
+  const ceil = add(new THREE.PlaneGeometry(HW * 2 + 2, HD * 2 + 2).rotateX(Math.PI / 2), basic(0x070409), X, H, Z); ceil.castShadow = true;
+  const wallTex = canvasTex(64, 256, (c, w, h) => { const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#0d0612'); gr.addColorStop(1, '#2a1033'); c.fillStyle = gr; c.fillRect(0, 0, w, h); c.fillStyle = 'rgba(255,255,255,.04)'; c.fillRect(0, 0, 4, h); });
+  wallTex.wrapS = THREE.RepeatWrapping; wallTex.repeat.set(12, 1);
+  const wm = new THREE.MeshBasicMaterial({ map: wallTex, side: THREE.DoubleSide });
+  for (const [w, x, z, ry] of [[HW * 2, X, Z + HD, Math.PI], [HW * 2, X, Z - HD, 0], [HD * 2, X - HW, Z, Math.PI / 2], [HD * 2, X + HW, Z, -Math.PI / 2]]) {
+    const m = add(new THREE.PlaneGeometry(w, H), wm, x, H / 2, z, ry); m.castShadow = true;
+  }
+  solid(X - HW - 2, X + HW + 2, Z + HD, Z + HD + 2); solid(X - HW - 2, X + HW + 2, Z - HD - 2, Z - HD);
+  solid(X - HW - 2, X - HW, Z - HD, Z + HD); solid(X + HW, X + HW + 2, Z - HD, Z + HD);
+  // neon trim
+  const pinkN = glowM(0xff4fd8), cyanN = glowM(0x22e4ff), goldN = glowM(0xffc23d);
+  for (const y of [0.25, H - 0.3]) {
+    add(new THREE.BoxGeometry(HW * 2, 0.08, 0.08), y < 1 ? cyanN : pinkN, X, y, Z + HD - 0.05);
+    add(new THREE.BoxGeometry(HW * 2, 0.08, 0.08), y < 1 ? cyanN : pinkN, X, y, Z - HD + 0.05);
+    add(new THREE.BoxGeometry(0.08, 0.08, HD * 2), y < 1 ? cyanN : pinkN, X - HW + 0.05, y, Z);
+    add(new THREE.BoxGeometry(0.08, 0.08, HD * 2), y < 1 ? cyanN : pinkN, X + HW - 0.05, y, Z);
+  }
+  // main stage + poles
+  const stageM = new THREE.MeshStandardMaterial({ color: 0x0b0b10, roughness: 0.2, metalness: 0.6 });
+  add(new THREE.BoxGeometry(12, 0.8, 5), stageM, X, 0.4, Z + HD - 2.5).receiveShadow = true;
+  add(new THREE.BoxGeometry(12.1, 0.06, 0.06), pinkN, X, 0.8, Z + HD - 5);
+  add(new THREE.BoxGeometry(6, 0.8, 2.4), stageM, X, 0.4, Z + HD - 6.2);
+  add(new THREE.BoxGeometry(6.1, 0.06, 0.06), pinkN, X, 0.8, Z + HD - 7.4);
+  solid(X - 6, X + 6, Z + HD - 5, Z + HD); solid(X - 3, X + 3, Z + HD - 7.4, Z + HD - 5);
+  const poleM = new THREE.MeshStandardMaterial({ color: 0xdddddd, metalness: 1, roughness: 0.15, emissive: 0x332233 });
+  CLUB.pole = new V3(X, 0.8, Z + HD - 4.2);
+  add(new THREE.CylinderGeometry(0.05, 0.05, H - 0.8, 10), poleM, X, 0.8 + (H - 0.8) / 2, CLUB.pole.z);
+  CLUB.podiums = [new V3(X - 8.5, 1, Z + 1.5), new V3(X + 8.5, 1, Z + 1.5)];
+  for (const p of CLUB.podiums) {
+    add(new THREE.CylinderGeometry(1.2, 1.3, 1, 20), stageM, p.x, 0.5, p.z);
+    add(new THREE.TorusGeometry(1.25, 0.04, 6, 30).rotateX(Math.PI / 2), cyanN, p.x, 1, p.z);
+    add(new THREE.CylinderGeometry(0.045, 0.045, H - 1, 10), poleM, p.x, 1 + (H - 1) / 2, p.z);
+    solid(p.x - 1.2, p.x + 1.2, p.z - 1.2, p.z + 1.2);
+  }
+  // sign over the stage
+  const sm = new THREE.MeshBasicMaterial({ map: signTex('VELVET ROOM', 'rgba(0,0,0,0)', '#ff4fd8', 512, 128), transparent: true, toneMapped: false });
+  add(new THREE.PlaneGeometry(8, 2), sm, X, H - 1.4, Z + HD - 0.1, Math.PI);
+  // bar
+  const barM = new THREE.MeshStandardMaterial({ color: 0x2a0f22, roughness: 0.3, metalness: 0.3 });
+  add(new THREE.BoxGeometry(1.6, 1.1, 10), barM, X - HW + 3.2, 0.55, Z - 1);
+  add(new THREE.BoxGeometry(1.7, 0.06, 10.1), goldN, X - HW + 3.2, 1.12, Z - 1);
+  solid(X - HW + 2.4, X - HW + 4, Z - 6, Z + 4);
+  add(new THREE.BoxGeometry(0.4, 0.05, 9), basic(0x3a2030), X - HW + 0.5, 1.6, Z - 1); add(new THREE.BoxGeometry(0.4, 0.05, 9), basic(0x3a2030), X - HW + 0.5, 2.3, Z - 1);
+  const bottleGeo = new THREE.BoxGeometry(0.12, 0.4, 0.12), bc = [0x5cff8a, 0xffc23d, 0xff4fd8, 0x22e4ff, 0xff6a3d];
+  for (let k = 0; k < 34; k++) add(bottleGeo, glowM(bc[k % 5]), X - HW + 0.5, k % 2 ? 1.83 : 2.53, Z - 5.2 + (k >> 1) * 0.5);
+  for (let k = 0; k < 4; k++) add(new THREE.CylinderGeometry(0.3, 0.25, 0.8, 10), barM, X - HW + 5.2, 0.4, Z - 4.5 + k * 2.4);
+  // DJ booth
+  add(new THREE.BoxGeometry(2.4, 1.2, 3.2), barM, X + HW - 2.4, 0.6, Z - 1);
+  add(new THREE.BoxGeometry(0.06, 0.9, 3), cyanN, X + HW - 3.65, 0.6, Z - 1);
+  add(new THREE.BoxGeometry(1.6, 0.1, 1), basic(0x111111), X + HW - 2.4, 1.25, Z - 1);
+  solid(X + HW - 3.6, X + HW - 1.2, Z - 2.6, Z + 0.6);
+  // sofas
+  const sofaM = new THREE.MeshLambertMaterial({ color: 0x8a1f5e });
+  for (const sx of [-1, 1]) {
+    const cx = X + sx * 9.5, cz = Z - HD + 1.4;
+    add(new THREE.BoxGeometry(6, 0.5, 1.6), sofaM, cx, 0.25, cz); add(new THREE.BoxGeometry(6, 1.1, 0.4), sofaM, cx, 0.55, cz - 0.8);
+    solid(cx - 3, cx + 3, cz - 1, cz + 0.8, 1);
+  }
+  add(new THREE.BoxGeometry(2.4, 3, 0.2), glowM(0x3a1540), X, 1.5, Z - HD + 0.15);
+  add(new THREE.BoxGeometry(2.6, 0.08, 0.1), pinkN, X, 3.05, Z - HD + 0.2);
+  // dance floor tiles (animated colours)
+  const tiles = new THREE.InstancedMesh(new THREE.PlaneGeometry(1.9, 1.9).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }), 24);
+  const o = new THREE.Object3D(); let n = 0;
+  for (let i = 0; i < 6; i++) for (let j = 0; j < 4; j++) { o.position.set(X - 5 + i * 2, 0.02, Z - 4 + j * 2); o.updateMatrix(); tiles.setMatrixAt(n, o.matrix); tiles.setColorAt(n, new THREE.Color(0x220022)); n++; }
+  g.add(tiles); CLUB.tiles = tiles;
+  // mirror ball + light cones
+  CLUB.ball = add(new THREE.IcosahedronGeometry(0.55, 1), new THREE.MeshStandardMaterial({ color: 0xcccccc, metalness: 1, roughness: 0.15, emissive: 0x554455, flatShading: true }), X, H - 1.1, Z - 1);
+  const coneGeo = new THREE.ConeGeometry(1.8, 5.5, 18, 1, true).translate(0, -2.75, 0);
+  [0xff4fd8, 0x22e4ff, 0xffc23d, 0x8a5cff].forEach((c, k) => {
+    const cone = add(coneGeo, new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.11, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }), X - 6 + k * 4, H - 0.1, Z + 1);
+    cone.userData.ph = k * 1.7; CLUB.cones.push(cone);
+  });
+  // people
+  const SK = SKINS, outfits = [[0xff4fd8, 0x1a1a1a], [0xffc23d, 0x2a1a10], [0x22e4ff, 0x101830], [0xc0c0c0, 0x111111], [0xb3122e, 0x111111]];
+  const dancerLook = k => ({ shirt: outfits[k][0], sleeves: SK[(k * 2) % SK.length], pants: outfits[k][1], skin: SK[(k * 2) % SK.length], hair: [0x1a1010, 0xc9a35a, 0x6a2a1a, 0x111111, 0xe0c080][k % 5] });
+  const mk = (look, x, z, ry) => { const h = new Human(look); h.g.position.set(x, groundAtClub(x, z), z); h.g.rotation.y = ry; h.gun.visible = false; return h; };
+  CLUB.dancers.push({ h: mk(dancerLook(0), X, CLUB.pole.z - 0.6, Math.PI), pole: CLUB.pole, ang: 0, style: 2 });
+  CLUB.podiums.forEach((p, k) => CLUB.dancers.push({ h: mk(dancerLook(k + 1), p.x, p.z, Math.PI + (k ? 0.5 : -0.5)), pole: p, ang: k * 3, style: k }));
+  CLUB.bartender = mk({ shirt: 0x111111, sleeves: 0x111111, pants: 0x111111, skin: SK[1], hair: 0x6a2a1a }, X - HW + 1.6, Z - 1, Math.PI / 2);
+  CLUB.dj = mk({ shirt: 0x2a2a2a, pants: 0x1a1a1a, skin: SK[3], beanie: 0xff4fd8, shades: true }, X + HW - 1.2, Z - 1, -Math.PI / 2);
+  for (let k = 0; k < 6; k++) CLUB.crowd.push({ h: mk({ shirt: pick(SHIRTS), pants: pick(PANTS), skin: pick(SK), hair: pick(HAIRS) }, X - 4.5 + (k % 3) * 4 + rand(-0.6, 0.6), Z - 3 + Math.floor(k / 3) * 3 + rand(-0.5, 0.5), rand(-0.5, 0.5)), style: 1, off: rand(0, 6) });
+  for (let k = 0; k < 4; k++) CLUB.crowd.push({ h: mk({ shirt: pick(SHIRTS), pants: pick(PANTS), skin: pick(SK), hair: pick(HAIRS) }, X - 4 + k * 2.6, Z + HD - 8.4, 0), style: 'cheer', off: rand(0, 6) });
+  for (const sx of [-1, 1]) for (let k = 0; k < 2; k++) CLUB.seated.push(mk({ shirt: pick(SHIRTS), pants: pick(PANTS), skin: pick(SK), hair: pick(HAIRS) }, X + sx * 9.5 - 1.8 + k * 3.4, Z - HD + 1.55, 0));
+  g.visible = false; CLUB.built = true;
+}
+function groundAtClub(x, z) {
+  for (const p of CLUB.podiums || []) if (dist2(x, z, p.x, p.z) < 1.3 * 1.3) return 1;
+  if (Math.abs(x - INT.x) < 6 && z > INT.z + INT.hd - 7.4) return 0.8;
+  return 0;
+}
+
+// ---------------------------------------------------------------- outside: entrance, bouncer
+function buildClubEntrance() {
+  const b = specialPos('club'); CLUB.block = b;
+  const door = frontOf(b, 2.2);
+  CLUB.door = door;
+  CLUB.bouncer = new Human({ shirt: 0x111111, sleeves: 0x111111, pants: 0x111111, skin: 0x5c3a26, hair: 0x0a0a0a, shades: true });
+  CLUB.bouncer.gun.visible = false; CLUB.bouncer.g.position.set(door.x + 2.6, CURB, door.z + 1.2); CLUB.bouncer.g.rotation.y = Math.PI;
+  const rope = new THREE.Mesh(new THREE.BoxGeometry(3, 0.05, 0.05), new THREE.MeshBasicMaterial({ color: 0xb3122e })); rope.position.set(door.x - 3.4, CURB + 0.9, door.z + 0.6); worldGroup.add(rope);
+  for (const dx of [-4.9, -1.9]) { const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.1, 1, 8), new THREE.MeshStandardMaterial({ color: 0xffc23d, metalness: 0.8, roughness: 0.3 })); post.position.set(door.x + dx, CURB + 0.5, door.z + 0.6); worldGroup.add(post); }
+  const add = (type, pos, r, color, check, extra = {}) => { const m = makeMarker(color, r * 0.6, 1.6, extra.arrow !== false); m.position.copy(pos); POI.push(Object.assign({ type, pos, r, marker: m, color, custom: true, check }, extra)); };
+  add('club', door, 2.4, 0xff4fd8, () => {
+    if (player.car) return { prompt: 'The Velvet Room: park up and walk in.' };
+    if (wanted.stars > 0) return { prompt: "The bouncer won't let you in with the cops on your tail." };
+    if (mission && !mission.side) return { prompt: 'Finish the job first, then party.' };
+    return { prompt: `Press <kbd>${keyName('use')}</kbd> to enter <b>The Velvet Room</b>`, act: enterClub };
+  }, { name: 'Velvet Room', icon: 'C' });
+  const X = INT.x, Z = INT.z, HD = INT.hd, HW = INT.hw;
+  const inside = { hidden: true, arrow: false };
+  add('clubexit', new V3(X, 0, Z - HD + 1.6), 1.3, 0xffffff, () => ({ prompt: `Press <kbd>${keyName('use')}</kbd> to leave the club`, act: exitClub }), inside);
+  add('clubbar', new V3(X - HW + 4.9, 0, Z - 1), 1.6, 0xffc23d, () => ({ prompt: `Press <kbd>${keyName('use')}</kbd> to buy a drink: $20`, act: buyDrink }), inside);
+  add('clubtip', new V3(X, 0, Z + HD - 8.6), 1.6, 0xff4fd8, () => ({ prompt: `Press <kbd>${keyName('use')}</kbd> to tip the dancers: $10`, act: tipDancer }), inside);
+  add('clubvip', new V3(X + 4.6, 0, Z + HD - 8.6), 1.4, 0xffd23d, () => ({ prompt: `Press <kbd>${keyName('use')}</kbd> for the VIP stage show: $150`, act: vipShow }), inside);
+  add('clubdj', new V3(X + HW - 4.6, 0, Z - 1), 1.5, 0x22e4ff, () => ({ prompt: `Press <kbd>${keyName('use')}</kbd> to request a track`, act: requestTrack }), inside);
+}
+
+// ---------------------------------------------------------------- enter / leave
+function enterClub() {
+  SFX.ui();
+  fade(() => {
+    const v = vehicles.find(v => v.stolen && !v.dead && dist2(v.pos.x, v.pos.z, player.pos.x, player.pos.z) < 60 * 60);
+    if (v) { v.persistent = true; CLUB.parked = v; }
+    game.inClub = true; document.body.classList.add('inclub'); CLUB.group.visible = true;
+    player.pos.set(INT.x, 0, INT.z - INT.hd + 3); player.vel.set(0, 0, 0); player.heading = 0; cam.yaw = 0; cam.pitch = -0.12;
+    radio.override = CLUB_TRACKS[CLUB.track]; setRadio(true); if (musicBus) musicBus.gain.value = Math.max(0.35, settings.music) * 0.75;
+    say('bartender', "Welcome to the Velvet Room! Drinks at the bar, the show's on the stage.");
+  });
+}
+function exitClub() {
+  SFX.ui();
+  fade(() => {
+    game.inClub = false; document.body.classList.remove('inclub'); CLUB.group.visible = false; CLUB.vip = false;
+    player.pos.set(CLUB.door.x, CURB, CLUB.door.z - 3.2); player.vel.set(0, 0, 0); player.heading = Math.PI; cam.yaw = Math.PI; cam.pitch = -0.15;
+    radio.override = null; setRadio(false); if (musicBus) musicBus.gain.value = settings.music * 0.55;
+    cineLight.intensity = 0;
+    if (CLUB.parked) { CLUB.parked.persistent = false; CLUB.parked = null; }
+  });
+}
+function pay(n) { if (player.money < n) { toast(`You need <b>${fmtMoney(n)}</b>.`); SFX.fail(); return false; } addMoney(-n, true); return true; }
+function buyDrink() {
+  if (!pay(20)) return;
+  player.drunk = Math.min(3, (player.drunk || 0) + 1); player.drunkT = 25 + player.drunk * 10;
+  if (AC) { const t = AC.currentTime; tone('sine', 2100, t, 0.25, 0.08); tone('sine', 2650, t + 0.06, 0.2, 0.06); }
+  say('bartender', player.drunk >= 3 ? 'Easy, tiger. That one is your last.' : pick(['One Velvet Sunrise, coming up.', 'Here you go. Enjoy.', 'On the house? Nice try. That is twenty.']));
+}
+function tipDancer() {
+  if (!pay(10)) return;
+  CLUB.dancers.forEach(d => d.spin = 1.6);
+  for (let k = 0; k < 18; k++) glow.emit(INT.x + rand(-3, 3), rand(1.5, 3), CLUB.pole.z - 1 + rand(-1, 1), { vx: rand(-1, 1), vy: rand(0.5, 2), vz: rand(-1, 1), life: rand(1, 2), size: 0.22, end: 0.1, grav: 1.5, color: 0x5cff8a });
+  SFX.cash(); say('dancer', pick(['Thanks, hon!', "You're sweet!", 'Big tipper in the house!']));
+}
+function requestTrack() {
+  CLUB.track = (CLUB.track + 1) % CLUB_TRACKS.length; radio.override = CLUB_TRACKS[CLUB.track]; radio.step = 0;
+  say('dj', pick(['You got it, boss!', 'Turning it up!', "This one's a banger!"]));
+}
+function vipShow() {
+  if (!pay(150)) return;
+  CLUB.vip = true; const P = CLUB.pole;
+  playScene({ title: 'VIP SHOW', sub: 'THE VELVET ROOM', S: player.pos.clone(), face: 0, player: 'keep', cast: [], lines: [
+    { who: 'host', shot: { pos: [P.x - 7, 3.4, P.z - 8], look: [P.x, 2, P.z], drift: [7, -0.6, 0], fov: 55 }, text: 'Ladies and gentlemen, welcome to the main event at the Velvet Room!' },
+    { who: 'host', shot: { pos: [P.x + 4, 1.1, P.z - 3.4], look: [P.x, 2.6, P.z], drift: [-2.5, 0.4, 0], fov: 50 }, text: 'Put your hands together for the one and only Starla!' },
+    { who: 'dancer', shot: { pos: [P.x, 2.3, P.z - 4.4], look: [P.x, 2.2, P.z], drift: [0, 0.2, 1.2], fov: 45 }, text: "This one's for you, high roller!" },
+    { who: 'host', shot: { pos: [P.x - 8, 4.6, P.z - 2], look: [P.x, 2, P.z], drift: [2, -1, -4], fov: 55 }, text: 'Remember, folks: tip your bartenders, and get a cab home!' },
+  ] }, () => { CLUB.vip = false; toast('What a show. Respect +1.', 2.5); });
+}
+
+// ---------------------------------------------------------------- per-frame
+let tileT = 0;
+function updateClub(dt) {
+  if (!CLUB.built) return;
+  if (CLUB.bouncer) { const f = focusPos(); const near = dist2(f.x, f.z, CLUB.door.x, CLUB.door.z) < 25 * 25; CLUB.bouncer.pose(near ? 'cross' : 'hips', game.elapsed, false); }
+  if (player.drunkT > 0) { player.drunkT -= dt; if (player.drunkT <= 0) { player.drunk = 0; toast('You sobered up.', 2); } }
+  if (!game.inClub) return;
+  const t = (CLUB.t += dt), X = INT.x;
+  for (const d of CLUB.dancers) {
+    d.spin = Math.max(0, (d.spin || 0) - dt);
+    const fast = CLUB.vip || d.spin > 0;
+    d.ang += dt * (fast ? 2.2 : 0.7);
+    const r = 0.6, px = d.pole.x + Math.sin(d.ang) * r, pz = d.pole.z + Math.cos(d.ang) * r;
+    d.h.g.position.set(px, groundAtClub(px, pz), pz);
+    d.h.g.rotation.y = d.ang + Math.PI + (fast ? Math.sin(t * 4) * 0.4 : 0);
+    const style = fast ? (Math.floor(t * 1.5) % 3) : (Math.floor((t + d.ang) / 4) % 2 ? d.style : 2);
+    d.h.dance(t * (fast ? 1.4 : 1) + d.ang, style);
+  }
+  for (const c of CLUB.crowd) {
+    if (c.style === 'cheer') { const k = Math.floor(t / 2 + c.off) % 3; if (k === 0 || CLUB.vip) c.h.dance(t + c.off, 0); else c.h.pose('idle', t + c.off, false); }
+    else c.h.dance(t * 0.9 + c.off, (Math.floor(t / 5 + c.off) % 2));
+  }
+  for (const s of CLUB.seated) s.sit(t);
+  CLUB.bartender.pose(Math.floor(t / 3) % 2 ? 'idle' : 'hips', t, false);
+  CLUB.dj.dance(t, 1); CLUB.dj.legL.rotation.x = CLUB.dj.legR.rotation.x = 0;
+  CLUB.ball.rotation.y += dt * 0.8;
+  CLUB.cones.forEach((c, k) => { const a = t * (CLUB.vip ? 2.2 : 0.9) + c.userData.ph; c.rotation.set(Math.sin(a) * 0.55, 0, Math.cos(a * 1.3) * 0.5); c.material.opacity = CLUB.vip ? 0.18 : 0.1; });
+  tileT -= dt;
+  if (tileT <= 0) {
+    tileT = 60 / 118 / 2; const col = new THREE.Color(), pal = [0xff4fd8, 0x22e4ff, 0xffc23d, 0x8a5cff, 0x1a0a1a];
+    for (let i = 0; i < 24; i++) { col.set(pal[(i * 7 + Math.floor(t * 4)) % pal.length]).multiplyScalar(0.55); CLUB.tiles.setColorAt(i, col); }
+    CLUB.tiles.instanceColor.needsUpdate = true;
+  }
+  if (CLUB.vip && Math.random() < dt * 25) glow.emit(X + rand(-5, 5), INT.h - 0.5, CLUB.pole.z - rand(0, 3), { vy: -1.5, vx: rand(-0.5, 0.5), life: 2.5, size: 0.14, end: 0.1, grav: 0.4, color: pick([0xff4fd8, 0xffc23d, 0x22e4ff]) });
+  if (game.state !== 'cutscene') { cineLight.position.set(X, 4.5, INT.z + 1); cineLight.distance = 34; cineLight.color.setHex(0xffb0e8); cineLight.intensity = 40; }
+}
+function applyDrunk() {
+  const d = player.drunk || 0; if (!d) return;
+  const t = game.elapsed;
+  if (player.car) I.steer = clamp(I.steer + Math.sin(t * 1.3) * 0.18 * d, -1, 1);
+  else if (Math.hypot(I.mx, I.my) > 0.2) { I.mx += Math.sin(t * 1.7) * 0.22 * d; }
 }
 
 </script>
