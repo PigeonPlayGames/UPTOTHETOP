@@ -235,7 +235,7 @@ body.touch #saveIcon{bottom:auto;top:44px;right:50%;transform:translateX(50%)}
 @media (max-width:700px){#minimap{width:150px;height:150px}#mapWrap{width:150px}#money{font-size:28px}#stars{font-size:22px}#speed{font-size:44px}#carHud{bottom:300px}.tag{font-size:15px}}
 @media (max-height:500px){#stickBase{bottom:120px}#mapWrap{bottom:8px}#minimap{width:120px;height:120px}#mapWrap{width:120px}#carHud{bottom:auto;top:110px}}
 </style>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
 </head>
 <body>
 <canvas id="game"></canvas>
@@ -399,6 +399,7 @@ body.touch #saveIcon{bottom:auto;top:44px;right:50%;transform:translateX(50%)}
 //  sound effects and radio music are generated in code.
 // =====================================================================
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 // ---------------------------------------------------------------- utils
 const V3 = THREE.Vector3;
@@ -1382,6 +1383,7 @@ const CAR_TYPES = {
   taxi: { name: 'Cabbie', L: 4.6, W: 1.9, H: 0.6, cabL: 2.3, cabH: 0.55, cabZ: -0.15, max: 38, acc: 14, grip: 7, turn: 2.1, mass: 1.2, hp: 100, taxi: true, colors: [0xf2c200] },
   van: { name: 'Mule Van', L: 5.3, W: 2.15, H: 1.55, max: 31, acc: 10, grip: 6, turn: 1.7, mass: 2.2, hp: 150, van: true, colors: [0xe8e8e8, 0x3a5a8a, 0x8a3a3a, 0x5a6a4a] },
   police: { name: 'Interceptor', L: 4.7, W: 1.95, H: 0.6, cabL: 2.3, cabH: 0.52, cabZ: -0.15, max: 52, acc: 21, grip: 8, turn: 2.25, mass: 1.5, hp: 140, police: true, colors: [0x15171c] },
+  suv: { name: 'Badlander', L: 4.35, W: 2.2, H: 1.0, cabL: 2.6, cabH: 0.75, cabZ: -0.2, max: 44, acc: 18, grip: 7.8, turn: 2.0, mass: 1.9, hp: 170, glb: true, colors: [0xffffff, 0xc8d6ff, 0xffd2c4, 0x9a9a9a, 0xf0e6c8] },
   swat: { name: 'Enforcer', L: 5.4, W: 2.2, H: 1.6, max: 42, acc: 15, grip: 6.5, turn: 1.8, mass: 2.6, hp: 220, van: true, police: true, colors: [0x1d2129] },
 };
 const TRAFFIC_TYPES = ['sedan', 'sedan', 'sedan', 'taxi', 'van', 'sports', 'muscle', 'sedan', 'taxi', 'sedan', 'van'];
@@ -1442,8 +1444,25 @@ class Vehicle {
     this.health = t.hp; this.dead = false; this.burnT = 0; this.driver = null; this.ai = null;
     this.r = t.W * 0.56; this.cOff = t.L * 0.26; this.mass = t.mass;
     this.siren = false; this.copsInside = 0; this.persistent = false; this.wreckT = 0; this.bump = 0; this.idleT = 0;
-    const g = carGeos(type);
     const root = this.mesh = new THREE.Group(), body = this.body = new THREE.Group(); root.add(body);
+    const gp = t.glb && glbParts[type];
+    if (gp) {
+      // imported model: textured body + separate wheels that spin and steer
+      this.glb = true; this.wheelR = gp.wheelR;
+      this.paint = new THREE.Mesh(gp.body, glbMat(type, this.color)); this.paint.castShadow = HQ(); this.paint.receiveShadow = HQ(); body.add(this.paint);
+      this.headM = new THREE.Object3D(); this.tailM = new THREE.Object3D();
+      this.wheels = [];
+      for (const w of gp.wheels) {
+        const piv = new THREE.Group(); piv.position.copy(w.pos);
+        const tire = new THREE.Mesh(w.tire, this.paint.material); tire.castShadow = HQ(); piv.add(tire);
+        if (w.hub) piv.add(new THREE.Mesh(w.hub, this.paint.material));
+        root.add(piv); this.wheels.push({ piv, w: tire, front: w.front });
+      }
+      root.position.copy(this.pos); root.rotation.y = heading;
+      scene.add(root); vehicles.push(this);
+      return;
+    }
+    const g = carGeos(type);
     this.paint = new THREE.Mesh(g.paint, paintMat(this.color)); this.paint.castShadow = HQ();
     const trim = new THREE.Mesh(g.trim, trimMat); trim.castShadow = HQ();
     this.headM = new THREE.Mesh(g.head, headMat); this.tailM = new THREE.Mesh(g.tail, tailMat);
@@ -1476,6 +1495,7 @@ class Vehicle {
     if (this.dead) return;
     this.dead = true; this.health = 0; this.siren = false;
     this.paint.material = wreckMat; this.headM.visible = this.tailM.visible = false;
+    if (this.glb) for (const w of this.wheels) w.piv.children.forEach(m => m.material = wreckMat);
     if (this.barA) { this.barA.material = this.barB.material = barOff; }
     this.vel.multiplyScalar(0.3);
     fxExplosion(this.pos.x, this.pos.y + 0.8, this.pos.z);
@@ -1561,7 +1581,7 @@ class Vehicle {
     this.bump = lerp(this.bump, 0, dt * 6);
     this.body.rotation.z = lerp(this.body.rotation.z, clamp(-this.vR * 0.012 - this.steer * this.vF * 0.0018, -0.09, 0.09), dt * 6);
     this.body.rotation.x = lerp(this.body.rotation.x, clamp((this.brake > 0 && this.vF > 1 ? 0.03 : 0) - this.throttle * 0.02, -0.04, 0.05), dt * 5);
-    for (const w of this.wheels) { w.w.rotation.x += this.vF * dt / 0.36; if (w.front) w.piv.rotation.y = lerp(w.piv.rotation.y, -this.steer * 0.5, dt * 10); }
+    for (const w of this.wheels) { w.w.rotation.x += this.vF * dt / (this.wheelR || 0.36); if (w.front) w.piv.rotation.y = lerp(w.piv.rotation.y, -this.steer * 0.5, dt * 10); }
     if (this.barA) {
       const on = this.siren && !this.dead, ph = Math.floor(game.elapsed * 8) % 2;
       this.barA.material = on ? (ph ? barRed : barOff) : barOff; this.barB.material = on ? (ph ? barOff : barBlue) : barOff;
@@ -2225,7 +2245,8 @@ function manageLots() {
     const d2 = dist2(b.cx, b.cz, f.x, f.z);
     if (d2 < 170 * 170 && !b.filled) {
       b.filled = true;
-      for (const s of b.slots) if (!s.car && Math.random() < 0.5) { const v = new Vehicle(pick(['sedan', 'sedan', 'sports', 'muscle', 'van', 'taxi']), s.x, s.z, s.h); v.slot = s; s.car = v; }
+      const lotTypes = ['sedan', 'sedan', 'sports', 'muscle', 'van', 'taxi']; if (glbParts.suv) lotTypes.push('suv', 'suv');
+      for (const s of b.slots) if (!s.car && Math.random() < 0.5) { const v = new Vehicle(pick(lotTypes), s.x, s.z, s.h); v.slot = s; s.car = v; }
     } else if (d2 > 250 * 250 && b.filled) {
       b.filled = false;
       for (const s of b.slots) if (s.car && s.car !== player.car && !s.car.persistent) { s.car.dispose(); s.car = null; }
@@ -2524,7 +2545,9 @@ function doSpray() {
   fade(() => {
     v.health = v.t.hp; v.burnT = 0;
     const cols = v.t.colors.length > 1 ? v.t.colors.filter(c => c !== v.color) : [0x2a2a2a, 0xe8e8e8, 0x7a1f1f, 0x1f4f7a];
-    v.color = pick(cols); v.paint.material = paintMat(v.color);
+    v.color = pick(cols);
+    if (v.glb) { const m = glbMat(v.type, v.color); v.paint.material = m; for (const w of v.wheels) w.piv.children.forEach(c => c.material = m); }
+    else v.paint.material = paintMat(v.color);
     const had = wanted.stars > 0; clearWanted(true);
     toast(had ? 'Fresh paint. The cops have no idea who you are.' : 'Fresh paint, fixed engine. Looking sharp.', 3);
   });
@@ -2861,6 +2884,7 @@ function newGame(save) {
   if (save && save.car && CAR_TYPES[save.car.type]) { const v = new Vehicle(save.car.type, spawn.x, spawn.z, yaw, save.car.color); v.stolen = true; enterVehicle(v); }
   if (game.inClub) { game.inClub = false; document.body.classList.remove('inclub'); CLUB.group.visible = false; }
   radio.override = null; player.drunk = 0; player.drunkT = 0; CLUB.vip = false;
+  setTimeout(spawnShowcase, 200);
   player.story = save && save.story ? Object.assign(freshStory(), save.story) : freshStory();
   player.msgs = save && Array.isArray(save.msgs) ? save.msgs : [];
   subQ.length = 0; subCur = null; setVis('sub', false);
@@ -3154,6 +3178,7 @@ function boot() {
   buildStoryProps();
   buildClub();
   buildClubEntrance();
+  loadGlbCars();
   migrateLegacy();
   placeWorldPickups();
   buildMapCanvas();
@@ -3166,7 +3191,7 @@ function boot() {
   showMenu();
   requestAnimationFrame(frame);
 }
-window.__eon = { game, player, vehicles, peds, wanted, POI, blocks, startMission, newGame, setStars, crime, I, get mission() { return mission; }, endMission, enterVehicle, exitVehicle, cam, settings, renderer, mouse, playerFire, switchWeapon, simulate, openShop, closeShop, pickups, updateVehicles, keys, get chips() { return chips; }, openMap, closeMap, startSide, saveTo, readSlot, get gps() { return gps; }, setWaypoint, get menuMusic() { return menuMusic; }, storeCar, openGarage, touch, buildSave, get STORY() { return STORY; }, get meet() { return meet; }, openPhone, closePhone, spotOf, get SPOTS() { return SPOTS; }, get CLUB() { return CLUB; }, get POIs() { return POI; }, tick(n, dt = 1 / 60) { for (let i = 0; i < n; i++) { if (game.state === 'play') { readInput(dt, !!player.car); playStep(dt); } else if (game.state === 'down') { simulate(dt); updateDown(dt); } } } };
+window.__eon = { game, player, vehicles, peds, wanted, POI, blocks, startMission, newGame, setStars, crime, I, get mission() { return mission; }, endMission, enterVehicle, exitVehicle, cam, settings, renderer, camera, mouse, get glbParts() { return glbParts; }, playerFire, switchWeapon, simulate, openShop, closeShop, pickups, updateVehicles, keys, get chips() { return chips; }, openMap, closeMap, startSide, saveTo, readSlot, get gps() { return gps; }, setWaypoint, get menuMusic() { return menuMusic; }, storeCar, openGarage, touch, buildSave, get STORY() { return STORY; }, get meet() { return meet; }, openPhone, closePhone, spotOf, get SPOTS() { return SPOTS; }, get CLUB() { return CLUB; }, get POIs() { return POI; }, tick(n, dt = 1 / 60) { for (let i = 0; i < n; i++) { if (game.state === 'play') { readInput(dt, !!player.car); playStep(dt); } else if (game.state === 'down') { simulate(dt); updateDown(dt); } } } };
 requestAnimationFrame(() => setTimeout(() => {
   try { boot(); }
   catch (e) { console.error(e); $('loading').innerHTML = '<div style="max-width:80vw;text-align:center;line-height:1.4">Eon City could not start on this device.<br><small style="font-family:var(--ui);letter-spacing:0">' + (e && e.message || e) + '</small></div>'; }
@@ -4602,6 +4627,154 @@ function applyDrunk() {
   const t = game.elapsed;
   if (player.car) I.steer = clamp(I.steer + Math.sin(t * 1.3) * 0.18 * d, -1, 1);
   else if (Math.hypot(I.mx, I.my) > 0.2) { I.mx += Math.sin(t * 1.7) * 0.22 * d; }
+}
+
+// =====================================================================
+//  IMPORTED CAR MODELS (.glb)
+//  The model is loaded as-is. At load time its wheels are found, the
+//  posed (pre-steered) front wheels are straightened, and every wheel is
+//  split into its own mesh so it can spin and steer in the game.
+// =====================================================================
+const GLB_CARS = {
+  // forward: which way the model's nose points in its own file (SUV1.glb faces -X)
+  suv: { url: 'SUV1.glb', forward: [-1, 0, 0], scale: 1.15 },
+};
+const glbParts = {};
+const glbMatCache = new Map();
+function glbMat(type, color) {
+  const key = type + ':' + color; let m = glbMatCache.get(key);
+  if (!m) { m = glbParts[type].mat.clone(); m.color.setHex(color); glbMatCache.set(key, m); }
+  return m;
+}
+function loadGlbCars() {
+  let loader;
+  try { loader = new GLTFLoader(); } catch (e) { return; }
+  for (const [type, cfg] of Object.entries(GLB_CARS)) {
+    loader.load(cfg.url, gltf => {
+      try { glbParts[type] = prepareCarGLB(gltf, cfg); onGlbReady(type); }
+      catch (e) { console.warn('Eon City: could not prepare ' + cfg.url, e); }
+    }, undefined, () => console.warn('Eon City: ' + cfg.url + ' not found next to the game; that car will be skipped.'));
+  }
+}
+function prepareCarGLB(gltf, cfg) {
+  gltf.scene.updateMatrixWorld(true);
+  let mesh = null; gltf.scene.traverse(o => { if (o.isMesh && !mesh) mesh = o; });
+  if (!mesh) throw new Error('no mesh');
+  const g = mesh.geometry.clone(); g.applyMatrix4(mesh.matrixWorld);
+  if (!g.attributes.normal) g.computeVertexNormals();
+  const pos = g.attributes.position, nor = g.attributes.normal, uv = g.attributes.uv, n = pos.count;
+  const idx = g.index ? g.index.array : Uint32Array.from({ length: n }, (_, i) => i);
+  // 1. connected parts (vertices welded by position)
+  const keyMap = new Map(), weld = new Int32Array(n);
+  for (let i = 0; i < n; i++) {
+    const k = Math.round(pos.getX(i) * 1e4) + ',' + Math.round(pos.getY(i) * 1e4) + ',' + Math.round(pos.getZ(i) * 1e4);
+    let w = keyMap.get(k); if (w === undefined) { w = keyMap.size; keyMap.set(k, w); } weld[i] = w;
+  }
+  const par = Int32Array.from({ length: keyMap.size }, (_, i) => i);
+  const find = x => { while (par[x] !== x) { par[x] = par[par[x]]; x = par[x]; } return x; };
+  for (let t = 0; t < idx.length; t += 3) { const a = find(weld[idx[t]]); par[find(weld[idx[t + 1]])] = a; par[find(weld[idx[t + 2]])] = a; }
+  const parts = new Map(), root = new Int32Array(n), tv = new V3();
+  for (let i = 0; i < n; i++) {
+    const r = find(weld[i]); root[i] = r; let p = parts.get(r);
+    if (!p) { p = { id: r, verts: [], min: new V3(1e9, 1e9, 1e9), max: new V3(-1e9, -1e9, -1e9) }; parts.set(r, p); }
+    p.verts.push(i); tv.fromBufferAttribute(pos, i); p.min.min(tv); p.max.max(tv);
+  }
+  const box = new THREE.Box3().setFromBufferAttribute(pos), size = box.getSize(new V3());
+  // axes in model space: F = forward, S = sideways (axle direction)
+  const F = new V3(...cfg.forward).normalize(), S = new V3(-F.z, 0, F.x);
+  const along = v => v.x * F.x + v.z * F.z, side = v => v.x * S.x + v.z * S.z;
+  // 2. wheels: parts that touch the ground and are roughly wheel-sized
+  const all = [...parts.values()];
+  const wheels = all.filter(p => p.min.y < box.min.y + size.y * 0.03 && (p.max.y - p.min.y) > size.y * 0.25 && (p.max.y - p.min.y) < size.y * 0.6 && p.verts.length > 40);
+  if (wheels.length !== 4) throw new Error('expected 4 wheels, found ' + wheels.length);
+  const owner = new Map();   // part id -> {wheel, role:'tire'|'hub'}
+  for (const w of wheels) {
+    owner.set(w.id, { w, role: 'tire' });
+    const D = w.max.y - w.min.y; w.D = D;
+    const wc = w.min.clone().add(w.max).multiplyScalar(0.5);
+    // hubs, brakes and knuckles tucked inside the wheel move with it (but don't spin)
+    for (const p of all) {
+      if (owner.has(p.id) || wheels.includes(p)) continue;
+      const c = p.min.clone().add(p.max).multiplyScalar(0.5), sz = p.max.clone().sub(p.min);
+      if (Math.abs(along(c) - along(wc)) < D * 0.45 && c.y < w.max.y && Math.abs(side(c) - side(wc)) < D * 0.7 && Math.max(sz.x, sz.y, sz.z) < D * 1.1) owner.set(p.id, { w, role: 'hub' });
+    }
+  }
+  // 3. straighten each wheel: find the yaw that makes it thinnest along the axle, rotate it back
+  const P = pos.array, NR = nor.array;
+  for (const w of wheels) {
+    let best = 0, bestW = Infinity;
+    for (let d = -40; d <= 40; d += 0.25) {
+      const t = d * Math.PI / 180, c = Math.cos(t), s = Math.sin(t); let lo = Infinity, hi = -Infinity;
+      for (const i of w.verts) { const x = P[i * 3], z = P[i * 3 + 2], rx = x * c - z * s, rz = x * s + z * c; const sd = rx * S.x + rz * S.z; if (sd < lo) lo = sd; if (sd > hi) hi = sd; }
+      if (hi - lo < bestW - 1e-6) { bestW = hi - lo; best = t; }
+    }
+    w.yaw = best;
+    const cx = (w.min.x + w.max.x) / 2, cz = (w.min.z + w.max.z) / 2;
+    if (Math.abs(best) > 0.03) {
+      const c = Math.cos(best), s = Math.sin(best);
+      const members = [w.verts]; for (const [id, o] of owner) if (o.w === w && o.role === 'hub') members.push(parts.get(id).verts);
+      const done = new Set();
+      for (const list of members) for (const i of list) {
+        if (done.has(i)) continue; done.add(i);
+        const x = P[i * 3] - cx, z = P[i * 3 + 2] - cz; P[i * 3] = cx + x * c - z * s; P[i * 3 + 2] = cz + x * s + z * c;
+        const nx = NR[i * 3], nz = NR[i * 3 + 2]; NR[i * 3] = nx * c - nz * s; NR[i * 3 + 2] = nx * s + nz * c;
+      }
+    }
+    // exact centre after straightening
+    let lo = new V3(1e9, 1e9, 1e9), hi = new V3(-1e9, -1e9, -1e9);
+    for (const i of w.verts) { tv.set(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]); lo.min(tv); hi.max(tv); }
+    w.radius = (hi.y - lo.y) / 2; w.center = lo.add(hi).multiplyScalar(0.5);
+  }
+  pos.needsUpdate = true; nor.needsUpdate = true;
+  // 4. split triangles into body / per-wheel tire / per-wheel hub geometry
+  const bodyIdx = [], buckets = new Map();
+  for (const w of wheels) buckets.set(w, { tire: [], hub: [] });
+  for (let t = 0; t < idx.length; t += 3) {
+    const o = owner.get(root[idx[t]]);
+    if (!o) bodyIdx.push(idx[t], idx[t + 1], idx[t + 2]); else buckets.get(o.w)[o.role].push(idx[t], idx[t + 1], idx[t + 2]);
+  }
+  // game frame: nose to +Z, centred, scaled, sitting on the ground
+  const toGame = new THREE.Matrix4().makeRotationY(-Math.atan2(F.x, F.z));
+  const ctr = box.getCenter(new V3()); ctr.y = box.min.y;
+  const M = new THREE.Matrix4().makeScale(cfg.scale, cfg.scale, cfg.scale).multiply(toGame).multiply(new THREE.Matrix4().makeTranslation(-ctr.x, -ctr.y, -ctr.z));
+  const sub = (list, offset) => {
+    const map = new Map(), p2 = [], n2 = [], u2 = [], ix = [];
+    for (const i of list) {
+      let j = map.get(i);
+      if (j === undefined) { j = map.size; map.set(i, j); p2.push(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]); n2.push(NR[i * 3], NR[i * 3 + 1], NR[i * 3 + 2]); if (uv) u2.push(uv.getX(i), uv.getY(i)); }
+      ix.push(j);
+    }
+    const out = new THREE.BufferGeometry();
+    out.setAttribute('position', new THREE.Float32BufferAttribute(p2, 3)); out.setAttribute('normal', new THREE.Float32BufferAttribute(n2, 3));
+    if (uv) out.setAttribute('uv', new THREE.Float32BufferAttribute(u2, 2));
+    out.setIndex(ix); out.applyMatrix4(M); if (offset) out.translate(-offset.x, -offset.y, -offset.z);
+    out.computeBoundingSphere(); return out;
+  };
+  const body = sub(bodyIdx);
+  const outWheels = wheels.map(w => {
+    const c = w.center.clone().applyMatrix4(M), b = buckets.get(w);
+    return { pos: c, tire: sub(b.tire, c), hub: b.hub.length ? sub(b.hub, c) : null, front: c.z > 0, r: w.radius * cfg.scale };
+  });
+  const mat = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
+  if (mat.metalnessMap || mat.metalness > 0.5) { mat.metalness = 0.35; mat.roughness = Math.max(mat.roughness, 0.55); }
+  const sz2 = new THREE.Box3().setFromBufferAttribute(body.attributes.position).getSize(new V3());
+  return { body, wheels: outWheels, mat, wheelR: outWheels[0].r, length: sz2.z, width: sz2.x, height: sz2.y, straightened: wheels.map(w => +(w.yaw * 180 / Math.PI).toFixed(1)) };
+}
+let showcaseDone = false;
+function onGlbReady(type) {
+  const gp = glbParts[type], t = CAR_TYPES[type];
+  t.L = +gp.length.toFixed(2); t.W = +gp.width.toFixed(2);
+  if (!TRAFFIC_TYPES.includes(type)) TRAFFIC_TYPES.push(type, type);
+  if (game.state === 'play') spawnShowcase();
+}
+// park one outside the safehouse so it's easy to find
+function spawnShowcase() {
+  if (showcaseDone || !glbParts.suv) return;
+  showcaseDone = true;
+  const sh = specialPos('safehouse'), x = sh.cx + 12, z = sh.cz - BLOCK / 2 - ROAD / 2 + LANE;
+  if (dist2(player.pos.x, player.pos.z, x, z) > 200 * 200) return;
+  for (let k = vehicles.length - 1; k >= 0; k--) if (vehicles[k] !== player.car && dist2(vehicles[k].pos.x, vehicles[k].pos.z, x, z) < 8 * 8) vehicles[k].dispose();
+  new Vehicle('suv', x, z, -Math.PI / 2, 0xffffff);
 }
 
 </script>
