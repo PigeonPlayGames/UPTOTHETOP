@@ -129,7 +129,7 @@ body.touch #sub.ingame{bottom:max(6px,env(safe-area-inset-bottom));top:auto;widt
 #menu{background:radial-gradient(ellipse at 30% 40%,rgba(255,46,136,.18),transparent 60%),linear-gradient(90deg,rgba(8,9,16,.92) 0%,rgba(8,9,16,.55) 55%,rgba(8,9,16,.1) 100%);justify-content:flex-start}
 .menuInner{max-width:520px;width:100%;margin-left:min(7vw,90px)}
 .logo{font-family:var(--hud);font-size:clamp(64px,13vw,128px);line-height:.85;letter-spacing:2px;background:linear-gradient(180deg,#fff 0%,#ffd0e6 45%,var(--pink) 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 5px 0 #000) drop-shadow(0 0 24px rgba(255,46,136,.45))}
-.logo small{display:block;white-space:nowrap;line-height:1.1;font-size:.34em;letter-spacing:.32em;background:linear-gradient(90deg,var(--cyan),#fff);-webkit-background-clip:text;background-clip:text;margin-bottom:6px}
+.logo small{display:block;width:max-content;white-space:nowrap;line-height:1.1;font-size:.34em;letter-spacing:.32em;background:linear-gradient(90deg,var(--cyan),#fff);-webkit-background-clip:text;background-clip:text;margin-bottom:6px}
 .tag{font-size:20px;font-weight:600;letter-spacing:4px;text-transform:uppercase;color:var(--gold);margin:14px 0 26px}
 .btn{display:block;width:100%;max-width:340px;pointer-events:auto;cursor:pointer;background:rgba(255,255,255,.06);border:0;border-left:4px solid var(--pink);color:#fff;font-family:var(--hud);font-size:26px;letter-spacing:2px;text-align:left;padding:10px 18px;margin-bottom:8px;transition:background .15s}
 .btn:hover,.btn:focus-visible{background:var(--pink);outline:none}
@@ -153,6 +153,8 @@ body.touch #sub.ingame{bottom:max(6px,env(safe-area-inset-bottom));top:auto;widt
 .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
 .chip{pointer-events:auto;cursor:pointer;border:1px solid rgba(255,255,255,.25);background:transparent;color:#fff;padding:6px 12px;font-family:var(--ui);font-weight:700;font-size:15px;letter-spacing:1px}
 .chip.on{background:var(--cyan);color:#000;border-color:var(--cyan)}
+.gpf{outline:3px solid var(--gold,#ffd23d)!important;outline-offset:2px;box-shadow:0 0 18px rgba(255,210,61,.45)!important}
+#padHint{margin:6px 0 4px;font-weight:700;letter-spacing:2px;font-size:13px;color:var(--gold,#ffd23d);opacity:.9}
 #loading{position:fixed;inset:0;z-index:20;background:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;font-family:var(--hud);letter-spacing:4px;font-size:22px}
 #loading .barL{width:240px;height:4px;background:#222}
 #loading .barL i{display:block;height:100%;width:30%;background:var(--pink);animation:load 1s infinite ease-in-out}
@@ -294,22 +296,12 @@ body.touch #saveIcon{bottom:auto;top:44px;right:50%;transform:translateX(50%)}
     <div class="logo"><small>EON GAMES PRESENTS</small>EON CITY</div>
     <div class="tag">Steal it. Drive it. Own the city.</div>
     <div id="soundHint" class="hidden">♪ TAP ANYWHERE FOR SOUND</div>
+    <div id="padHint" class="hidden">🎮 CONTROLLER READY · Ⓐ SELECT · Ⓑ BACK</div>
     <button class="btn" id="bContinue">CONTINUE</button>
     <button class="btn" id="bNew">NEW GAME</button>
     <button class="btn alt" id="bLoad">LOAD GAME</button>
     <button class="btn alt" id="bControls">CONTROLS</button>
-    <div class="row" style="margin:12px 0 0">
-      <span style="font-weight:700;letter-spacing:2px;opacity:.7;align-self:center">GRAPHICS</span>
-      <button class="chip" data-q="low">LOW</button><button class="chip" data-q="high">HIGH</button>
-    </div>
-    <div class="row" style="margin:8px 0 0">
-      <span style="font-weight:700;letter-spacing:2px;opacity:.7;align-self:center">MUSIC&nbsp;&nbsp;&nbsp;</span>
-      <button class="chip" data-m="0">OFF</button><button class="chip" data-m="0.35">LOW</button><button class="chip" data-m="0.7">HIGH</button>
-    </div>
-    <div class="row" style="margin:8px 0 0">
-      <span style="font-weight:700;letter-spacing:2px;opacity:.7;align-self:center">VOICES</span>
-      <button class="chip" data-v="1">ON</button><button class="chip" data-v="0">OFF</button>
-    </div>
+    <button class="btn alt" id="bSettings">SETTINGS</button>
     <a class="backlink" href="../index.html">← BACK TO EON GAMES</a>
   </div>
 </div>
@@ -345,7 +337,8 @@ body.touch #saveIcon{bottom:auto;top:44px;right:50%;transform:translateX(50%)}
     <b>STICKS</b><span>Move / look &nbsp;·&nbsp; <b>RT</b> shoot or accelerate &nbsp;·&nbsp; <b>LT</b> aim or brake</span>
     <b>A</b><span>Jump / handbrake &nbsp;·&nbsp; <b>B</b> sprint &nbsp;·&nbsp; <b>Y</b> vehicle &nbsp;·&nbsp; <b>X</b> use / reload</span>
     <b>LB / RB</b><span>Switch weapon (RB fires in a car) &nbsp;·&nbsp; <b>D-PAD ↑</b> radio &nbsp;·&nbsp; <b>D-PAD ↓</b> side job</span>
-    <b>BACK</b><span>Map &nbsp;·&nbsp; <b>D-PAD ←</b> phone &nbsp;·&nbsp; <b>START</b> pause</span>
+    <b>BACK</b><span>Map (stick moves the cursor, <b>A</b> sets a waypoint) &nbsp;·&nbsp; <b>D-PAD ←</b> phone &nbsp;·&nbsp; <b>START</b> pause</span>
+    <b>MENUS</b><span>D-pad or stick to move &nbsp;·&nbsp; <b>A</b> select &nbsp;·&nbsp; <b>B</b> back &nbsp;·&nbsp; works with Xbox, PlayStation and most USB / Bluetooth pads</span>
   </div>
   <h3>THE CITY</h3>
   <div class="ctl">
@@ -368,16 +361,36 @@ body.touch #saveIcon{bottom:auto;top:44px;right:50%;transform:translateX(50%)}
     <button class="btn alt" id="bPLoad">LOAD GAME</button>
     <button class="btn alt" id="bPMap">MAP</button>
     <button class="btn alt" id="bPControls">CONTROLS</button>
-    <div class="row" style="margin:6px 0 12px">
-      <span style="font-weight:700;letter-spacing:2px;opacity:.7;align-self:center">MUSIC</span>
+    <button class="btn alt" id="bPSettings">SETTINGS</button>
+    <button class="btn alt" id="bQuit">QUIT TO MENU</button>
+  </div>
+</div></div>
+
+<div id="settings" class="screen hidden" style="background:rgba(5,6,10,.72);z-index:12"><div class="panel" style="max-width:560px">
+  <h2>SETTINGS</h2>
+    <div class="row" style="margin:10px 0 0">
+      <span style="font-weight:700;letter-spacing:2px;opacity:.7;align-self:center">GRAPHICS</span>
+      <button class="chip" data-q="low">LOW</button><button class="chip" data-q="high">HIGH</button>
+    </div>
+    <div class="row" style="margin:10px 0 0">
+      <span style="font-weight:700;letter-spacing:2px;opacity:.7;align-self:center">MUSIC&nbsp;&nbsp;&nbsp;</span>
       <button class="chip" data-m="0">OFF</button><button class="chip" data-m="0.35">LOW</button><button class="chip" data-m="0.7">HIGH</button>
     </div>
-    <div class="row" style="margin:0 0 12px">
+    <div class="row" style="margin:10px 0 0">
       <span style="font-weight:700;letter-spacing:2px;opacity:.7;align-self:center">VOICES</span>
       <button class="chip" data-v="1">ON</button><button class="chip" data-v="0">OFF</button>
     </div>
-    <button class="btn alt" id="bQuit">QUIT TO MENU</button>
-  </div>
+    <div class="row" style="margin:10px 0 0">
+      <span style="font-weight:700;letter-spacing:2px;opacity:.7;align-self:center">LOOK&nbsp;&nbsp;&nbsp;&nbsp;</span>
+      <button class="chip" data-sens="0.6">SLOW</button><button class="chip" data-sens="1">MED</button><button class="chip" data-sens="1.5">FAST</button>
+    </div>
+    <div class="row" style="margin:10px 0 0">
+      <span style="font-weight:700;letter-spacing:2px;opacity:.7;align-self:center">INVERT Y</span>
+      <button class="chip" data-inv="0">OFF</button><button class="chip" data-inv="1">ON</button>
+      <span style="font-weight:700;letter-spacing:2px;opacity:.7;align-self:center;margin-left:8px">RUMBLE</span>
+      <button class="chip" data-vibe="1">ON</button><button class="chip" data-vibe="0">OFF</button>
+    </div>
+    <button class="btn" style="margin-top:18px" id="bSetBack">BACK</button>
 </div></div>
 
 <div id="slots" class="screen hidden" style="background:rgba(5,6,10,.6);z-index:12"><div class="panel" id="slotsPanel"></div></div>
@@ -421,7 +434,7 @@ const IS_TOUCH = (window.matchMedia && matchMedia('(pointer:coarse)').matches) |
 
 // ---------------------------------------------------------------- settings / storage
 const settings = (() => {
-  const s = { quality: IS_TOUCH ? 'low' : 'high', sens: 1, music: 0.7, sfx: 0.9, voice: true };
+  const s = { quality: IS_TOUCH ? 'low' : 'high', sens: 1, music: 0.7, sfx: 0.9, voice: true, invertY: false, vibe: true };
   try { Object.assign(s, JSON.parse(localStorage.getItem('eoncity_settings') || '{}')); } catch (e) { }
   return s;
 })();
@@ -440,13 +453,14 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 function applyQuality() {
+  if (typeof dynRes !== 'undefined') dynRes.pr = 0;
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, HQ() ? 1.5 : 1));
   renderer.shadowMap.enabled = HQ();
   scene.traverse(o => { if (o.material) { (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => m.needsUpdate = true); } });
 }
 const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(0xcfe6ff, 90, 420);
-const camera = new THREE.PerspectiveCamera(65, innerWidth / innerHeight, 0.1, 1600);
+const camera = new THREE.PerspectiveCamera(65, innerWidth / innerHeight, 0.3, 1600);
 camera.position.set(0, 120, 200);
 addEventListener('resize', () => {
   renderer.setSize(innerWidth, innerHeight);
@@ -481,16 +495,48 @@ document.addEventListener('pointerlockchange', () => {
 });
 
 // gamepad
-let gpPrev = [];
+let gpPrev = [], frameNo = 0, gpFrame = -1, gpCache = null;
 const gpPressed = [];
+const trigSeen = {};
+// Pads that the browser can't map to the standard layout (some controllers on Firefox/Linux/Android)
+// are remapped to it: A B X Y LB RB LT RT BACK START LS RS UP DOWN LEFT RIGHT.
+function normalizePad(p) {
+  if (p.mapping === 'standard' || p.axes.length < 4) return p;
+  const B = i => p.buttons[i] || { pressed: false, value: 0 };
+  const trig = i => { const a = p.axes[i]; if (a === undefined) return 0; if (a < -0.05) trigSeen[i] = true; return trigSeen[i] ? (a + 1) / 2 : Math.max(0, a); };
+  const lt = p.axes.length >= 6 ? trig(2) : B(6).value, rt = p.axes.length >= 6 ? trig(5) : B(7).value;
+  const hx = p.axes.length >= 8 ? p.axes[6] : 0, hy = p.axes.length >= 8 ? p.axes[7] : 0;
+  const mk = (pr, v = pr ? 1 : 0) => ({ pressed: pr, value: v });
+  const six = p.axes.length >= 6;
+  return {
+    id: p.id, connected: true, vibrationActuator: p.vibrationActuator,
+    axes: [p.axes[0], p.axes[1], six ? p.axes[3] : p.axes[2], six ? p.axes[4] : p.axes[3]],
+    buttons: [B(0), B(1), B(2), B(3), B(4), B(5), mk(lt > 0.3, lt), mk(rt > 0.3, rt), six ? B(6) : B(8), six ? B(7) : B(9), six ? B(9) : B(10), six ? B(10) : B(11),
+      mk(hy < -0.5 || B(12).pressed), mk(hy > 0.5 || B(13).pressed), mk(hx < -0.5 || B(14).pressed), mk(hx > 0.5 || B(15).pressed)],
+  };
+}
 function pollGamepad() {
+  if (gpFrame === frameNo) return gpCache;
+  gpFrame = frameNo;
   const pads = navigator.getGamepads ? navigator.getGamepads() : [];
-  let gp = null;
-  for (const p of pads) if (p && p.connected) { gp = p; break; }
+  let raw = null;
+  for (const p of pads) if (p && p.connected && p.buttons.length) { raw = p; break; }
   gpPressed.length = 0;
-  if (!gp) { gpPrev = []; return null; }
-  gp.buttons.forEach((b, i) => { const d = b.pressed || b.value > 0.5; gpPressed[i] = d && !gpPrev[i]; gpPrev[i] = d; });
-  return gp;
+  if (!raw) { gpPrev = []; return (gpCache = null); }
+  const gp = normalizePad(raw);
+  let any = false;
+  gp.buttons.forEach((b, i) => { const d = b.pressed || b.value > 0.5; gpPressed[i] = d && !gpPrev[i]; gpPrev[i] = d; if (d) any = true; });
+  if (any || gp.axes.some(a => Math.abs(a || 0) > 0.4)) {
+    if (!gamepadActive) { gamepadActive = true; if (typeof onPadActive === 'function') onPadActive(); }
+    if (touchMode && !IS_TOUCH_ONLY_PAD) setTouchMode(false);
+  }
+  return (gpCache = gp);
+}
+const IS_TOUCH_ONLY_PAD = false;
+function rumble(strong, weak, ms) {
+  if (!settings.vibe || !gamepadActive) return;
+  const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+  for (const p of pads) if (p && p.vibrationActuator && p.vibrationActuator.playEffect) { try { p.vibrationActuator.playEffect('dual-rumble', { duration: ms, strongMagnitude: clamp(strong, 0, 1), weakMagnitude: clamp(weak, 0, 1) }); } catch (e) { } }
 }
 const dz = v => Math.abs(v) < 0.15 ? 0 : (v - Math.sign(v) * 0.15) / 0.85;
 
@@ -501,7 +547,11 @@ function setTouchMode(on) {
   touchMode = on; document.body.classList.toggle('touch', on);
   if (typeof onTouchModeChange === 'function') onTouchModeChange();
 }
-function buzz(ms) { if (touchMode && navigator.vibrate) { try { navigator.vibrate(ms); } catch (e) { } } }
+function buzz(ms) {
+  if (!settings.vibe) return;
+  if (touchMode && navigator.vibrate) { try { navigator.vibrate(ms); } catch (e) { } }
+  if (gamepadActive) rumble(Math.min(1, ms / 80), Math.min(1, ms / 50), Math.min(300, ms * 2));
+}
 addEventListener('touchstart', () => { if (!touchMode) setTouchMode(true); }, { passive: true, capture: true });
 addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && touchMode && !IS_TOUCH && Math.abs(e.movementX) + Math.abs(e.movementY) > 6) setTouchMode(false); });
 function setupTouch() {
@@ -562,13 +612,12 @@ function readInput(dt, inCar) {
   if (gp) {
     gx = dz(gp.axes[0] || 0); gy = -dz(gp.axes[1] || 0); mx += gx; my += gy;
     lt = gp.buttons[6] ? gp.buttons[6].value : 0; rt = gp.buttons[7] ? gp.buttons[7].value : 0;
-    if (gx || gy || lt > 0.1 || rt > 0.1 || dz(gp.axes[2] || 0) || dz(gp.axes[3] || 0) || gp.buttons.some(b => b.pressed)) gamepadActive = true;
   }
   const l = Math.hypot(mx, my); if (l > 1) { mx /= l; my /= l; }
   I.mx = mx; I.my = my;
   const s = settings.sens, tAim = (!inCar && (touch.aimToggle || (touchMode && I.aim))) ? 0.55 : 1;
   I.lookX = mouse.dx * 0.0024 * s + touch.lookDX * 0.0062 * s * tAim + (gp ? dz(gp.axes[2] || 0) * dt * 3.4 * s : 0);
-  I.lookY = mouse.dy * 0.0024 * s + touch.lookDY * 0.0052 * s * tAim + (gp ? dz(gp.axes[3] || 0) * dt * 2.4 * s : 0);
+  I.lookY = (mouse.dy * 0.0024 * s + touch.lookDY * 0.0052 * s * tAim + (gp ? dz(gp.axes[3] || 0) * dt * 2.4 * s : 0)) * (settings.invertY ? -1 : 1);
   I.lookActive = Math.abs(mouse.dx) + Math.abs(touch.lookDX) > 0 || (gp && (Math.abs(dz(gp.axes[2] || 0)) + Math.abs(dz(gp.axes[3] || 0)) > 0));
   mouse.dx = mouse.dy = 0; touch.lookDX = touch.lookDY = 0;
   const gb = i => !!(gp && gp.buttons[i] && gp.buttons[i].pressed);
@@ -936,7 +985,7 @@ function generateCity() {
         bLotTop.add(cx, CURB, cz, BLOCK - 6, 0.04, BLOCK - 6);
         for (const row of [-1, 1]) for (let k = -4; k <= 4; k++) {
           const sx = cx + k * 5.6, sz = cz + row * 13;
-          bWhite.add(sx - 2.8, CURB + 0.05, sz, 0.14, 1, 5.5);
+          bWhite.add(sx - 2.8, CURB + 0.08, sz, 0.16, 1, 5.5);
           b.slots.push({ x: sx, z: sz + row * 0.2, h: row > 0 ? Math.PI : 0, car: null, used: false });
         }
         // booth
@@ -1018,15 +1067,15 @@ function generateCity() {
   // road markings
   for (let k = 0; k <= N; k++) for (let s = 0; s < N; s++) {
     const a = roadC(s) + ROAD / 2, c = roadC(k);
-    for (let t = 2; t < BLOCK; t += 4.5) { bDash.add(a + t, 0.02, c, 2.2, 1, 0.22); bDash.add(c, 0.02, a + t, 0.22, 1, 2.2); }
+    for (let t = 2; t < BLOCK; t += 4.5) { bDash.add(a + t, 0.035, c, 2.2, 1, 0.24); bDash.add(c, 0.035, a + t, 0.24, 1, 2.2); }
   }
   for (let i = 0; i <= N; i++) for (let j = 0; j <= N; j++) {
     const x = roadC(i), z = roadC(j);
     for (let st = -6.5; st <= 6.6; st += 1.6) {
-      if (i < N) bWhite.add(x + ROAD / 2 + 1.6, 0.025, z + st, 2.6, 1, 0.7);
-      if (i > 0) bWhite.add(x - ROAD / 2 - 1.6, 0.025, z + st, 2.6, 1, 0.7);
-      if (j < N) bWhite.add(x + st, 0.025, z + ROAD / 2 + 1.6, 0.7, 1, 2.6);
-      if (j > 0) bWhite.add(x + st, 0.025, z - ROAD / 2 - 1.6, 0.7, 1, 2.6);
+      if (i < N) bWhite.add(x + ROAD / 2 + 1.6, 0.04, z + st, 2.6, 1, 0.7);
+      if (i > 0) bWhite.add(x - ROAD / 2 - 1.6, 0.04, z + st, 2.6, 1, 0.7);
+      if (j < N) bWhite.add(x + st, 0.04, z + ROAD / 2 + 1.6, 0.7, 1, 2.6);
+      if (j > 0) bWhite.add(x + st, 0.04, z - ROAD / 2 - 1.6, 0.7, 1, 2.6);
     }
   }
   // beach palms + seawall
@@ -1043,15 +1092,19 @@ function generateCity() {
   const lp = new Batch(lampPoleGeo, stdMat(0x3a3d42, { roughness: 0.6 }), { cast: true });
   const lh = new Batch(lampHeadGeo, lampHeadMat);
   const pools = new Batch(poolGeo, poolMat);
-  lamps.forEach(L => { lp.add(L.x, CURB, L.z, 1, 1, 1, L.ry); lh.add(L.x, CURB, L.z, 1, 1, 1, L.ry); pools.add(L.x + Math.sin(L.ry) * 2.6, 0.04, L.z + Math.cos(L.ry) * 2.6, 1, 1, 1, 0); });
+  lamps.forEach(L => { lp.add(L.x, CURB, L.z, 1, 1, 1, L.ry); lh.add(L.x, CURB, L.z, 1, 1, 1, L.ry); pools.add(L.x + Math.sin(L.ry) * 2.6, 0.06, L.z + Math.cos(L.ry) * 2.6, 1, 1, 1, 0); });
   lampMeshes.pole = lp.build(); lampMeshes.head = lh.build(); lampMeshes.pool = pools.build();
   lampMeshes.pool.renderOrder = 2;
 
   // ground planes
   const city = new THREE.Mesh(new THREE.PlaneGeometry(HALF * 2 + ROAD, HALF * 2 + ROAD).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: asphaltTex, color: 0xffffff, roughness: 0.95 }));
   city.receiveShadow = true; worldGroup.add(city);
-  const sand = new THREE.Mesh(new THREE.PlaneGeometry((LIMIT + 46) * 2, (LIMIT + 46) * 2).rotateX(-Math.PI / 2), stdMat(0xd9c48f));
-  sand.position.y = -0.03; sand.receiveShadow = true; worldGroup.add(sand);
+  // sand as a ring around the city (no overlap with the road plane → no depth fighting)
+  const sandMat = stdMat(0xd9c48f), SO = LIMIT + 46, SI = HALF + ROAD / 2;
+  for (const [w, d, x, z] of [[SO * 2, SO - SI, 0, (SO + SI) / 2], [SO * 2, SO - SI, 0, -(SO + SI) / 2], [SO - SI, SI * 2, (SO + SI) / 2, 0], [SO - SI, SI * 2, -(SO + SI) / 2, 0]]) {
+    const sand = new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), sandMat); sand.position.set(x, -0.02, z); sand.receiveShadow = true; worldGroup.add(sand);
+  }
+  cityGround = city;
   const sea = new THREE.Mesh(new THREE.PlaneGeometry(5000, 5000).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x1b6c88, roughness: 0.25, metalness: 0.1 }));
   sea.position.y = -0.7; worldGroup.add(sea); seaMesh = sea;
 
@@ -1070,6 +1123,7 @@ function generateCity() {
   }
 }
 const lampMeshes = {};
+let cityGround = null;
 let seaMesh = null;
 const SPECIAL_INFO = {
   police: { label: 'POLICE', bg: '#0a1a40', fg: '#7fb2ff', color: 0x6c7a8a, h: 14, neon: 0x3f7bff },
@@ -1185,6 +1239,7 @@ const C = (h) => new THREE.Color(h);
 const SKY = { dayTop: C(0x3d8ee0), dayHor: C(0xc9e3ff), duskTop: C(0x2a3a7a), duskHor: C(0xff8a50), nightTop: C(0x03050d), nightHor: C(0x141a33) };
 const _c1 = new THREE.Color(), _c2 = new THREE.Color();
 let NIGHT = 0;
+const _lm = new THREE.Matrix4(), _lmi = new THREE.Matrix4(), _lp = new V3(), _lv = new V3(), _v0 = new V3(), _up = new V3(0, 1, 0);
 function updateSky(focus) {
   const a = (game.time / 24) * Math.PI * 2 - Math.PI / 2, el = Math.sin(a);
   const sd = skyUniforms.sunDir.value.set(Math.cos(a) * 0.82, el, 0.4).normalize();
@@ -1200,8 +1255,14 @@ function updateSky(focus) {
   sun.color.setRGB(1, lerp(0.62, 0.97, day), lerp(0.42, 0.92, day));
   if (!up) sun.color.setRGB(0.55, 0.65, 1.0);
   const ld = up ? sd : _v1.copy(sd).negate();
-  sun.position.set(focus.x + ld.x * 200, Math.max(ld.y, 0.15) * 200, focus.z + ld.z * 200);
-  sun.target.position.set(focus.x, 0, focus.z); sun.target.updateMatrixWorld();
+  // snap the shadow camera to whole shadow-map texels so shadows don't shimmer as the view moves
+  const texel = (sun.shadow.camera.right - sun.shadow.camera.left) / sun.shadow.mapSize.x;
+  _lm.lookAt(_v0, _lv.set(-ld.x, -Math.max(ld.y, 0.15), -ld.z), _up);
+  _lp.set(focus.x, 0, focus.z).applyMatrix4(_lmi.copy(_lm).invert());
+  _lp.x = Math.round(_lp.x / texel) * texel; _lp.y = Math.round(_lp.y / texel) * texel;
+  _lp.applyMatrix4(_lm);
+  sun.position.set(_lp.x + ld.x * 200, _lp.y + Math.max(ld.y, 0.15) * 200, _lp.z + ld.z * 200);
+  sun.target.position.copy(_lp); sun.target.updateMatrixWorld();
   hemi.intensity = lerp(0.45, 1.35, day);
   hemi.color.setRGB(lerp(0.32, 0.75, day), lerp(0.38, 0.85, day), lerp(0.62, 1.0, day));
   hemi.groundColor.setRGB(lerp(0.12, 0.45, day), lerp(0.12, 0.42, day), lerp(0.16, 0.38, day));
@@ -1212,6 +1273,7 @@ function updateSky(focus) {
   signMats.forEach(m => m.color.setScalar(lerp(0.85, 1.3, NIGHT)));
   sky.position.copy(camera.position);
   if (seaMesh) seaMesh.material.color.setRGB(lerp(0.03, 0.1, day), lerp(0.08, 0.42, day), lerp(0.14, 0.53, day));
+  weatherSky();
 }
 const _v1g = new V3();
 const _v1 = _v1g;
@@ -1525,7 +1587,7 @@ class Vehicle {
     if (this.handbrake || !alive) vF -= Math.sign(vF) * Math.min(Math.abs(vF), (alive ? 9 : 6) * dt);
     const sf = clamp(vF / 6, -1, 1) * (1 - 0.42 * clamp(Math.abs(vF) / t.max, 0, 1));
     const turn = (alive ? this.steer : 0) * t.turn * sf * (this.handbrake ? 1.5 : 1);
-    const grip = this.handbrake ? 1.1 : alive ? t.grip : 3;
+    const grip = this.handbrake ? 1.1 : alive ? t.grip * (1 - 0.2 * weather.wet) : 3;
     const keep = Math.exp(-grip * dt), lost = vR * (1 - keep);
     vR *= keep;
     if (Math.abs(vF) > 1 && Math.abs(vF) < t.max) vF += Math.sign(vF) * Math.abs(lost) * 0.55;
@@ -1659,10 +1721,10 @@ const player = {
 function freshInventory() { return { fist: { owned: true, mag: 0, ammo: 0 }, pistol: { owned: true, mag: 12, ammo: 48 }, smg: { owned: false, mag: 0, ammo: 0 }, shotgun: { owned: false, mag: 0, ammo: 0 } }; }
 function freshStats() { return { kills: 0, cops: 0, cars: 0, missions: 0, earned: 0, wrecks: 0, deaths: 0, arrests: 0, dist: 0, fares: 0, vigil: 0 }; }
 const cam = { yaw: 0, pitch: -0.18, carOff: 0, carPitch: -0.18, lookT: 0, shake: 0, far: false, fov: 65 };
-function camShake(a) { cam.shake = Math.max(cam.shake, a); }
+function camShake(a) { cam.shake = Math.max(cam.shake, a); if (a > 0.12) rumble(a, a * 0.6, 120 + a * 300); }
 const lerpAngle = (a, b, t) => a + angDiff(a, b) * t;
 const focusPos = () => player.car ? player.car.pos : player.pos;
-const keyName = a => touchMode ? ({ use: 'USE', enter: 'CAR', fire: 'FIRE' }[a]) : ({ use: 'E', enter: 'F', fire: 'CLICK' }[a]);
+const keyName = a => touchMode ? ({ use: 'USE', enter: 'CAR', fire: 'FIRE' }[a]) : gamepadActive ? ({ use: 'X', enter: 'Y', fire: 'RT' }[a]) : ({ use: 'E', enter: 'F', fire: 'CLICK' }[a]);
 
 // ---------------------------------------------------------------- player
 function addMoney(n, silent) {
@@ -1830,6 +1892,7 @@ function castShot(o, d, maxT, minT, exclude) {
     if (dist2(v.pos.x, v.pos.z, o.x, o.z) > (best + 4) ** 2) continue;
     const t = rayCar(v, o, d, best); if (t > minT && t < best) { best = t; what = v; part = null; }
   }
+  if (heli.obj && !heli.dead) { const t = raySphere(o, d, heli.pos.x, heli.pos.y, heli.pos.z, 2.6); if (t > minT && t < best) { best = t; what = 'heli'; part = null; } }
   return { t: best, what, part };
 }
 function playerFire() {
@@ -1853,10 +1916,11 @@ function playerFire() {
     addTracer(_m, _hp);
     if (r.what instanceof Ped) { const mult = r.part === 'head' ? 3 : r.part === 'legs' ? 0.7 : 1; r.what.hurt(w.dmg * mult, _o, 'player'); hitAny = true; }
     else if (r.what instanceof Vehicle) { r.what.damage(w.dmg * 0.3, true); fxSparks(_hp.x, _hp.y, _hp.z, 3); if (r.what.t.police) crime('hitCop'); if (r.what.ai && r.what.ai.mode === 'traffic') r.what.ai.panicT = 10; hitAny = true; }
+    else if (r.what === 'heli') { damageHeli(w.dmg); hitAny = true; }
     else if (r.what) { fxSparks(_hp.x, _hp.y, _hp.z, 2, 0xffe0a0); if (k === 0) fxDust(_hp.x, _hp.y, _hp.z, 2); }
   }
   glow.emit(_m.x, _m.y, _m.z, { life: 0.06, size: w.pellets > 1 ? 1.1 : 0.7, end: 0.3, color: 0xffd080 });
-  SFX.shot(p.weapon, 0);
+  SFX.shot(p.weapon, 0); rumble(p.weapon === 'shotgun' ? 0.7 : 0.15, p.weapon === 'shotgun' ? 0.5 : 0.35, p.weapon === 'shotgun' ? 140 : 55);
   if (hitAny) { const hm = $('hitmarker'); hm.classList.add('show'); setTimeout(() => hm.classList.remove('show'), 70); }
   gunshotEvent(p.pos, true);
   if (inv.mag === 0 && inv.ammo > 0) startReload();
@@ -2384,7 +2448,7 @@ function updateWanted(dt) {
     const R = 60 + s * 10; let seen = false;
     for (const v of vehicles) { if (!v.t.police || v.dead || !(v.copsInside > 0)) continue; if (dist2(v.pos.x, v.pos.z, f.x, f.z) < R * R && lineClear(v.pos.x, 1.5, v.pos.z, f.x, f.y + 1.2, f.z)) { seen = true; break; } }
     if (!seen) for (const p of peds) { if (p.kind !== 'cop' || !p.alive) continue; if (dist2(p.pos.x, p.pos.z, f.x, f.z) < R * R && lineClear(p.pos.x, 1.6, p.pos.z, f.x, f.y + 1.2, f.z)) { seen = true; break; } }
-    wanted.seen = seen;
+    wanted.seen = seen || heliSees();
   }
   if (wanted.seen) wanted.escapeT = 0; else { wanted.escapeT += dt; if (wanted.escapeT > 8 + s * 3.5) clearWanted(); }
   // arrests (1-2 stars: cops try to cuff you)
@@ -2841,7 +2905,7 @@ function pauseGame() {
   document.querySelectorAll('[data-m]').forEach(c => c.classList.toggle('on', +c.dataset.m === settings.music));
   $('pause').classList.remove('hidden'); setVis('touchUI', false);
 }
-function resumeGame() { $('pause').classList.add('hidden'); $('controls').classList.add('hidden'); $('slots').classList.add('hidden'); game.state = 'play'; if (touchMode) setVis('touchUI', true); lockPointer(); SFX.ui(); }
+function resumeGame() { $('pause').classList.add('hidden'); $('controls').classList.add('hidden'); $('slots').classList.add('hidden'); $('settings').classList.add('hidden'); game.state = 'play'; if (touchMode) setVis('touchUI', true); lockPointer(); SFX.ui(); }
 function showMenu() {
   game.state = 'menu';
   setVis('hud', false); setVis('touchUI', false);
@@ -2853,12 +2917,13 @@ function showMenu() {
   document.querySelectorAll('[data-q]').forEach(c => c.classList.toggle('on', c.dataset.q === settings.quality));
   document.querySelectorAll('[data-m]').forEach(c => c.classList.toggle('on', +c.dataset.m === settings.music));
   playMenuMusic();
+  heliRemove(); resetWeather();
 }
 function newGame(save) {
   initAudio(); stopMenuMusic(); goFullscreen();
   if (mission) endMission(false, '', 0, true);
   if (player.car) { const v = player.car; player.car = null; v.driver = null; }
-  setRadio(false); setSiren(0);
+  setRadio(false); setSiren(0); heliRemove(); resetWeather();
   player.inv = save && save.inv ? save.inv : freshInventory();
   player.money = save ? save.money : 500; player.stats = Object.assign(freshStats(), save && save.stats || {});
   player.jobs = save && save.jobs || {}; player.weapon = save && save.weapon || 'pistol'; player.armor = save && save.armor || 0;
@@ -2867,7 +2932,7 @@ function newGame(save) {
   player.garage = save && Array.isArray(save.garage) ? save.garage.slice(0, 3) : [];
   setChips(save && save.chips || []);
   clearWaypoint();
-  if (save && typeof save.time === 'number') game.time = save.time;
+  game.time = save && typeof save.time === 'number' ? save.time : 12;
   if (!player.human) player.human = new Human({ shirt: 0x17a398, sleeves: 0x17a398, pants: 0x1f2a44, skin: 0xc68a5e, hair: 0x141010, armed: true });
   const h = player.human; h.fall = 0; h.body.rotation.set(0, 0, 0); h.body.position.y = 0; h.g.visible = true;
   const safe = POI.find(o => o.type === 'safe').pos;
@@ -2993,6 +3058,7 @@ function drawMinimap() {
     const ph = Math.floor(game.elapsed * 4) % 2;
     for (const v of vehicles) if (v.t.police && !v.dead && v.siren) blip(v.pos.x, v.pos.z, ph ? '#ff3030' : '#3060ff', false, 7);
     for (const p of peds) if (p.kind === 'cop' && p.alive) blip(p.pos.x, p.pos.z, ph ? '#3060ff' : '#ff3030', false, 5);
+    if (heli.obj && !heli.dead) blip(heli.pos.x, heli.pos.z, ph ? '#ff3030' : '#3060ff', true, 10, 'H');
   }
   if (mission) for (const b of mission.blips) blip(b.x, b.z, b.color, b.edge, b.small ? 6 : 10);
   // player arrow
@@ -3111,6 +3177,7 @@ function simulate(dt) {
   updatePickups(dt);
   for (const o of POI) animMarker(o.marker, game.elapsed);
   updateClub(dt);
+  updateWeather(dt); updateHeli(dt);
   if (mission) { for (const mk of mission.markers) animMarker(mk, game.elapsed); }
   smoke.update(dt); glow.update(dt); updateTracers(dt);
   flash.intensity *= Math.exp(-dt * 9);
@@ -3134,9 +3201,10 @@ function playStep(dt) {
   headlight.intensity = v ? NIGHT * 60 : 0;
   if (v) { const [fx, fz] = v.fwd(); headlight.position.set(v.pos.x + fx * 2.2, 1.0, v.pos.z + fz * 2.2); headlight.target.position.set(v.pos.x + fx * 20, 0, v.pos.z + fz * 20); headlight.target.updateMatrixWorld(); }
 }
-let last = performance.now(), fpsAcc = 0, fpsN = 0;
+let last = performance.now(), fpsAcc = 0, fpsN = 0, menuLook = null;
+const _menuFocus = new V3(0, 0, 0);
 function frame(now) {
-  requestAnimationFrame(frame);
+  requestAnimationFrame(frame); frameNo++;
   let rdt = (now - last) / 1000; last = now;
   const dt = Math.min(0.05, Math.max(0.0001, rdt));
   fpsAcc += rdt; fpsN++; if (fpsAcc > 1) { game.fps = fpsN / fpsAcc; fpsAcc = 0; fpsN = 0; }
@@ -3150,23 +3218,27 @@ function frame(now) {
     simulate(dt); updateDown(dt); updateCamera(dt); updateHUD(); setPrompt(null);
   } else if (st === 'menu') {
     simulate(dt); menuCamera(dt);
-    if (pressed.Escape) { $('slots').classList.add('hidden'); $('controls').classList.add('hidden'); }
+    if (pressed.Escape) { $('slots').classList.add('hidden'); $('controls').classList.add('hidden'); $('settings').classList.add('hidden'); }
     setVis('sub', false);
-    const gp = pollGamepad(); if (gp && (gpPressed[0] || gpPressed[9]) && $('slots').classList.contains('hidden')) { (anySave() ? $('bContinue') : $('bNew')).click(); }
     for (const k in pressed) delete pressed[k];
   } else if (st === 'shop') { shopInput(); }
-  else if (st === 'map') { mapInput(); drawBigMap(); }
+  else if (st === 'map') { mapInput(); mapPadInput(dt); drawBigMap(); drawMapCursor(); }
   else if (st === 'cutscene') { cineUpdate(dt); }
   else if (st === 'phone') { phoneInput(); }
-  else if (st === 'slots') { const gp = pollGamepad(); if (pressed.Escape || (gp && gpPressed[1])) closeSlots(); for (const k in pressed) delete pressed[k]; }
+  else if (st === 'slots') { if (pressed.Escape) closeSlots(); for (const k in pressed) delete pressed[k]; }
   else if (st === 'pause') {
-    const gp = pollGamepad();
-    const overlay = !$('controls').classList.contains('hidden') || !$('slots').classList.contains('hidden');
-    if (overlay && (pressed.Escape || (gp && gpPressed[1]))) { $('controls').classList.add('hidden'); $('slots').classList.add('hidden'); }
-    else if ((pressed.KeyP || (gp && (gpPressed[9] || gpPressed[1]))) && !overlay) resumeGame();
+    const overlay = !$('controls').classList.contains('hidden') || !$('slots').classList.contains('hidden') || !$('settings').classList.contains('hidden');
+    if (overlay && pressed.Escape) { $('controls').classList.add('hidden'); $('slots').classList.add('hidden'); $('settings').classList.add('hidden'); }
+    else if (pressed.KeyP && !overlay) resumeGame();
     for (const k in pressed) delete pressed[k]; for (const k in touch.btnPressed) delete touch.btnPressed[k];
   }
-  updateSky(st === 'menu' ? camera.position : focusPos());
+  if (st !== 'play' && st !== 'map' && st !== 'cutscene' && st !== 'down') gamepadUI(dt); else if (navEl) { navEl.classList.remove('gpf'); navEl = null; }
+  if (st === 'play') updateDynRes(rdt);
+  // menu: fixed shadow focus, no hairline road markings (they shimmer from the high orbit), deeper near plane
+  const inMenu = st === 'menu';
+  if (menuLook !== inMenu) { menuLook = inMenu; bDash.mesh.visible = bWhite.mesh.visible = lampMeshes.pool.visible = !inMenu; }
+  const nearT = inMenu ? 2 : 0.3; if (camera.near !== nearT) { camera.near = nearT; camera.updateProjectionMatrix(); }
+  updateSky(inMenu ? _menuFocus : focusPos());
   renderer.render(scene, camera);
 }
 
@@ -3183,6 +3255,7 @@ function boot() {
   placeWorldPickups();
   buildMapCanvas();
   wireMenus();
+  wireSettings();
   applyQuality();
   // pre-warm the city with traffic and people
   player.pos.set(0, 0, 0);
@@ -3191,7 +3264,7 @@ function boot() {
   showMenu();
   requestAnimationFrame(frame);
 }
-window.__eon = { game, player, vehicles, peds, wanted, POI, blocks, startMission, newGame, setStars, crime, I, get mission() { return mission; }, endMission, enterVehicle, exitVehicle, cam, settings, renderer, camera, mouse, get glbParts() { return glbParts; }, playerFire, switchWeapon, simulate, openShop, closeShop, pickups, updateVehicles, keys, get chips() { return chips; }, openMap, closeMap, startSide, saveTo, readSlot, get gps() { return gps; }, setWaypoint, get menuMusic() { return menuMusic; }, storeCar, openGarage, touch, buildSave, get STORY() { return STORY; }, get meet() { return meet; }, openPhone, closePhone, spotOf, get SPOTS() { return SPOTS; }, get CLUB() { return CLUB; }, get POIs() { return POI; }, tick(n, dt = 1 / 60) { for (let i = 0; i < n; i++) { if (game.state === 'play') { readInput(dt, !!player.car); playStep(dt); } else if (game.state === 'down') { simulate(dt); updateDown(dt); } } } };
+window.__eon = { game, player, vehicles, peds, wanted, POI, blocks, startMission, newGame, setStars, crime, I, get mission() { return mission; }, endMission, enterVehicle, exitVehicle, cam, settings, renderer, camera, mouse, get glbParts() { return glbParts; }, playerFire, switchWeapon, simulate, openShop, closeShop, pickups, updateVehicles, keys, get chips() { return chips; }, openMap, closeMap, startSide, saveTo, readSlot, get gps() { return gps; }, setWaypoint, get menuMusic() { return menuMusic; }, storeCar, openGarage, touch, buildSave, get STORY() { return STORY; }, get meet() { return meet; }, openPhone, closePhone, spotOf, get SPOTS() { return SPOTS; }, get CLUB() { return CLUB; }, get heli() { return heli; }, get weather() { return weather; }, get dynRes() { return dynRes; }, get navEl() { return navEl; }, get mapCursor() { return mapCursor; }, updateSky, heliSees, lineClear, get POIs() { return POI; }, tick(n, dt = 1 / 60) { for (let i = 0; i < n; i++) { if (game.state === 'play') { readInput(dt, !!player.car); playStep(dt); } else if (game.state === 'down') { simulate(dt); updateDown(dt); } } } };
 requestAnimationFrame(() => setTimeout(() => {
   try { boot(); }
   catch (e) { console.error(e); $('loading').innerHTML = '<div style="max-width:80vw;text-align:center;line-height:1.4">Eon City could not start on this device.<br><small style="font-family:var(--ui);letter-spacing:0">' + (e && e.message || e) + '</small></div>'; }
@@ -3687,7 +3760,7 @@ function renderPhone() {
   $('phList').querySelectorAll('[data-gps]').forEach(b => b.onclick = () => { const sp = spotOf(SPOTS[STORY[player.story.step].spot]); setWaypoint(sp.P.x, sp.P.z); SFX.beep(true); closePhone(); toast('GPS set. Follow the route on your map.', 2.5); });
 }
 function closePhone() { $('phone').classList.add('hidden'); if (game.state === 'phone') { game.state = 'play'; setVis('touchUI', touchMode); lockPointer(); } }
-function phoneInput() { const gp = pollGamepad(); if (pressed.Tab || pressed.KeyN || pressed.Escape || (gp && (gpPressed[1] || gpPressed[14]))) closePhone(); for (const k in pressed) delete pressed[k]; }
+function phoneInput() { const gp = pollGamepad(); if (pressed.Tab || pressed.KeyN || pressed.Escape || (gp && gpPressed[14])) closePhone(); for (const k in pressed) delete pressed[k]; }
 $('phClose').onclick = closePhone;
 
 // ---------------------------------------------------------------- cutscenes
@@ -3720,7 +3793,7 @@ function playScene(sc, onDone) {
   for (let i = peds.length - 1; i >= 0; i--) { const p = peds[i]; if (!p.mission && dist2(p.pos.x, p.pos.z, sc.S.x, sc.S.z) < 14 * 14) p.dispose(); }
   for (let i = vehicles.length - 1; i >= 0; i--) { const v = vehicles[i]; if (!v.persistent && v.driver !== 'ai' && dist2(v.pos.x, v.pos.z, sc.S.x, sc.S.z) < 6 * 6) v.dispose(); }
   const el = $('cine'); el.classList.remove('hidden'); void el.offsetWidth; el.classList.add('on');
-  $('cineSkip').textContent = touchMode ? 'TAP: NEXT LINE  ·  TAP HERE TO SKIP' : 'CLICK / SPACE: NEXT LINE  ·  ESC or X: SKIP';
+  $('cineSkip').textContent = gamepadActive ? 'Ⓐ NEXT LINE  ·  Ⓑ SKIP' : touchMode ? 'TAP: NEXT LINE  ·  TAP HERE TO SKIP' : 'CLICK / SPACE: NEXT LINE  ·  ESC or X: SKIP';
   const tt = $('cineTitle'); tt.querySelector('.a').textContent = sc.sub || ''; tt.querySelector('.b').textContent = sc.title || '';
   tt.classList.toggle('show', !!sc.title); clearTimeout(cine.titleT); cine.titleT = setTimeout(() => tt.classList.remove('show'), 3400);
   nextLine();
@@ -4775,6 +4848,256 @@ function spawnShowcase() {
   if (dist2(player.pos.x, player.pos.z, x, z) > 200 * 200) return;
   for (let k = vehicles.length - 1; k >= 0; k--) if (vehicles[k] !== player.car && dist2(vehicles[k].pos.x, vehicles[k].pos.z, x, z) < 8 * 8) vehicles[k].dispose();
   new Vehicle('suv', x, z, -Math.PI / 2, 0xffffff);
+}
+
+// =====================================================================
+//  POLISH — controller menus & map cursor, settings, rain & thunder,
+//  police helicopter, automatic resolution scaling
+// =====================================================================
+
+// ---------------------------------------------------------------- controller: menus
+const NAV_SEL = 'button:not([disabled]), .slot, .item, a.backlink';
+let navEl = null, navIdx = 0, navHeld = 0, navRep = 0;
+function onPadActive() {
+  $('padHint').classList.remove('hidden');
+  if (game.state === 'play') toast('🎮 Controller ready.', 2);
+  hc.cross = null;
+}
+addEventListener('gamepadconnected', () => { $('padHint').classList.remove('hidden'); });
+function navRoot() {
+  const vis = id => !$(id).classList.contains('hidden');
+  if (vis('rotate')) return $('rotate');
+  if (vis('controls')) return $('controls');
+  if (vis('settings')) return $('settings');
+  if (vis('slots')) return $('slots');
+  const st = game.state;
+  if (st === 'phone') return $('phone'); if (st === 'pause') return $('pause'); if (st === 'menu') return $('menu');
+  return null;
+}
+function navBack(root) {
+  const id = root.id;
+  if (id === 'controls' || id === 'settings') root.classList.add('hidden');
+  else if (id === 'slots') closeSlots();
+  else if (id === 'phone') closePhone();
+  else if (id === 'pause') resumeGame();
+  else if (id === 'rotate') $('bRotateOk').click();
+}
+function gamepadUI(dt) {
+  const gp = pollGamepad(), root = navRoot();
+  if (!root || !gp) { if (navEl) { navEl.classList.remove('gpf'); navEl = null; } return; }
+  if (gamepadActive && (gpPressed[1] || (gpPressed[9] && root.id === 'pause'))) { navBack(root); return; }
+  const items = [...root.querySelectorAll(NAV_SEL)].filter(e => e.offsetParent !== null && getComputedStyle(e).display !== 'none' && getComputedStyle(e).visibility !== 'hidden');
+  if (!items.length) return;
+  if (navEl && !items.includes(navEl)) { navEl.classList.remove('gpf'); navEl = items[Math.min(navIdx, items.length - 1)]; navEl.classList.add('gpf'); }
+  let dir = 0;
+  if (gpPressed[13] || gpPressed[15]) dir = 1; else if (gpPressed[12] || gpPressed[14]) dir = -1;
+  const y = dz(gp.axes[1] || 0), x = dz(gp.axes[0] || 0), sv = Math.abs(y) > 0.5 ? Math.sign(y) : Math.abs(x) > 0.6 ? Math.sign(x) : 0;
+  if (sv) { navHeld -= dt; if (navHeld <= 0) { dir = sv; navHeld = navRep ? 0.15 : 0.32; navRep = 1; } } else { navHeld = 0; navRep = 0; }
+  if (!gamepadActive) return;
+  if (!navEl) { navIdx = 0; navEl = items[0]; navEl.classList.add('gpf'); }
+  else if (dir) {
+    navEl.classList.remove('gpf'); navIdx = (items.indexOf(navEl) + dir + items.length) % items.length;
+    navEl = items[navIdx]; navEl.classList.add('gpf'); navEl.scrollIntoView({ block: 'nearest' }); SFX.click();
+  }
+  if (gpPressed[0] && navEl) { navIdx = items.indexOf(navEl); navEl.click(); }
+}
+
+// ---------------------------------------------------------------- controller: big-map cursor
+const mapCursor = { x: 0, z: 0, on: false };
+function mapPadInput(dt) {
+  const gp = pollGamepad(); if (!gp) return;
+  const x = dz(gp.axes[0] || 0), y = dz(gp.axes[1] || 0);
+  if (x || y || !mapCursor.on) { if (!mapCursor.on) { const f = focusPos(); mapCursor.x = f.x; mapCursor.z = f.z; } mapCursor.on = true; }
+  mapCursor.x = clamp(mapCursor.x + x * dt * 260, -LIMIT, LIMIT); mapCursor.z = clamp(mapCursor.z + y * dt * 260, -LIMIT, LIMIT);
+  if (gpPressed[0]) {
+    if (waypoint && dist2(mapCursor.x, mapCursor.z, waypoint.x, waypoint.z) < 28 * 28) { clearWaypoint(); SFX.ui(); }
+    else { setWaypoint(mapCursor.x, mapCursor.z); SFX.beep(true); gps.t = 0; updateGPS(0); }
+  }
+  if (gpPressed[2]) { clearWaypoint(); SFX.ui(); }
+}
+function drawMapCursor() {
+  if (!mapCursor.on || !gamepadActive) return;
+  const c = $('bigmapC'), g = c.getContext('2d'), S = c.width, k = S / MAPW, X = (mapCursor.x + MAPW / 2) * k, Y = (mapCursor.z + MAPW / 2) * k, r = S / 40;
+  g.strokeStyle = '#fff'; g.lineWidth = Math.max(2, S / 300);
+  g.beginPath(); g.arc(X, Y, r, 0, Math.PI * 2); g.moveTo(X - r * 1.6, Y); g.lineTo(X - r * 0.5, Y); g.moveTo(X + r * 0.5, Y); g.lineTo(X + r * 1.6, Y); g.moveTo(X, Y - r * 1.6); g.lineTo(X, Y - r * 0.5); g.moveTo(X, Y + r * 0.5); g.lineTo(X, Y + r * 1.6); g.stroke();
+}
+
+// ---------------------------------------------------------------- settings chips (menu + pause)
+function bindChips(attr, isOn, set) {
+  const all = () => document.querySelectorAll(`[${attr}]`);
+  const sync = () => all().forEach(c => c.classList.toggle('on', isOn(c.getAttribute(attr))));
+  all().forEach(c => c.onclick = () => { set(c.getAttribute(attr)); saveSettings(); sync(); SFX.ui(); });
+  sync(); return sync;
+}
+function wireSettings() {
+  const openS = () => { $('settings').classList.remove('hidden'); SFX.ui(); };
+  $('bSettings').onclick = openS; $('bPSettings').onclick = openS; $('bSetBack').onclick = () => { $('settings').classList.add('hidden'); SFX.ui(); };
+  bindChips('data-sens', v => +v === settings.sens, v => settings.sens = +v);
+  bindChips('data-inv', v => (v === '1') === !!settings.invertY, v => settings.invertY = v === '1');
+  bindChips('data-vibe', v => (v === '1') === !!settings.vibe, v => { settings.vibe = v === '1'; if (settings.vibe) buzz(60); });
+}
+
+// ---------------------------------------------------------------- weather: rain, wet roads, thunder
+const weather = { rain: 0, target: 0, t: 150, wet: 0, flash: 0, thunderT: 12, audio: null };
+const RAIN_MAX = 1600;
+function resetWeather() { weather.rain = weather.target = weather.wet = weather.flash = 0; weather.t = rand(150, 260); }
+const rainGeo = new THREE.BufferGeometry(); rainGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(RAIN_MAX * 6), 3));
+const rainLines = new THREE.LineSegments(rainGeo, new THREE.LineBasicMaterial({ color: 0xaebdd2, transparent: true, opacity: 0.42, depthWrite: false }));
+rainLines.frustumCulled = false; rainLines.visible = false; scene.add(rainLines);
+const drops = new Float32Array(RAIN_MAX * 3); let dropsInit = false;
+function updateWeather(dt) {
+  weather.t -= dt;
+  if (weather.t <= 0) { weather.t = rand(120, 260); weather.target = Math.random() < 0.33 ? rand(0.55, 1) : 0; }
+  const k = weather.target > weather.rain ? 0.05 : 0.035;
+  weather.rain += clamp(weather.target - weather.rain, -k * dt, k * dt);
+  weather.wet += clamp((weather.rain > 0.15 ? 1 : 0) - weather.wet, -0.012 * dt, 0.06 * dt);
+  const cap = HQ() ? RAIN_MAX : RAIN_MAX * 0.5, n = Math.floor(cap * weather.rain), show = n > 0 && !game.inClub && game.state !== 'menu';
+  rainLines.visible = show;
+  if (show) {
+    const cp = camera.position, arr = rainGeo.attributes.position.array, wind = 3;
+    if (!dropsInit) { dropsInit = true; for (let i = 0; i < RAIN_MAX; i++) { drops[i * 3] = cp.x + rand(-28, 28); drops[i * 3 + 1] = cp.y + rand(-8, 22); drops[i * 3 + 2] = cp.z + rand(-28, 28); } }
+    for (let i = 0; i < n; i++) {
+      let x = drops[i * 3], y = drops[i * 3 + 1], z = drops[i * 3 + 2];
+      y -= 24 * dt; x += wind * dt;
+      if (y < Math.max(0, cp.y - 12) || Math.abs(x - cp.x) > 30 || Math.abs(z - cp.z) > 30) { x = cp.x + rand(-28, 28); z = cp.z + rand(-28, 28); y = cp.y + rand(4, 22); }
+      drops[i * 3] = x; drops[i * 3 + 1] = y; drops[i * 3 + 2] = z;
+      arr.set([x, y, z, x - wind * 0.035, y + 0.75, z], i * 6);
+    }
+    rainGeo.setDrawRange(0, n * 2); rainGeo.attributes.position.needsUpdate = true;
+  }
+  if (cityGround) { cityGround.material.roughness = lerp(0.95, 0.3, weather.wet); cityGround.material.color.setScalar(lerp(1, 0.72, weather.wet)); }
+  // rain hiss + thunder
+  if (AC) {
+    if (!weather.audio) {
+      const s = AC.createBufferSource(); s.buffer = noiseBuf; s.loop = true;
+      const f = AC.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1400; f.Q.value = 0.4;
+      const g = AC.createGain(); g.gain.value = 0; s.connect(f); f.connect(g); g.connect(sfxBus); s.start(); weather.audio = { g, f };
+    }
+    const lvl = (game.state === 'play' || game.state === 'cutscene') ? weather.rain * (game.inClub ? 0.015 : player.car ? 0.05 : 0.08) : 0;
+    weather.audio.g.gain.setTargetAtTime(lvl, AC.currentTime, 0.3);
+  }
+  weather.flash = Math.max(0, weather.flash - dt * 3);
+  if (weather.rain > 0.7 && !game.inClub) {
+    weather.thunderT -= dt;
+    if (weather.thunderT <= 0) {
+      weather.thunderT = rand(14, 40); weather.flash = 1;
+      const delay = rand(0.4, 2.2);
+      setTimeout(() => { if (AC) { const t = AC.currentTime; noise(t, 3, 0.5, 'lowpass', 220, null, 50); kick(t, 0.4); } }, delay * 1000);
+    }
+  }
+}
+// called at the end of updateSky: overcast sky, shorter fog, lightning
+function weatherSky() {
+  const r = weather.rain; if (r <= 0.001 && weather.flash <= 0) return;
+  const grey = _wc.setRGB(0.36, 0.4, 0.45).multiplyScalar(lerp(0.12, 1, 1 - NIGHT));
+  skyUniforms.top.value.lerp(grey, r * 0.75); skyUniforms.hor.value.lerp(grey, r * 0.7);
+  scene.fog.color.lerp(grey, r * 0.75);
+  scene.fog.near *= 1 - 0.55 * r; scene.fog.far *= 1 - 0.45 * r;
+  sun.intensity *= 1 - 0.7 * r;
+  if (weather.flash > 0) { const f = weather.flash; hemi.intensity += f * 2.5; skyUniforms.hor.value.lerp(_wc.setRGB(0.85, 0.88, 1), f * 0.6); skyUniforms.top.value.lerp(_wc.setRGB(0.6, 0.65, 0.8), f * 0.5); }
+}
+const _wc = new THREE.Color();
+
+// ---------------------------------------------------------------- police helicopter (4+ stars)
+const heli = { obj: null, pos: new V3(), vel: new V3(), hp: 0, dead: false, t: 0, shootT: 2.5, leaving: false, audio: null };
+function buildHeli() {
+  const g = new THREE.Group(), L = c => lambert(c);
+  const parts = [[new THREE.BoxGeometry(2, 1.7, 4.4), L(0x14213d), 0, 0, 0], [new THREE.BoxGeometry(2.04, 0.5, 4.45), L(0xe8e8e8), 0, -0.35, 0], [new THREE.BoxGeometry(1.7, 1.1, 1.2), lambert(0x1b2733), 0, 0.15, 2.15],
+    [new THREE.BoxGeometry(0.45, 0.45, 4.6), L(0x14213d), 0, 0.35, -4.3], [new THREE.BoxGeometry(0.15, 1.3, 0.9), L(0x14213d), 0, 0.9, -6.3],
+    [new THREE.BoxGeometry(0.12, 0.12, 3.8), L(0x222222), -0.85, -1.25, 0], [new THREE.BoxGeometry(0.12, 0.12, 3.8), L(0x222222), 0.85, -1.25, 0]];
+  for (const [geo, m, x, y, z] of parts) { const mesh = new THREE.Mesh(geo, m); mesh.position.set(x, y, z); mesh.castShadow = HQ(); g.add(mesh); }
+  heli.rotor = new THREE.Group(); heli.rotor.position.y = 1.15; g.add(heli.rotor);
+  const blade = new THREE.BoxGeometry(11, 0.06, 0.35); heli.rotor.add(new THREE.Mesh(blade, lambert(0x111111))); const b2 = new THREE.Mesh(blade, lambert(0x111111)); b2.rotation.y = Math.PI / 2; heli.rotor.add(b2);
+  heli.tail = new THREE.Mesh(new THREE.BoxGeometry(0.05, 1.6, 0.2), lambert(0x111111)); heli.tail.position.set(0.15, 0.9, -6.3); g.add(heli.tail);
+  heli.lightR = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.15, 0.2), barRed); heli.lightR.position.set(-1.05, -0.2, 0.5); g.add(heli.lightR);
+  heli.lightB = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.15, 0.2), barBlue); heli.lightB.position.set(1.05, -0.2, 0.5); g.add(heli.lightB);
+  // searchlight beam + pool on the ground
+  heli.beam = new THREE.Mesh(new THREE.ConeGeometry(1, 1, 20, 1, true).translate(0, -0.5, 0), new THREE.MeshBasicMaterial({ color: 0xfff6d8, transparent: true, opacity: 0.08, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.FrontSide, toneMapped: false }));
+  heli.spot = new THREE.Mesh(new THREE.CircleGeometry(4.5, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xfff2c8, map: softTex, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6 }));
+  scene.add(g, heli.beam, heli.spot); heli.obj = g;
+}
+function heliRemove() { if (heli.obj) { removeObj(heli.obj); removeObj(heli.beam); removeObj(heli.spot); } heli.obj = null; if (heli.audio) heli.audio.g.gain.setTargetAtTime(0, AC.currentTime, 0.3); }
+function heliSees() { if (!heli.obj || heli.dead || heli.leaving) return false; const f = focusPos(); return dist2(heli.pos.x, heli.pos.z, f.x, f.z) < 150 * 150 && lineClear(heli.pos.x, heli.pos.y - 2, heli.pos.z, f.x, f.y + 1.2, f.z); }
+function damageHeli(n) {
+  if (!heli.obj || heli.dead) return;
+  heli.hp -= n; fxSparks(heli.pos.x, heli.pos.y, heli.pos.z, 3);
+  if (heli.hp <= 0) {
+    heli.dead = true; heli.vel.set(rand(-4, 4), 0, rand(-4, 4));
+    fxExplosion(heli.pos.x, heli.pos.y, heli.pos.z); SFX.boom(camera.position.distanceTo(heli.pos));
+    toast('<b>Chopper down!</b>', 2.5); player.stats.cops++; crime('killCop');
+  }
+}
+function updateHeli(dt) {
+  const f = focusPos(), want = wanted.stars >= 4 && !player.dead && game.state === 'play' && !game.inClub;
+  if (want && (!heli.obj || heli.leaving) && !heli.dead) {
+    if (!heli.obj) { buildHeli(); const a = rand(0, Math.PI * 2); heli.pos.set(f.x + Math.sin(a) * 160, 55, f.z + Math.cos(a) * 160); heli.vel.set(0, 0, 0); heli.hp = 260; heli.shootT = 3; }
+    heli.leaving = false; heli.dead = false;
+  }
+  if (!heli.obj) return;
+  heli.t += dt;
+  if (heli.dead) {
+    heli.vel.y -= 14 * dt; heli.pos.addScaledVector(heli.vel, dt); heli.obj.rotation.y += dt * 5;
+    if (Math.random() < dt * 30) smoke.emit(heli.pos.x, heli.pos.y, heli.pos.z, { vy: 1, life: 2, size: 1.6, end: 4, color: 0x222222 });
+    heli.beam.visible = heli.spot.visible = false;
+    if (heli.pos.y <= 1.5) { fxExplosion(heli.pos.x, 1, heli.pos.z); SFX.boom(camera.position.distanceTo(heli.pos)); camShake(0.6); heliRemove(); heli.dead = false; }
+  } else {
+    if (!want) heli.leaving = true;
+    let tx, ty, tz;
+    if (heli.leaving) { tx = heli.pos.x + heli.vel.x * 4 + 40; ty = 90; tz = heli.pos.z + heli.vel.z * 4 + 40; if (dist2(heli.pos.x, heli.pos.z, f.x, f.z) > 320 * 320) { heliRemove(); return; } }
+    else { tx = f.x + Math.sin(heli.t * 0.35) * 28; ty = 36 + Math.sin(heli.t * 0.5) * 4; tz = f.z + Math.cos(heli.t * 0.35) * 28; }
+    const dx = tx - heli.pos.x, dy = ty - heli.pos.y, dzz = tz - heli.pos.z;
+    heli.vel.x = lerp(heli.vel.x, clamp(dx * 0.7, -32, 32), dt * 1.2); heli.vel.y = lerp(heli.vel.y, clamp(dy, -8, 8), dt * 2); heli.vel.z = lerp(heli.vel.z, clamp(dzz * 0.7, -32, 32), dt * 1.2);
+    heli.pos.addScaledVector(heli.vel, dt);
+    const sp = Math.hypot(heli.vel.x, heli.vel.z);
+    const face = Math.atan2(f.x - heli.pos.x, f.z - heli.pos.z);
+    heli.yaw = lerpAngle(heli.yaw || 0, sp > 6 ? Math.atan2(heli.vel.x, heli.vel.z) : face, dt * 1.5); heli.obj.rotation.set(0, heli.yaw, 0);
+    heli.obj.rotateX(clamp(sp * 0.012, 0, 0.3));
+    // searchlight on the player
+    const seen = !heli.leaving;
+    heli.beam.visible = heli.spot.visible = seen;
+    if (seen) {
+      heli.spot.position.set(lerp(heli.spot.position.x, f.x, dt * 3), groundAt(f.x, f.z) + 0.08, lerp(heli.spot.position.z, f.z, dt * 3));
+      const d = _hv.copy(heli.spot.position).sub(heli.pos), L = d.length();
+      heli.beam.position.copy(heli.pos); heli.beam.quaternion.setFromUnitVectors(_hdn, d.normalize()); heli.beam.scale.set(4.5, L, 4.5);
+      heli.beam.material.opacity = lerp(0.03, 0.12, NIGHT); heli.spot.material.opacity = lerp(0.15, 0.6, NIGHT);
+      // marksman
+      heli.shootT -= dt;
+      if (heli.shootT <= 0 && game.state === 'play') {
+        heli.shootT = rand(1.2, 2);
+        if (lineClear(heli.pos.x, heli.pos.y - 1.5, heli.pos.z, f.x, f.y + 1.2, f.z)) {
+          const hit = Math.random() < 0.3;
+          _hp.set(f.x + (hit ? 0 : rand(-2, 2)), f.y + 1, f.z + (hit ? 0 : rand(-2, 2))); _m.set(heli.pos.x, heli.pos.y - 1.4, heli.pos.z);
+          addTracer(_m, _hp); SFX.shot('smg', camera.position.distanceTo(heli.pos));
+          if (hit) { if (player.car) player.car.damage(5); else damagePlayer(7); }
+        }
+      }
+    }
+  }
+  heli.obj.position.copy(heli.pos); heli.rotor.rotation.y += dt * 28; heli.tail.rotation.x += dt * 40;
+  const ph = Math.floor(game.elapsed * 6) % 2; heli.lightR.visible = !!ph; heli.lightB.visible = !ph;
+  // rotor sound
+  if (AC) {
+    if (!heli.audio) {
+      const s = AC.createBufferSource(); s.buffer = noiseBuf; s.loop = true;
+      const fl = AC.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = 380;
+      const am = AC.createGain(), lfo = AC.createOscillator(), lg = AC.createGain(); lfo.frequency.value = 11; lg.gain.value = 0.5; am.gain.value = 0.5; lfo.connect(lg); lg.connect(am.gain);
+      const g = AC.createGain(); g.gain.value = 0; s.connect(fl); fl.connect(am); am.connect(g); g.connect(sfxBus); s.start(); lfo.start(); heli.audio = { g };
+    }
+    heli.audio.g.gain.setTargetAtTime(heli.obj && game.state === 'play' ? att(camera.position.distanceTo(heli.pos) * 0.6, 0.5) : 0, AC.currentTime, 0.2);
+  }
+}
+const _hv = new V3(), _hdn = new V3(0, -1, 0);
+
+// ---------------------------------------------------------------- automatic resolution scaling
+const dynRes = { t: 0, pr: 0 };
+function updateDynRes(dt) {
+  dynRes.t += dt; if (dynRes.t < 2.5 || !game.fps) return; dynRes.t = 0;
+  const base = Math.min(devicePixelRatio || 1, HQ() ? 1.5 : 1);
+  if (!dynRes.pr) dynRes.pr = base;
+  let pr = dynRes.pr;
+  if (game.fps < 38 && pr > base * 0.6) pr = Math.max(base * 0.6, pr - 0.1);
+  else if (game.fps > 57 && pr < base) pr = Math.min(base, pr + 0.05);
+  if (Math.abs(pr - dynRes.pr) > 0.001) { dynRes.pr = pr; renderer.setPixelRatio(pr); renderer.setSize(innerWidth, innerHeight); }
 }
 
 </script>
