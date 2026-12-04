@@ -348,6 +348,9 @@ body.touch #saveIcon{bottom:auto;top:44px;right:50%;transform:translateX(50%)}
     <b style="color:var(--cyan)">CYAN</b><span>Safehouse — save, heal, and keep up to 3 cars in your garage</span>
     <b style="color:#ff6fb5">CHIPS</b><span>30 Eon Chips are hidden in alleys, parks and on the beach. Find them all.</span>
     <b style="color:#ff4fd8">CLUB</b><span>The Velvet Room (magenta) — drinks, dancers, a DJ and a VIP show</span>
+    <b style="color:#ffd23d">JUMPS</b><span>10 stunt ramps (J on the map). Hit one fast for a Unique Stunt Bonus.</span>
+    <b style="color:#5cff8a">$</b><span>Businesses for sale. Buy them to earn money every hour, plus a perk. Collect your earnings in person.</span>
+    <b style="color:var(--cyan)">M</b><span>Eon Motors, next to the safehouse — buy any car, including the Badlander.</span>
     <b>SAVING</b><span>The game autosaves every minute. Save to a slot any time from the pause menu.</span>
   </div>
   <button class="btn" style="margin-top:18px" id="bCtlBack">BACK</button>
@@ -822,7 +825,7 @@ function signTex(text, bg, fg, w = 512, h = 128, font = 'Anton, Impact, sans-ser
     g.fillStyle = bg; g.fillRect(0, 0, w, h);
     g.strokeStyle = fg; g.lineWidth = 6; g.strokeRect(6, 6, w - 12, h - 12);
     g.fillStyle = fg; g.font = `${Math.floor(h * 0.62)}px ${font}`; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.shadowColor = fg; g.shadowBlur = 18; g.fillText(text, w / 2, h / 2 + 4);
+    g.shadowColor = fg; g.shadowBlur = 18; g.fillText(text, w / 2, h / 2 + 4, w - 44);
   });
 }
 
@@ -1502,7 +1505,7 @@ class Vehicle {
     const t = this.t = CAR_TYPES[type]; this.type = type;
     this.color = color !== undefined ? color : pick(t.colors);
     this.pos = new V3(x, groundAt(x, z), z); this.heading = heading; this.vel = new THREE.Vector2();
-    this.vF = 0; this.vR = 0; this.steer = 0; this.throttle = 0; this.brake = 0; this.handbrake = false;
+    this.vF = 0; this.vR = 0; this.air = false; this.vy = 0; this.gvy = 0; this.airT = 0; this.pitch = 0; this.rampRef = null; this.steer = 0; this.throttle = 0; this.brake = 0; this.handbrake = false;
     this.health = t.hp; this.dead = false; this.burnT = 0; this.driver = null; this.ai = null;
     this.r = t.W * 0.56; this.cOff = t.L * 0.26; this.mass = t.mass;
     this.siren = false; this.copsInside = 0; this.persistent = false; this.wreckT = 0; this.bump = 0; this.idleT = 0;
@@ -1569,8 +1572,8 @@ class Vehicle {
   physics(dt) {
     const t = this.t, h = this.heading, fx = Math.sin(h), fz = Math.cos(h), rx = -fz, rz = fx;
     let vF = this.vel.x * fx + this.vel.y * fz, vR = this.vel.x * rx + this.vel.y * rz;
-    const alive = !this.dead;
-    if (alive) {
+    const alive = !this.dead, air = this.air;
+    if (alive && !air) {
       if (this.throttle > 0) {
         if (vF < -0.5) vF += this.throttle * t.acc * 1.8 * dt;
         else vF += this.throttle * t.acc * (1 - Math.pow(clamp(vF / t.max, 0, 1), 2)) * dt;
@@ -1582,13 +1585,13 @@ class Vehicle {
       }
     }
     const coast = (this.throttle === 0 && this.brake === 0) || !alive;
-    vF -= vF * (0.22 + (coast ? 0.45 : 0)) * dt;
-    if (coast && Math.abs(vF) < 0.3) vF *= 0.9;
-    if (this.handbrake || !alive) vF -= Math.sign(vF) * Math.min(Math.abs(vF), (alive ? 9 : 6) * dt);
+    vF -= vF * (air ? 0.02 : 0.22 + (coast ? 0.45 : 0)) * dt;
+    if (coast && !air && Math.abs(vF) < 0.3) vF *= 0.9;
+    if ((this.handbrake || !alive) && !air) vF -= Math.sign(vF) * Math.min(Math.abs(vF), (alive ? 9 : 6) * dt);
     const sf = clamp(vF / 6, -1, 1) * (1 - 0.42 * clamp(Math.abs(vF) / t.max, 0, 1));
-    const turn = (alive ? this.steer : 0) * t.turn * sf * (this.handbrake ? 1.5 : 1);
+    const turn = (alive && !air ? this.steer : 0) * t.turn * sf * (this.handbrake ? 1.5 : 1);
     const grip = this.handbrake ? 1.1 : alive ? t.grip * (1 - 0.2 * weather.wet) : 3;
-    const keep = Math.exp(-grip * dt), lost = vR * (1 - keep);
+    const keep = air ? 1 : Math.exp(-grip * dt), lost = vR * (1 - keep);
     vR *= keep;
     if (Math.abs(vF) > 1 && Math.abs(vF) < t.max) vF += Math.sign(vF) * Math.abs(lost) * 0.55;
     this.vel.set(fx * vF + rx * vR, fz * vF + rz * vR);
@@ -1605,7 +1608,7 @@ class Vehicle {
         const vn = this.vel.x * hit.nx + this.vel.y * hit.nz;
         if (vn < 0) {
           this.vel.x -= hit.nx * vn * 1.25; this.vel.y -= hit.nz * vn * 1.25; this.vel.multiplyScalar(0.9);
-          const imp = -vn;
+          const imp = -vn; if (air) this.airHit = true;
           if (imp > 6) {
             this.damage((imp - 6) * 2.0 * (this === player.car ? 0.55 : 1));
             if (imp > 7) { fxSparks(_cp.x - hit.nx * this.r, 0.6, _cp.z - hit.nz * this.r, 8); this.heading += (Math.random() - 0.5) * 0.15; }
@@ -1624,8 +1627,7 @@ class Vehicle {
       }
     }
     // ride height
-    const gy = Math.max(groundAt(this.pos.x + fx * this.cOff, this.pos.z + fz * this.cOff), groundAt(this.pos.x - fx * this.cOff, this.pos.z - fz * this.cOff));
-    this.pos.y = lerp(this.pos.y, gy, clamp(dt * 12, 0, 1));
+    this.rideHeight(dt, fx, fz);
     if (this.dead) { this.wreckT += dt; if (this.wreckT < 6 && Math.random() < dt * 20) smoke.emit(this.pos.x + rand(-1, 1), this.pos.y + 1.2, this.pos.z + rand(-1, 1), { vy: rand(2, 4), life: 2.5, size: 1.5, end: 4, color: 0x222222, color2: 0x555555 }); if (this.wreckT < 4 && Math.random() < dt * 25) glow.emit(this.pos.x + rand(-1, 1), this.pos.y + 0.9, this.pos.z + rand(-1.5, 1.5), { vy: rand(1, 3), life: 0.5, size: 1.2, end: 0.2, color: 0xffa030, color2: 0xff2000 }); }
     else if (this.health < this.t.hp * 0.25) {
       this.burnT += dt;
@@ -1638,8 +1640,46 @@ class Vehicle {
       smoke.emit(this.pos.x - fx * this.t.L * 0.35, 0.3, this.pos.z - fz * this.t.L * 0.35, { vx: rand(-0.5, 0.5), vy: 0.6, vz: rand(-0.5, 0.5), life: 1.2, size: 0.8, end: 2.4, color: 0xb8b8b8 });
     }
   }
+  rideHeight(dt, fx, fz) {
+    // ground, kerbs and stunt ramps; cars can leave the ground
+    const ox = fx * this.cOff, oz = fz * this.cOff;
+    const rF = rampHeight(this.pos.x + ox, this.pos.z + oz), hitF = _rampHit, rR = rampHeight(this.pos.x - ox, this.pos.z - oz), hitR = _rampHit;
+    const gF = Math.max(groundAt(this.pos.x + ox, this.pos.z + oz), rF), gR = Math.max(groundAt(this.pos.x - ox, this.pos.z - oz), rR);
+    const ramp = hitF || hitR, gy = ramp ? (gF + gR) / 2 : Math.max(gF, gR);
+    if (this.air) {
+      this.vy -= 18 * dt; this.pos.y += this.vy * dt; this.airT += dt;
+      this.pitch = lerp(this.pitch, clamp(Math.atan2(this.vy, Math.max(6, Math.abs(this.vF))) * 0.8, -0.4, 0.35), clamp(dt * 1.6, 0, 1));
+      if (this.pos.y <= gy) {
+        const imp = -this.vy; this.pos.y = gy; this.air = false; this.vy = 0; this.gvy = 0; this.pitch *= 0.4; this.bump = 1;
+        if (imp > 4) {
+          fxDust(this.pos.x, gy + 0.2, this.pos.z, 6);
+          if (this === player.car) { SFX.thud(clamp(imp / 16, 0.25, 1)); camShake(clamp(imp / 35, 0.1, 0.5)); buzz(Math.min(90, imp * 5)); rumble(0.8, 0.5, 160); }
+        }
+        if (imp > 14) this.damage((imp - 14) * 3);
+        if (this === player.car) stuntLand(this);
+      }
+      return;
+    }
+    if (gy > this.pos.y + 0.95) {
+      // ran into the tall end or side of a ramp: it's a wall
+      this.pos.x -= this.vel.x * dt * 1.5; this.pos.z -= this.vel.y * dt * 1.5;
+      const sp = this.vel.length(); this.vel.multiplyScalar(-0.25);
+      if (sp > 6) { this.damage((sp - 6) * 1.5); fxSparks(this.pos.x, this.pos.y + 0.6, this.pos.z, 8); if (this === player.car) { SFX.thud(clamp(sp / 20, 0.2, 1)); camShake(clamp(sp / 30, 0.1, 0.6)); } }
+      return;
+    }
+    const prevY = this.pos.y;
+    if (gy < this.pos.y - 0.3) {
+      this.air = true; this.airT = 0; this.vy = Math.max(0, this.gvy); this.airHit = false;
+      if (this === player.car && this.rampRef) stuntStart(this, this.rampRef);
+    } else {
+      this.pos.y = ramp ? gy : lerp(this.pos.y, gy, clamp(dt * 12, 0, 1));
+      this.pitch = lerp(this.pitch, ramp ? Math.atan2(gF - gR, this.cOff * 2) : 0, clamp(dt * 16, 0, 1));
+      this.gvy = (this.pos.y - prevY) / Math.max(dt, 1e-4);
+    }
+    this.rampRef = ramp || null;
+  }
   visuals(dt) {
-    const m = this.mesh; m.position.copy(this.pos); m.rotation.y = this.heading;
+    const m = this.mesh; m.position.copy(this.pos); m.rotation.order = 'YXZ'; m.rotation.y = this.heading; m.rotation.x = -this.pitch;
     this.bump = lerp(this.bump, 0, dt * 6);
     this.body.rotation.z = lerp(this.body.rotation.z, clamp(-this.vR * 0.012 - this.steer * this.vF * 0.0018, -0.09, 0.09), dt * 6);
     this.body.rotation.x = lerp(this.body.rotation.x, clamp((this.brake > 0 && this.vF > 1 ? 0.03 : 0) - this.throttle * 0.02, -0.04, 0.05), dt * 5);
@@ -1762,7 +1802,7 @@ function updatePlayerFoot(dt) {
     p.knockT -= dt;
     p.vel.y -= 22 * dt; p.pos.addScaledVector(p.vel, dt); p.vel.x *= 1 - dt * 2.5; p.vel.z *= 1 - dt * 2.5;
     collideCircle(p.pos, 0.38, p.pos.y);
-    const g = groundAt(p.pos.x, p.pos.z); if (p.pos.y < g) { p.pos.y = g; p.vel.y = 0; }
+    const g = Math.max(groundAt(p.pos.x, p.pos.z), rampHeight(p.pos.x, p.pos.z)); if (p.pos.y < g) { p.pos.y = g; p.vel.y = 0; }
     h.g.position.copy(p.pos); h.body.rotation.x = -1.3 * clamp(p.knockT * 2, 0, 1); h.body.position.y = 0.2 * clamp(p.knockT * 2, 0, 1);
     return;
   }
@@ -1779,7 +1819,7 @@ function updatePlayerFoot(dt) {
   for (const v of vehicles) {
     if (dist2(v.pos.x, v.pos.z, p.pos.x, p.pos.z) > 40) continue;
     const loc = inCarBox(v, p.pos.x, p.pos.z, 0.4); if (!loc) continue;
-    if (p.pos.y > v.pos.y + 1.2) continue;
+    if (p.pos.y > v.pos.y + 1.2 || v.pos.y > p.pos.y + 1.4) continue;
     const [lx, lz] = loc, px = v.t.W / 2 + 0.4 - Math.abs(lx), pz = v.t.L / 2 + 0.4 - Math.abs(lz);
     const vfx = Math.sin(v.heading), vfz = Math.cos(v.heading);
     if (px < pz) { const s = Math.sign(lx) * px; p.pos.x += -vfz * s; p.pos.z += vfx * s; } else { const s = Math.sign(lz) * pz; p.pos.x += vfx * s; p.pos.z += vfz * s; }
@@ -1788,7 +1828,7 @@ function updatePlayerFoot(dt) {
       if (v.t.police && wanted.stars > 0) wanted.arrestT = 0;
     }
   }
-  const g = groundAt(p.pos.x, p.pos.z);
+  const g = Math.max(groundAt(p.pos.x, p.pos.z), rampHeight(p.pos.x, p.pos.z));
   if (p.pos.y <= g) { p.pos.y = g; p.vel.y = Math.max(0, p.vel.y); p.onGround = true; } else p.onGround = p.pos.y - g < 0.06;
   if (aiming || I.aim) p.heading = lerpAngle(p.heading, yaw, 1 - Math.exp(-25 * dt));
   else if (ml > 0.1) p.heading = lerpAngle(p.heading, Math.atan2(mx, mz), 1 - Math.exp(-12 * dt));
@@ -2042,6 +2082,7 @@ class Ped {
     // separation from vehicles
     for (const v of vehicles) {
       if (dist2(v.pos.x, v.pos.z, this.pos.x, this.pos.z) > 30) continue;
+      if (v.pos.y > this.pos.y + 1.4) continue;
       const loc = inCarBox(v, this.pos.x, this.pos.z, 0.3); if (!loc) continue;
       const [lx, lz] = loc, px = v.t.W / 2 + 0.3 - Math.abs(lx), pz = v.t.L / 2 + 0.3 - Math.abs(lz), vfx = Math.sin(v.heading), vfz = Math.cos(v.heading);
       if (px < pz) { const s = Math.sign(lx) * px; this.pos.x += -vfz * s; this.pos.z += vfx * s; } else { const s = Math.sign(lz) * pz; this.pos.x += vfx * s; this.pos.z += vfz * s; }
@@ -2345,6 +2386,7 @@ function carCollisions() {
     for (let b = a + 1; b < vehicles.length; b++) {
       const B = vehicles[b];
       if (dist2(A.pos.x, A.pos.z, B.pos.x, B.pos.z) > 64) continue;
+      if (Math.abs(A.pos.y - B.pos.y) > 1.7) continue; // flew over it
       const ca = vehicleCircles(A), cb = vehicleCircles(B);
       for (const p of ca) for (const q of cb) {
         let nx = p[0] - q[0], nz = p[1] - q[1]; const d = Math.hypot(nx, nz), rr = A.r + B.r;
@@ -2355,7 +2397,7 @@ function carCollisions() {
         if (rv < 0) {
           const j = -1.3 * rv / (1 / ma + 1 / mb);
           A.vel.x += nx * j / ma; A.vel.y += nz * j / ma; B.vel.x -= nx * j / mb; B.vel.y -= nz * j / mb;
-          const imp = -rv;
+          const imp = -rv; if (A.air) A.airHit = true; if (B.air) B.airHit = true;
           if (imp > 5) {
             const pA = A === player.car, pB = B === player.car;
             A.damage((imp - 5) * 1.4 * (pA ? 0.5 : 1), pB); B.damage((imp - 5) * 1.4 * (pB ? 0.5 : 1), pA);
@@ -2526,7 +2568,7 @@ function checkInteractions() {
       if (I.use) { game.usedThisFrame = true; openShop(); }
     } else if (o.type === 'spray') {
       if (!p.car) { prompt = 'Drive a vehicle in here to respray it.'; continue; }
-      prompt = `Press <kbd>${keyName('use')}</kbd> Respray &amp; repair — $100`; ctxUse = true;
+      prompt = `Press <kbd>${keyName('use')}</kbd> Respray &amp; repair — ${owns('wash') ? 'free (Sparkle Car Wash)' : '$100'}`; ctxUse = true;
       if (I.use) { game.usedThisFrame = true; doSpray(); }
     } else if (o.type === 'safe') {
       if (p.car) continue; prompt = `Press <kbd>${keyName('use')}</kbd> to save &amp; rest`; ctxUse = true;
@@ -2559,6 +2601,7 @@ function checkInteractions() {
 let shopSel = 0;
 function shopItems() {
   const inv = player.inv;
+  if (game.shopKind === 'dealer') return dealerItems();
   if (game.shopKind === 'garage') return player.garage.map((c, i) => ({ label: (CAR_TYPES[c.type] || CAR_TYPES.sedan).name, sub: 'Take it out for a drive', price: 0, color: c.color, buy() { takeOutCar(i); } }));
   return [
     { label: 'Pistol ammo', sub: '+36 rounds', price: 60, buy() { inv.pistol.owned = true; inv.pistol.ammo += 36; } },
@@ -2568,12 +2611,12 @@ function shopItems() {
       : { label: 'Shotgun', sub: 'Devastating up close. Comes with 24 shells.', price: 900, buy() { inv.shotgun.owned = true; inv.shotgun.mag = 6; inv.shotgun.ammo += 18; switchWeapon('shotgun'); } },
     { label: 'Body armor', sub: 'Soaks up most incoming damage', price: 250, buy() { player.armor = 100; }, disabled: player.armor >= 100 },
     { label: 'First aid kit', sub: 'Restore full health', price: 80, buy() { player.health = 100; }, disabled: player.health >= 100 },
-  ];
+  ].map(it => owns('pawn') ? Object.assign(it, { price: Math.round(it.price * 0.75 / 5) * 5 }) : it);
 }
 function renderShop() {
   const items = shopItems();
   const gar = game.shopKind === 'garage';
-  $('shopPanel').innerHTML = `<h2>${gar ? 'GARAGE' : 'ARMORY'}</h2><div style="font-family:var(--hud);font-size:24px;color:var(--green);margin-bottom:10px">${gar ? player.garage.length + ' / 3 CARS' : fmtMoney(player.money)}</div>` +
+  $('shopPanel').innerHTML = `<h2>${gar ? 'GARAGE' : game.shopKind === 'dealer' ? 'EON MOTORS' : 'ARMORY'}${!gar && game.shopKind !== 'dealer' && owns('pawn') ? ' <small style="font-size:14px;color:var(--green)">25% OFF · LUCKY PAWN</small>' : ''}</h2><div style="font-family:var(--hud);font-size:24px;color:var(--green);margin-bottom:10px">${gar ? player.garage.length + ' / 3 CARS' : fmtMoney(player.money)}</div>` +
     items.map((it, i) => `<div class="item ${it.disabled || player.money < it.price ? 'no' : ''}" data-i="${i}" style="${i === shopSel ? 'background:rgba(34,228,255,.18)' : ''}"><div>${gar ? `<span style="display:inline-block;width:14px;height:14px;border-radius:3px;margin-right:8px;vertical-align:-1px;background:#${it.color.toString(16).padStart(6, '0')}"></span>` : `${i + 1}. `}${it.label}<small>${it.disabled ? 'Already maxed' : it.sub}</small></div><div class="p">${gar ? 'TAKE OUT' : fmtMoney(it.price)}</div></div>`).join('') +
     `<button class="btn alt" id="shopLeave" style="margin-top:12px">LEAVE</button>`;
   $('shopPanel').querySelectorAll('.item').forEach(el => el.onclick = () => buyItem(+el.dataset.i));
@@ -2603,9 +2646,10 @@ function shopInput() {
 let sprayCD = 0;
 function doSpray() {
   const v = player.car; if (!v || sprayCD > 0) return;
-  if (player.money < 100) { toast('A respray costs <b>$100</b>.'); return; }
+  const cost = owns('wash') ? 0 : 100;
+  if (player.money < cost) { toast('A respray costs <b>$100</b>.'); return; }
   if (wanted.stars > 0 && wanted.seen) { toast('The cops saw you pull in — lose them first!'); return; }
-  sprayCD = 4; addMoney(-100, true); SFX.ui();
+  sprayCD = 4; if (cost) addMoney(-cost, true); SFX.ui();
   fade(() => {
     v.health = v.t.hp; v.burnT = 0;
     const cols = v.t.colors.length > 1 ? v.t.colors.filter(c => c !== v.color) : [0x2a2a2a, 0xe8e8e8, 0x7a1f1f, 0x1f4f7a];
@@ -2901,7 +2945,7 @@ function pauseGame() {
   if (game.state !== 'play') return;
   game.state = 'pause'; setEngine(false); if (AC) setSiren(0); setHorn(false);
   const s = player.stats;
-  $('statsList').innerHTML = [['Completion', completion() + '%'], ['Cash', fmtMoney(player.money)], ['Story', (player.story ? player.story.step : 0) + ' / ' + STORY.length], ['Jobs done', s.missions], ['Eon Chips', chipsGot() + ' / ' + CHIP_TOTAL], ['Taxi fares', s.fares || 0], ['Vigilante best', 'Level ' + (s.vigil || 0)], ['Cars taken', s.cars], ['Takedowns', s.kills], ['Cops dropped', s.cops], ['Distance', (s.dist / 1000).toFixed(1) + ' km'], ['Busted / flatlined', s.arrests + ' / ' + s.deaths]].map(([a, b]) => `<span>${a}</span><span>${b}</span>`).join('');
+  $('statsList').innerHTML = [['Completion', completion() + '%'], ['Cash', fmtMoney(player.money)], ['Story', (player.story ? player.story.step : 0) + ' / ' + STORY.length], ['Jobs done', s.missions], ['Eon Chips', chipsGot() + ' / ' + CHIP_TOTAL], ['Stunt jumps', player.stunts.length + ' / ' + RAMPS.length], ['Businesses', bizOwned() + ' / ' + BIZ.length], ['Best jump', (s.bestJump || 0) + ' m'], ['Taxi fares', s.fares || 0], ['Vigilante best', 'Level ' + (s.vigil || 0)], ['Cars taken', s.cars], ['Takedowns', s.kills], ['Cops dropped', s.cops], ['Distance', (s.dist / 1000).toFixed(1) + ' km'], ['Busted / flatlined', s.arrests + ' / ' + s.deaths]].map(([a, b]) => `<span>${a}</span><span>${b}</span>`).join('');
   document.querySelectorAll('[data-m]').forEach(c => c.classList.toggle('on', +c.dataset.m === settings.music));
   $('pause').classList.remove('hidden'); setVis('touchUI', false);
 }
@@ -2952,6 +2996,7 @@ function newGame(save) {
   setTimeout(spawnShowcase, 200);
   player.story = save && save.story ? Object.assign(freshStory(), save.story) : freshStory();
   player.msgs = save && Array.isArray(save.msgs) ? save.msgs : [];
+  resetCityLife(save);
   subQ.length = 0; subCur = null; setVis('sub', false);
   if (!save) playIntro(); else toast('Welcome back to <b>Eon City</b>.', 3);
 }
@@ -3054,6 +3099,7 @@ function drawMinimap() {
   }
   if (waypoint) blip(waypoint.x, waypoint.z, '#c38bff', true, 10, 'W');
   for (const o of POI) { if ((o.type === 'job' && mission) || o.hidden) continue; blip(o.pos.x, o.pos.z, '#' + o.color.toString(16).padStart(6, '0'), o.type === 'job', 11, o.icon); }
+  for (const r of RAMPS) if (!player.stunts.includes(r.id)) blip(r.ex, r.ez, '#ffd23d', false, 8, 'J');
   if (wanted.stars > 0) {
     const ph = Math.floor(game.elapsed * 4) % 2;
     for (const v of vehicles) if (v.t.police && !v.dead && v.siren) blip(v.pos.x, v.pos.z, ph ? '#ff3030' : '#3060ff', false, 7);
@@ -3109,6 +3155,7 @@ function updateHUD() {
 // ---------------------------------------------------------------- camera
 const _ct = new V3(), _cd = new V3(), _cf = new V3();
 function updateCamera(dt) {
+  if (stuntCamera()) return;
   const p = player;
   let dist, target = _ct, fovT = 65;
   if (p.car && !p.dead) {
@@ -3177,7 +3224,7 @@ function simulate(dt) {
   updatePickups(dt);
   for (const o of POI) animMarker(o.marker, game.elapsed);
   updateClub(dt);
-  updateWeather(dt); updateHeli(dt);
+  updateWeather(dt); updateHeli(dt); updateCityLife(dt);
   if (mission) { for (const mk of mission.markers) animMarker(mk, game.elapsed); }
   smoke.update(dt); glow.update(dt); updateTracers(dt);
   flash.intensity *= Math.exp(-dt * 9);
@@ -3212,7 +3259,7 @@ function frame(now) {
   if (st === 'play') {
     readInput(dt, !!player.car);
     if (I.pause) { pauseGame(); }
-    else playStep(dt);
+    else { updateStunt(dt); playStep(dt * (game.slow || 1)); }
     updateHUD();
   } else if (st === 'down') {
     simulate(dt); updateDown(dt); updateCamera(dt); updateHUD(); setPrompt(null);
@@ -3250,6 +3297,7 @@ function boot() {
   buildStoryProps();
   buildClub();
   buildClubEntrance();
+  buildCityLife();
   loadGlbCars();
   migrateLegacy();
   placeWorldPickups();
@@ -3264,7 +3312,7 @@ function boot() {
   showMenu();
   requestAnimationFrame(frame);
 }
-window.__eon = { game, player, vehicles, peds, wanted, POI, blocks, startMission, newGame, setStars, crime, I, get mission() { return mission; }, endMission, enterVehicle, exitVehicle, cam, settings, renderer, camera, mouse, get glbParts() { return glbParts; }, playerFire, switchWeapon, simulate, openShop, closeShop, pickups, updateVehicles, keys, get chips() { return chips; }, openMap, closeMap, startSide, saveTo, readSlot, get gps() { return gps; }, setWaypoint, get menuMusic() { return menuMusic; }, storeCar, openGarage, touch, buildSave, get STORY() { return STORY; }, get meet() { return meet; }, openPhone, closePhone, spotOf, get SPOTS() { return SPOTS; }, get CLUB() { return CLUB; }, get heli() { return heli; }, get weather() { return weather; }, get dynRes() { return dynRes; }, get navEl() { return navEl; }, get mapCursor() { return mapCursor; }, updateSky, heliSees, lineClear, get POIs() { return POI; }, tick(n, dt = 1 / 60) { for (let i = 0; i < n; i++) { if (game.state === 'play') { readInput(dt, !!player.car); playStep(dt); } else if (game.state === 'down') { simulate(dt); updateDown(dt); } } } };
+window.__eon = { game, player, vehicles, peds, wanted, POI, blocks, startMission, newGame, setStars, crime, I, get mission() { return mission; }, endMission, enterVehicle, exitVehicle, cam, settings, renderer, camera, mouse, get glbParts() { return glbParts; }, playerFire, switchWeapon, simulate, openShop, closeShop, pickups, updateVehicles, keys, get chips() { return chips; }, openMap, closeMap, startSide, saveTo, readSlot, get gps() { return gps; }, setWaypoint, get menuMusic() { return menuMusic; }, storeCar, openGarage, touch, buildSave, get STORY() { return STORY; }, get meet() { return meet; }, openPhone, closePhone, spotOf, get SPOTS() { return SPOTS; }, get CLUB() { return CLUB; }, get heli() { return heli; }, get weather() { return weather; }, get dynRes() { return dynRes; }, get navEl() { return navEl; }, get mapCursor() { return mapCursor; }, updateSky, heliSees, lineClear, get RAMPS() { return RAMPS; }, Vehicle, get BIZ() { return BIZ; }, get DEALER() { return DEALER; }, get stunt() { return stunt; }, owns: id => owns(id), buildSave, saveTo, readSlot, get POIs() { return POI; }, tick(n, dt = 1 / 60) { for (let i = 0; i < n; i++) { if (game.state === 'play') { readInput(dt, !!player.car); playStep(dt); } else if (game.state === 'down') { simulate(dt); updateDown(dt); } } } };
 requestAnimationFrame(() => setTimeout(() => {
   try { boot(); }
   catch (e) { console.error(e); $('loading').innerHTML = '<div style="max-width:80vw;text-align:center;line-height:1.4">Eon City could not start on this device.<br><small style="font-family:var(--ui);letter-spacing:0">' + (e && e.message || e) + '</small></div>'; }
@@ -3321,7 +3369,7 @@ function anySave() { return SLOTS.some(k => readSlot(k)); }
 function completion() {
   const s = player.stats || {};
   const j = player.jobs || {}, odd = (j.vinnie || 0) + (j.fixer || 0) + (j.nitro || 0), story = player.story ? player.story.step : 0;
-  return Math.round(35 * story / STORY.length + 15 * Math.min(odd, 10) / 10 + 30 * chipsGot() / CHIP_TOTAL + 10 * Math.min(s.fares || 0, 20) / 20 + 10 * Math.min(s.vigil || 0, 10) / 10);
+  return Math.round(30 * story / STORY.length + 12 * Math.min(odd, 10) / 10 + 25 * chipsGot() / CHIP_TOTAL + 8 * Math.min(s.fares || 0, 20) / 20 + 8 * Math.min(s.vigil || 0, 10) / 10 + 8 * (player.stunts || []).length / RAMPS.length + 9 * bizOwned() / BIZ.length);
 }
 function buildSave() {
   const p = player, v = p.car;
@@ -3329,7 +3377,7 @@ function buildSave() {
     v: 2, savedAt: Date.now(), money: p.money, inv: p.inv, weapon: p.weapon, stats: p.stats, jobs: p.jobs, time: game.time,
     armor: Math.round(p.armor), health: Math.max(1, Math.round(p.health)), pos: game.inClub ? [CLUB.door.x, CLUB.door.z - 2] : [+p.pos.x.toFixed(1), +p.pos.z.toFixed(1)], heading: +p.heading.toFixed(2),
     car: v && !v.dead && !v.t.police ? { type: v.type, color: v.color } : null, garage: p.garage, chips: chips.filter(c => c.got).map(c => c.id), completion: completion(),
-    story: p.story, msgs: (p.msgs || []).slice(0, 15),
+    story: p.story, msgs: (p.msgs || []).slice(0, 15), biz: p.biz, stunts: p.stunts,
   };
 }
 function saveTo(k, quiet) {
@@ -3482,6 +3530,7 @@ function drawBigMap() {
   const dot = (x, z, col, lab, rad = r) => { g.fillStyle = col; g.strokeStyle = '#000'; g.lineWidth = 2; g.beginPath(); g.arc(W(x), W(z), rad, 0, 7); g.fill(); g.stroke(); if (lab) { g.fillStyle = '#000'; g.font = `bold ${rad * 1.25}px Rajdhani, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(lab, W(x), W(z) + 1); } };
   for (const ch of chips) if (ch.got) dot(ch.x, ch.z, '#ff6fb5', null, r * 0.35);
   for (const o of POI) { if ((o.type === 'job' && mission) || o.hidden) continue; dot(o.pos.x, o.pos.z, '#' + o.color.toString(16).padStart(6, '0'), o.icon); }
+  for (const r of RAMPS) dot(r.ex, r.ez, player.stunts.includes(r.id) ? '#59616b' : '#ffd23d', 'J');
   if (mission) for (const b of mission.blips) dot(b.x, b.z, b.color, null, b.small ? r * 0.55 : r);
   if (waypoint) dot(waypoint.x, waypoint.z, '#c38bff', 'W');
   const f = focusPos(), h = player.car ? player.car.heading : player.heading, ax = Math.sin(h), ay = Math.cos(h), px = -ay, py = ax, X = W(f.x), Y = W(f.z), s2 = r * 1.7;
@@ -3535,9 +3584,9 @@ function mTaxi() {
         this.timer -= dt; this.blips = [{ x: this.dest.x, z: this.dest.z, color: '#ffd23d', edge: true }];
         if (this.timer <= 0) { toast('Too slow. Your passenger bailed.', 2.5); SFX.fail(); this.streak = 0; const q = new Ped('civ', car.pos.x + 2, car.pos.z); q.flee(car.pos, 6); this.mk.visible = false; return this.newFare(); }
         if (dist2(car.pos.x, car.pos.z, this.dest.x, this.dest.z) < 7 * 7 && car.speed < 2.5) {
-          this.streak++; const tip = Math.round(this.timer) * 3 + (this.streak > 1 ? this.streak * 25 : 0), pay = this.fare + tip;
+          this.streak++; const tip = Math.round(this.timer) * 3 + (this.streak > 1 ? this.streak * 25 : 0), pay = Math.round((this.fare + tip) * (owns('cabs') ? 1.5 : 1));
           addMoney(pay); this.earned += pay; player.stats.fares = (player.stats.fares || 0) + 1;
-          toast(`Fare <b>${fmtMoney(this.fare)}</b> + tip <b>${fmtMoney(tip)}</b>${this.streak > 1 ? ` · streak ×${this.streak}` : ''}`, 3);
+          toast(`Fare <b>${fmtMoney(this.fare)}</b> + tip <b>${fmtMoney(tip)}</b>${this.streak > 1 ? ` · streak ×${this.streak}` : ''}${owns('cabs') ? ' · <b style="color:var(--green)">+50% Cab Co.</b>' : ''}`, 3);
           const q = new Ped('civ', this.dest.x, this.dest.z); q.setWalk(); this.mk.visible = false;
           this.newFare();
         }
@@ -4631,7 +4680,7 @@ function exitClub() {
     if (CLUB.parked) { CLUB.parked.persistent = false; CLUB.parked = null; }
   });
 }
-function pay(n) { if (player.money < n) { toast(`You need <b>${fmtMoney(n)}</b>.`); SFX.fail(); return false; } addMoney(-n, true); return true; }
+function pay(n) { if (owns('club')) return true; if (player.money < n) { toast(`You need <b>${fmtMoney(n)}</b>.`); SFX.fail(); return false; } addMoney(-n, true); return true; }
 function buyDrink() {
   if (!pay(20)) return;
   player.drunk = Math.min(3, (player.drunk || 0) + 1); player.drunkT = 25 + player.drunk * 10;
@@ -5098,6 +5147,262 @@ function updateDynRes(dt) {
   if (game.fps < 38 && pr > base * 0.6) pr = Math.max(base * 0.6, pr - 0.1);
   else if (game.fps > 57 && pr < base) pr = Math.min(base, pr + 0.05);
   if (Math.abs(pr - dynRes.pr) > 0.001) { dynRes.pr = pr; renderer.setPixelRatio(pr); renderer.setSize(innerWidth, innerHeight); }
+}
+
+// =====================================================================
+//  CITY LIFE — stunt jumps, businesses you can buy, Eon Motors dealership
+// =====================================================================
+
+// ---------------------------------------------------------------- stunt jumps
+const RAMP_L = 8, RAMP_W = 3.4, RAMP_H = 2.4;
+// [node i, node j, direction] — the ramp sits on the road centre line and launches the car over the next junction
+const RAMP_DEFS = [[1, 2, 1], [3, 6, 0], [5, 3, 3], [8, 5, 2], [2, 8, 3], [6, 1, 0], [4, 7, 1], [7, 3, 1], [3, 4, 2], [6, 6, 3]];
+const RAMPS = [];
+let _rampHit = null;
+const rampTopTex = canvasTex(128, 256, (g, w, h) => {
+  g.fillStyle = '#2a2b2f'; g.fillRect(0, 0, w, h);
+  for (let y = -w; y < h + w; y += 44) { g.fillStyle = '#ffc61a'; g.beginPath(); g.moveTo(0, y); g.lineTo(w / 2, y - 26); g.lineTo(w, y); g.lineTo(w, y + 18); g.lineTo(w / 2, y - 8); g.lineTo(0, y + 18); g.fill(); }
+  g.fillStyle = 'rgba(255,255,255,.07)'; for (let i = 0; i < 600; i++) g.fillRect(Math.random() * w, Math.random() * h, 2, 2);
+  g.fillStyle = '#ffc61a'; g.fillRect(0, 0, 8, h); g.fillRect(w - 8, 0, 8, h);
+});
+function rampGeometry() {
+  const w = RAMP_W / 2, L = RAMP_L, H = RAMP_H, pos = [], uv = [];
+  const quad = (a, b, c, d, uvs) => { pos.push(...a, ...b, ...c, ...a, ...c, ...d); uv.push(...uvs[0], ...uvs[1], ...uvs[2], ...uvs[0], ...uvs[2], ...uvs[3]); };
+  const tri = (a, b, c) => { pos.push(...a, ...b, ...c); uv.push(0, 0, 1, 0, 1, 1); };
+  quad([-w, 0, 0], [w, 0, 0], [w, H, L], [-w, H, L], [[0, 0], [1, 0], [1, 1], [0, 1]]); // top slope (textured)
+  const top = pos.length / 3;
+  quad([-w, 0, L], [-w, H, L], [w, H, L], [w, 0, L], [[0, 0], [0, 1], [1, 1], [1, 0]]); // back
+  tri([-w, 0, 0], [-w, H, L], [-w, 0, L]); tri([w, 0, 0], [w, 0, L], [w, H, L]); // sides
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.computeVertexNormals(); g.addGroup(0, top, 0); g.addGroup(top, pos.length / 3 - top, 1);
+  return g;
+}
+function buildRamps() {
+  const geo = rampGeometry();
+  const mats = [new THREE.MeshLambertMaterial({ map: rampTopTex, side: THREE.DoubleSide }), new THREE.MeshLambertMaterial({ color: 0x5b5f66, side: THREE.DoubleSide })];
+  RAMP_DEFS.forEach(([i, j, d], id) => {
+    const [dx, dz] = DIRS[d], nx = nodeX(i + dx), nz = nodeX(j + dz);
+    const ex = nx - dx * (ROAD / 2 + 0.6), ez = nz - dz * (ROAD / 2 + 0.6), sx = ex - dx * RAMP_L, sz = ez - dz * RAMP_L;
+    const m = new THREE.Mesh(geo, mats); m.position.set(sx, 0.005, sz); m.rotation.y = Math.atan2(dx, dz); m.castShadow = HQ(); m.receiveShadow = HQ();
+    worldGroup.add(m);
+    RAMPS.push({ id, sx, sz, ex, ez, dx, dz, nx, nz, mesh: m });
+  });
+}
+// height of any ramp under (x, z); sets _rampHit
+function rampHeight(x, z) {
+  for (const r of RAMPS) {
+    const ox = x - r.sx, oz = z - r.sz, u = ox * r.dx + oz * r.dz;
+    if (u < 0 || u > RAMP_L) continue;
+    if (Math.abs(-ox * r.dz + oz * r.dx) > RAMP_W / 2) continue;
+    _rampHit = r; return RAMP_H * u / RAMP_L;
+  }
+  _rampHit = null; return 0;
+}
+const stunt = { on: false, car: null, ramp: null, x: 0, z: 0, real: 0, landT: -1, camPos: new V3(), maxY: 0, result: null };
+function stuntStart(v, r) {
+  if (stunt.on || !r || v.speed < 14) return;
+  Object.assign(stunt, { on: true, car: v, ramp: r, x: v.pos.x, z: v.pos.z, real: 0, landT: -1, maxY: v.pos.y, result: null });
+  v.airHit = false;
+  // side-on camera parked down the cross street
+  const side = Math.random() < 0.5 ? 1 : -1, rx = r.dz * side, rz = -r.dx * side;
+  stunt.camPos.set(r.nx + rx * 15 - r.dx * 6, 3.2, r.nz + rz * 15 - r.dz * 6);
+  game.slow = 0.35;
+}
+function stuntLand(v) {
+  if (!stunt.on || stunt.car !== v || stunt.landT >= 0) return;
+  stunt.landT = stunt.real;
+  const dist = Math.hypot(v.pos.x - stunt.x, v.pos.z - stunt.z), air = v.airT, ok = !v.airHit && !v.dead && dist >= 22 && air >= 0.8;
+  const s = player.stats; s.bestJump = Math.max(s.bestJump || 0, Math.round(dist));
+  const line = `${Math.round(dist)} m · ${air.toFixed(1)} s air · ${Math.max(0, stunt.maxY).toFixed(1)} m high`;
+  if (!ok) { toast(v.airHit ? 'Stunt failed — you clipped something.' : `Not enough air. ${line}`, 2.5); return; }
+  if (!player.stunts.includes(stunt.ramp.id)) {
+    player.stunts.push(stunt.ramp.id);
+    const bonus = Math.round((400 + dist * 12) / 10) * 10;
+    addMoney(bonus, true); SFX.pass();
+    bigText('UNIQUE STUNT BONUS!', `+${fmtMoney(bonus)} &nbsp;·&nbsp; ${line} &nbsp;·&nbsp; ${player.stunts.length}/${RAMPS.length}`, '#ffd23d', 4);
+    if (player.stunts.length === RAMPS.length) setTimeout(() => { addMoney(10000, true); bigText('ALL STUNT JUMPS!', '+$10,000 — the city\'s best stunt driver', '#ffd23d', 5); SFX.pass(); }, 4200);
+  } else { toast(`<b>Stunt</b> — ${line}`, 3); SFX.cash(); }
+}
+function updateStunt(rdt) {
+  if (!stunt.on) return;
+  stunt.real += rdt;
+  const v = stunt.car, gone = !v || v !== player.car || v.dead || player.dead || game.state !== 'play';
+  if (v && v.air) stunt.maxY = Math.max(stunt.maxY, v.pos.y);
+  const t = stunt.real;
+  game.slow = stunt.landT >= 0 ? lerp(0.35, 1, clamp((t - stunt.landT) / 0.35, 0, 1)) : t < 1.6 ? 0.35 : lerp(0.35, 1, clamp((t - 1.6) / 0.4, 0, 1));
+  if (gone || (stunt.landT >= 0 && t - stunt.landT > 0.75) || t > 4) { stunt.on = false; game.slow = 1; cam.yaw = v ? v.heading : cam.yaw; }
+}
+function stuntCamera() {
+  if (!stunt.on || !player.car) return false;
+  const v = player.car;
+  camera.position.copy(stunt.camPos);
+  camera.lookAt(v.pos.x, v.pos.y + 1, v.pos.z);
+  const d = camera.position.distanceTo(v.pos), fov = clamp(1500 / Math.max(d, 8), 30, 70);
+  if (Math.abs(camera.fov - fov) > 0.05) { camera.fov = fov; camera.updateProjectionMatrix(); }
+  cam.fov = fov; cam.yaw = v.heading;
+  return true;
+}
+
+// ---------------------------------------------------------------- businesses
+const BIZ = [
+  { id: 'diner', name: "Rosie's Diner", block: [3, 1], off: -14, price: 5000, rate: 60, perk: 'Eat here free any time — full health.', sign: ['#ffefd6', '#c2185b'] },
+  { id: 'wash', name: 'Sparkle Car Wash', block: [6, 4], off: 10, price: 8000, rate: 90, perk: 'Free resprays and repairs at every Spray Shop.', sign: ['#0b3c5d', '#7fe7ff'] },
+  { id: 'cabs', name: 'Eon Cab Co.', block: [1, 4], off: -8, price: 11000, rate: 120, perk: 'Taxi fares pay 50% more.', sign: ['#ffd23d', '#111111'] },
+  { id: 'pawn', name: 'Lucky Pawn', block: [7, 8], off: 6, price: 14000, rate: 150, perk: '25% off everything at the Armory.', sign: ['#173d1f', '#ffd23d'] },
+  { id: 'club', name: 'The Velvet Room', club: true, price: 25000, rate: 300, perk: 'Drinks, tips, the DJ and the VIP room are on the house.', sign: ['#1a0610', '#ff4fd8'] },
+];
+const TILL_HOURS = 12;
+const owns = id => !!(player.biz && player.biz[id]);
+const bizOwned = () => BIZ.filter(b => owns(b.id)).length;
+CAST.marco = { name: 'MARCO (ACCOUNTANT)', color: '#5cff8a', pitch: 1.05 };
+function bizSignTex(b, owned) {
+  return owned ? signTex(b.name.toUpperCase(), b.sign[0], b.sign[1], 512, 128) : signTex('FOR SALE · ' + fmtMoney(b.price), '#f4f1ea', '#c2185b', 512, 128);
+}
+function buildBusinesses() {
+  const poleMat = new THREE.MeshLambertMaterial({ color: 0x2b2e33 });
+  for (const b of BIZ) {
+    let pos;
+    if (b.club) { const d = CLUB.door; pos = new V3(d.x + 8.5, CURB, d.z); }
+    else { const bl = blocks[b.block[0]][b.block[1]]; pos = new V3(bl.cx + b.off, CURB, bl.cz - BLOCK / 2 + 2.2); }
+    b.pos = pos;
+    // pylon sign
+    const g = new THREE.Group(); g.position.set(pos.x + 3, CURB, pos.z - 1.2);
+    const pole = new THREE.Mesh(new THREE.BoxGeometry(0.22, 4.2, 0.22), poleMat); pole.position.y = 2.1; pole.castShadow = HQ(); g.add(pole);
+    b.signMat = new THREE.MeshBasicMaterial({ map: bizSignTex(b, false), toneMapped: false }); signMats.push(b.signMat);
+    const panel = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 1.1), b.signMat); panel.position.set(0, 4.2, -0.12); panel.rotation.y = Math.PI; g.add(panel);
+    const back = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 1.1), b.signMat); back.position.set(0, 4.2, 0.12); g.add(back);
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(4.6, 1.3, 0.2), poleMat); frame.position.y = 4.2; g.add(frame);
+    worldGroup.add(g);
+    b.poi = addCustomPOI('biz', pos, 2.6, 0xc9ced6, '$', () => bizCheck(b));
+    b.poi.name = b.name;
+  }
+}
+function addCustomPOI(type, pos, r, color, icon, check) {
+  const m = makeMarker(color, r * 0.55, 1.8); m.position.copy(pos);
+  const o = { type, pos, r, marker: m, color, icon, custom: true, check }; POI.push(o); return o;
+}
+function bizCheck(b) {
+  const own = owns(b.id), till = own ? Math.floor(player.biz[b.id].till) : 0;
+  if (!own) {
+    if (player.car) return { prompt: `<b>${b.name}</b> is for sale — ${fmtMoney(b.price)}. Walk up to buy it.` };
+    return { prompt: `Press <kbd>${keyName('use')}</kbd> to buy <b>${b.name}</b> — ${fmtMoney(b.price)} · earns ${fmtMoney(b.rate)}/hr`, act: () => buyBiz(b) };
+  }
+  if (till >= 1) { collectBiz(b); return null; }
+  if (b.id === 'diner' && !player.car) return player.health < 100 ? { prompt: `Press <kbd>${keyName('use')}</kbd> to grab a meal on the house`, act: eatMeal } : { prompt: `<b>${b.name}</b> — yours. Earnings collect here.` };
+  return { prompt: `<b>${b.name}</b> — yours. Earnings collect here (${fmtMoney(b.rate)}/hr).` };
+}
+function buyBiz(b) {
+  if (player.money < b.price) { SFX.fail(); toast(`You need <b>${fmtMoney(b.price)}</b> to buy ${b.name}.`); return; }
+  addMoney(-b.price, true); player.biz[b.id] = { till: 0, full: false };
+  b.signMat.map = bizSignTex(b, true); b.signMat.needsUpdate = true; b.poi.color = 0x5cff8a;
+  SFX.pass(); bigText('PROPERTY BOUGHT', b.name, '#5cff8a', 4);
+  setTimeout(() => toast(`<b>Perk:</b> ${b.perk}`, 6), 1200);
+  if (bizOwned() === BIZ.length) setTimeout(() => textMsg('marco', 'Every business on my books is now yours. Eon City runs on your money. Nice work, boss.'), 6000);
+  else if (bizOwned() === 1) setTimeout(() => textMsg('marco', `Marco here, your new accountant. ${b.name} earns ${fmtMoney(b.rate)} an hour. Swing by to collect — the till holds ${TILL_HOURS} hours, max.`), 5000);
+  saveTo('auto', true);
+}
+function collectBiz(b) {
+  const st = player.biz[b.id], n = Math.floor(st.till); if (n < 1) return;
+  st.till -= n; st.full = false; addMoney(n, true); SFX.cash();
+  toast(`<b>${b.name}</b>: collected <b style="color:var(--green)">${fmtMoney(n)}</b>`, 2.5);
+  player.stats.bizEarned = (player.stats.bizEarned || 0) + n;
+}
+function eatMeal() { player.health = 100; SFX.pickup(); toast('Burger, fries and a shake. Health restored.', 2.5); }
+function updateBusiness(dt) {
+  if (!player.biz) return;
+  const hrs = dt / 60;
+  for (const b of BIZ) {
+    const st = player.biz[b.id]; if (!st) continue;
+    const cap = b.rate * TILL_HOURS;
+    st.till = Math.min(cap, st.till + b.rate * hrs);
+    if (st.till >= cap && !st.full) { st.full = true; if (game.state === 'play' && !game.inClub) textMsg('marco', `The till at ${b.name} is full (${fmtMoney(cap)}). Go collect before it stops earning.`); }
+  }
+}
+
+// ---------------------------------------------------------------- Eon Motors dealership
+const DEALER = { block: [1, 3], display: [], stock: [['sedan', 3000], ['taxi', 3500], ['van', 4500], ['muscle', 9000], ['sports', 15000], ['suv', 18000]] };
+function buildDealer() {
+  const b = blocks[DEALER.block[0]][DEALER.block[1]]; DEALER.b = b;
+  b.type = 'dealer'; b.slots.length = 0;
+  // showroom roof on the sales booth + pylon sign
+  const g = new THREE.Group(); g.position.set(b.cx - 4, CURB, b.cz - BLOCK / 2 + 1.4);
+  const poleMat = new THREE.MeshLambertMaterial({ color: 0x23262b });
+  const pole = new THREE.Mesh(new THREE.BoxGeometry(0.4, 7, 0.4), poleMat); pole.position.y = 3.5; g.add(pole);
+  const sm = new THREE.MeshBasicMaterial({ map: signTex('EON MOTORS', '#0c0f16', '#22e4ff', 512, 128), toneMapped: false }); signMats.push(sm);
+  for (const s of [-1, 1]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(7, 1.75), sm); p.position.set(0, 7, s * 0.16); p.rotation.y = s < 0 ? Math.PI : 0; g.add(p); }
+  const fr = new THREE.Mesh(new THREE.BoxGeometry(7.3, 2, 0.28), poleMat); fr.position.y = 7; g.add(fr);
+  const neon = new THREE.Mesh(new THREE.BoxGeometry(7.4, 0.12, 0.34), new THREE.MeshBasicMaterial({ color: 0xff2e88, toneMapped: false })); neon.position.y = 5.95; g.add(neon);
+  worldGroup.add(g);
+  // open-air showroom: canopy on slim columns, plinths for the display cars
+  const canopyMat = new THREE.MeshLambertMaterial({ color: 0xe9edf2 }), plinthMat = new THREE.MeshLambertMaterial({ color: 0xcfd5dc });
+  const canopy = new THREE.Mesh(new THREE.BoxGeometry(47, 0.35, 10), canopyMat); canopy.position.set(b.cx - 3.5, CURB + 5.2, b.cz - 11); canopy.castShadow = HQ(); worldGroup.add(canopy);
+  const strip = new THREE.Mesh(new THREE.BoxGeometry(47.2, 0.14, 0.14), new THREE.MeshBasicMaterial({ color: 0x22e4ff, toneMapped: false })); strip.position.set(b.cx - 3.5, CURB + 5.05, b.cz - 16.05); worldGroup.add(strip);
+  for (let k = 0; k < 4; k++) for (const dz of [-15.6, -6.4]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 5.1, 8), poleMat); c.position.set(b.cx - 26.5 + k * 15.33, CURB + 2.55, b.cz + dz); worldGroup.add(c); }
+  for (let k = 0; k < 6; k++) { const p = new THREE.Mesh(new THREE.CylinderGeometry(3.1, 3.3, 0.16, 28), plinthMat); p.position.set(b.cx - 22 + k * 7.4, CURB + 0.08, b.cz - 12); p.receiveShadow = HQ(); worldGroup.add(p); }
+  // bunting over the forecourt
+  const flagMat = [0xff2e88, 0x22e4ff, 0xffd23d].map(c => new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide }));
+  const fg = new THREE.ConeGeometry(0.25, 0.55, 3).rotateX(Math.PI);
+  for (let k = 0; k < 26; k++) { const f = new THREE.Mesh(fg, flagMat[k % 3]); f.position.set(b.cx - 27 + k * 2.1, CURB + 4.2 - Math.sin(k / 25 * Math.PI) * 0.8, b.cz - 20); worldGroup.add(f); }
+  for (const x of [-28, 28]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.15, 4.6, 0.15), poleMat); p.position.set(b.cx + x, CURB + 2.3, b.cz - 20); worldGroup.add(p); }
+  DEALER.poi = addCustomPOI('dealer', new V3(b.cx - 8, CURB, b.cz - 22), 2.6, 0x22e4ff, 'M', () => player.car ? { prompt: '<b>Eon Motors</b> — park up and walk in to browse.' } : { prompt: `Press <kbd>${keyName('use')}</kbd> to browse cars at <b>Eon Motors</b>`, act: () => openShop('dealer') });
+  DEALER.poi.name = 'Eon Motors';
+  refreshDealerDisplay();
+}
+function refreshDealerDisplay() {
+  const b = DEALER.b; if (!b) return;
+  for (const d of DEALER.display) { removeObj(d.v.mesh); const i = b.boxes.indexOf(d.box); if (i >= 0) b.boxes.splice(i, 1); const k = allBoxes.indexOf(d.box); if (k >= 0) allBoxes.splice(k, 1); }
+  DEALER.display.length = 0;
+  const types = DEALER.stock.map(s => s[0]).filter(t => !CAR_TYPES[t].glb || glbParts[t]);
+  types.forEach((type, k) => {
+    const x = b.cx - 22 + k * 7.4, z = b.cz - 12, t = CAR_TYPES[type];
+    const v = new Vehicle(type, x, z, Math.PI + (k % 2 ? 0.25 : -0.25), t.colors[0]);
+    const i = vehicles.indexOf(v); if (i >= 0) vehicles.splice(i, 1);
+    v.pos.y = CURB + 0.16; v.visuals(1);
+    const r = Math.max(t.L, t.W) / 2 * 0.85, box = { minX: x - r, maxX: x + r, minZ: z - r, maxZ: z + r, top: CURB + 1.4 };
+    b.boxes.push(box); allBoxes.push(box);
+    DEALER.display.push({ v, box });
+  });
+  DEALER.suvShown = !!glbParts.suv;
+}
+function dealerItems() {
+  return DEALER.stock.filter(([t]) => !CAR_TYPES[t].glb || glbParts[t]).map(([type, price]) => {
+    const t = CAR_TYPES[type];
+    return { label: t.name, sub: `Top speed ${Math.round(t.max * 3.6)} km/h · toughness ${t.hp} · ${t.van ? 'roomy' : t.grip > 8 ? 'grips hard' : t.acc > 20 ? 'quick' : 'easy to drive'}`, price, buy() { buyCar(type); } };
+  });
+}
+function buyCar(type) {
+  closeShop();
+  const b = DEALER.b, rp = { x: b.cx + 6, z: b.cz - BLOCK / 2 - ROAD / 2 + LANE, h: Math.PI / 2 };
+  const t = CAR_TYPES[type], v = spawnAt(type, rp, pick(t.colors)); v.persistent = false; v.owned = true;
+  enterVehicle(v);
+  bigText('NEW WHEELS', t.name, '#22e4ff', 3);
+  setTimeout(() => toast('Park it in your <b>garage</b> at the safehouse to keep it.', 4), 1500);
+  player.stats.carsBought = (player.stats.carsBought || 0) + 1;
+}
+// move any Eon Chip that now sits inside new props
+function nudgeChips() {
+  for (const c of chips) {
+    const blk = blockAt(c.x, c.z), inBox = blk && blk.boxes.some(a => c.x > a.minX - 1 && c.x < a.maxX + 1 && c.z > a.minZ - 1 && c.z < a.maxZ + 1);
+    const nearPoi = POI.some(o => (o.type === 'biz' || o.type === 'dealer') && dist2(o.pos.x, o.pos.z, c.x, c.z) < 16);
+    if (!inBox && !nearPoi) continue;
+    c.x = blk ? blk.cx + (c.id % 2 ? 6 : -6) : c.x; c.z = blk ? blk.cz + 6 : c.z + 4; c.y = groundAt(c.x, c.z) + 1;
+    c.mesh.position.set(c.x, c.y, c.z);
+  }
+}
+
+// ---------------------------------------------------------------- glue
+function buildCityLife() { buildRamps(); buildBusinesses(); buildDealer(); nudgeChips(); }
+function updateCityLife(dt) {
+  updateBusiness(dt);
+  if (!DEALER.suvShown && glbParts.suv) refreshDealerDisplay();
+}
+function resetCityLife(save) {
+  player.biz = {}; player.stunts = [];
+  if (save && save.biz && typeof save.biz === 'object') for (const b of BIZ) if (save.biz[b.id]) player.biz[b.id] = { till: Math.max(0, +save.biz[b.id].till || 0), full: false };
+  if (save && Array.isArray(save.stunts)) player.stunts = save.stunts.filter(n => Number.isInteger(n) && n >= 0 && n < RAMPS.length);
+  for (const b of BIZ) { b.signMat.map = bizSignTex(b, owns(b.id)); b.signMat.needsUpdate = true; b.poi.color = owns(b.id) ? 0x5cff8a : 0xc9ced6; }
+  stunt.on = false; game.slow = 1;
 }
 
 </script>
