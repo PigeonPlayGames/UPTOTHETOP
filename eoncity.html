@@ -348,7 +348,8 @@ body.touch #saveIcon{bottom:auto;top:44px;right:50%;transform:translateX(50%)}
     <b style="color:var(--cyan)">CYAN</b><span>Safehouse — save, heal, and keep up to 3 cars in your garage</span>
     <b style="color:#ff6fb5">CHIPS</b><span>30 Eon Chips are hidden in alleys, parks and on the beach. Find them all.</span>
     <b style="color:#ff4fd8">CLUB</b><span>The Velvet Room (magenta) — drinks, dancers, a DJ and a VIP show</span>
-    <b style="color:#ffd23d">JUMPS</b><span>10 stunt ramps (J on the map). Hit one fast for a Unique Stunt Bonus.</span>
+    <b style="color:#ffd23d">JUMPS</b><span>10 roadworks sites with ramps (J on the map). Smash through the ROAD CLOSED sign and hit the ramp fast for a Unique Stunt Bonus.</span>
+    <b style="color:#2f8bff">METRO</b><span>Elevated railway around the seafront. Walk up to a station (T on the map) and pay $5 to ride to another station. While riding, press E to fast-forward or Esc to skip.</span>
     <b style="color:#5cff8a">$</b><span>Businesses for sale. Buy them to earn money every hour, plus a perk. Collect your earnings in person.</span>
     <b style="color:var(--cyan)">M</b><span>Eon Motors, next to the safehouse — buy any car, including the Badlander.</span>
     <b>SAVING</b><span>The game autosaves every minute. Save to a slot any time from the pause menu.</span>
@@ -399,7 +400,7 @@ body.touch #saveIcon{bottom:auto;top:44px;right:50%;transform:translateX(50%)}
 <div id="slots" class="screen hidden" style="background:rgba(5,6,10,.6);z-index:12"><div class="panel" id="slotsPanel"></div></div>
 
 <div id="bigmap" class="screen hidden"><canvas id="bigmapC"></canvas>
-  <div class="legend"><span><i style="background:#ff2e88"></i>Jobs</span><span><i style="background:#5cff8a"></i>Armory</span><span><i style="background:#b06cff"></i>Spray shop</span><span><i style="background:#22e4ff"></i>Safehouse / garage</span><span><i style="background:#c38bff"></i>Waypoint</span><span><i style="background:#ffd23d"></i>Objective</span></div>
+  <div class="legend"><span><i style="background:#ff2e88"></i>Jobs</span><span><i style="background:#5cff8a"></i>Armory</span><span><i style="background:#b06cff"></i>Spray shop</span><span><i style="background:#22e4ff"></i>Safehouse / garage</span><span><i style="background:#2f8bff"></i>T Metro</span><span><i style="background:#ffd23d"></i>J Jump</span><span><i style="background:#c9ced6"></i>$ Business</span><span><i style="background:#c38bff"></i>Waypoint</span><span><i style="background:#ffd23d"></i>Objective</span></div>
   <div class="hint" id="mapHint">Click the map to set a waypoint · click it again to clear · M / Esc to close</div>
   <button class="btn alt" id="bMapClose" style="max-width:200px;text-align:center">CLOSE</button>
 </div>
@@ -1180,6 +1181,7 @@ function collideCircle(p, r, y = 0, withLamps = true) {
       if (d2 < rr * rr && d2 > 1e-8) { const d = Math.sqrt(d2); dx /= d; dz /= d; p.x = L.x + dx * rr; p.z = L.z + dz * rr; hit = _hit; _hit.nx = dx; _hit.nz = dz; _hit.depth = rr - d; _hit.lamp = L; return hit; }
     }
   }
+  { const oh = collideOuter(p, r, y); if (oh) hit = oh; }
   if (p.x > LIMIT - r) { p.x = LIMIT - r; hit = _hit; _hit.nx = -1; _hit.nz = 0; _hit.depth = 0.5; }
   if (p.x < -LIMIT + r) { p.x = -LIMIT + r; hit = _hit; _hit.nx = 1; _hit.nz = 0; _hit.depth = 0.5; }
   if (p.z > LIMIT - r) { p.z = LIMIT - r; hit = _hit; _hit.nx = 0; _hit.nz = -1; _hit.depth = 0.5; }
@@ -2602,6 +2604,7 @@ let shopSel = 0;
 function shopItems() {
   const inv = player.inv;
   if (game.shopKind === 'dealer') return dealerItems();
+  if (game.shopKind === 'metro') return metroItems();
   if (game.shopKind === 'garage') return player.garage.map((c, i) => ({ label: (CAR_TYPES[c.type] || CAR_TYPES.sedan).name, sub: 'Take it out for a drive', price: 0, color: c.color, buy() { takeOutCar(i); } }));
   return [
     { label: 'Pistol ammo', sub: '+36 rounds', price: 60, buy() { inv.pistol.owned = true; inv.pistol.ammo += 36; } },
@@ -2616,7 +2619,7 @@ function shopItems() {
 function renderShop() {
   const items = shopItems();
   const gar = game.shopKind === 'garage';
-  $('shopPanel').innerHTML = `<h2>${gar ? 'GARAGE' : game.shopKind === 'dealer' ? 'EON MOTORS' : 'ARMORY'}${!gar && game.shopKind !== 'dealer' && owns('pawn') ? ' <small style="font-size:14px;color:var(--green)">25% OFF · LUCKY PAWN</small>' : ''}</h2><div style="font-family:var(--hud);font-size:24px;color:var(--green);margin-bottom:10px">${gar ? player.garage.length + ' / 3 CARS' : fmtMoney(player.money)}</div>` +
+  $('shopPanel').innerHTML = `<h2>${gar ? 'GARAGE' : game.shopKind === 'dealer' ? 'EON MOTORS' : game.shopKind === 'metro' ? 'EON METRO · ' + METRO.stations[METRO.from].name.toUpperCase() : 'ARMORY'}${game.shopKind === 'armory' && owns('pawn') ? ' <small style="font-size:14px;color:var(--green)">25% OFF · LUCKY PAWN</small>' : ''}</h2><div style="font-family:var(--hud);font-size:24px;color:var(--green);margin-bottom:10px">${gar ? player.garage.length + ' / 3 CARS' : fmtMoney(player.money)}</div>` +
     items.map((it, i) => `<div class="item ${it.disabled || player.money < it.price ? 'no' : ''}" data-i="${i}" style="${i === shopSel ? 'background:rgba(34,228,255,.18)' : ''}"><div>${gar ? `<span style="display:inline-block;width:14px;height:14px;border-radius:3px;margin-right:8px;vertical-align:-1px;background:#${it.color.toString(16).padStart(6, '0')}"></span>` : `${i + 1}. `}${it.label}<small>${it.disabled ? 'Already maxed' : it.sub}</small></div><div class="p">${gar ? 'TAKE OUT' : fmtMoney(it.price)}</div></div>`).join('') +
     `<button class="btn alt" id="shopLeave" style="margin-top:12px">LEAVE</button>`;
   $('shopPanel').querySelectorAll('.item').forEach(el => el.onclick = () => buyItem(+el.dataset.i));
@@ -3224,7 +3227,7 @@ function simulate(dt) {
   updatePickups(dt);
   for (const o of POI) animMarker(o.marker, game.elapsed);
   updateClub(dt);
-  updateWeather(dt); updateHeli(dt); updateCityLife(dt);
+  updateWeather(dt); updateHeli(dt); updateCityLife(dt); updateMetro(dt);
   if (mission) { for (const mk of mission.markers) animMarker(mk, game.elapsed); }
   smoke.update(dt); glow.update(dt); updateTracers(dt);
   flash.intensity *= Math.exp(-dt * 9);
@@ -3261,6 +3264,8 @@ function frame(now) {
     if (I.pause) { pauseGame(); }
     else { updateStunt(dt); playStep(dt * (game.slow || 1)); }
     updateHUD();
+  } else if (st === 'metro') {
+    readInput(dt, false); metroStep(dt); updateHUD();
   } else if (st === 'down') {
     simulate(dt); updateDown(dt); updateCamera(dt); updateHUD(); setPrompt(null);
   } else if (st === 'menu') {
@@ -3298,10 +3303,11 @@ function boot() {
   buildClub();
   buildClubEntrance();
   buildCityLife();
+  buildMetro();
   loadGlbCars();
   migrateLegacy();
   placeWorldPickups();
-  buildMapCanvas();
+  buildMapCanvas(); drawMetroOnMap();
   wireMenus();
   wireSettings();
   applyQuality();
@@ -3312,7 +3318,7 @@ function boot() {
   showMenu();
   requestAnimationFrame(frame);
 }
-window.__eon = { game, player, vehicles, peds, wanted, POI, blocks, startMission, newGame, setStars, crime, I, get mission() { return mission; }, endMission, enterVehicle, exitVehicle, cam, settings, renderer, camera, mouse, get glbParts() { return glbParts; }, playerFire, switchWeapon, simulate, openShop, closeShop, pickups, updateVehicles, keys, get chips() { return chips; }, openMap, closeMap, startSide, saveTo, readSlot, get gps() { return gps; }, setWaypoint, get menuMusic() { return menuMusic; }, storeCar, openGarage, touch, buildSave, get STORY() { return STORY; }, get meet() { return meet; }, openPhone, closePhone, spotOf, get SPOTS() { return SPOTS; }, get CLUB() { return CLUB; }, get heli() { return heli; }, get weather() { return weather; }, get dynRes() { return dynRes; }, get navEl() { return navEl; }, get mapCursor() { return mapCursor; }, updateSky, heliSees, lineClear, get RAMPS() { return RAMPS; }, Vehicle, get BIZ() { return BIZ; }, get DEALER() { return DEALER; }, get stunt() { return stunt; }, owns: id => owns(id), buildSave, saveTo, readSlot, get POIs() { return POI; }, tick(n, dt = 1 / 60) { for (let i = 0; i < n; i++) { if (game.state === 'play') { readInput(dt, !!player.car); playStep(dt); } else if (game.state === 'down') { simulate(dt); updateDown(dt); } } } };
+window.__eon = { game, player, vehicles, peds, wanted, POI, blocks, startMission, newGame, setStars, crime, I, get mission() { return mission; }, endMission, enterVehicle, exitVehicle, cam, settings, renderer, camera, mouse, get glbParts() { return glbParts; }, playerFire, switchWeapon, simulate, openShop, closeShop, pickups, updateVehicles, keys, get chips() { return chips; }, openMap, closeMap, startSide, saveTo, readSlot, get gps() { return gps; }, setWaypoint, get menuMusic() { return menuMusic; }, storeCar, openGarage, touch, buildSave, get STORY() { return STORY; }, get meet() { return meet; }, openPhone, closePhone, spotOf, get SPOTS() { return SPOTS; }, get CLUB() { return CLUB; }, get heli() { return heli; }, get weather() { return weather; }, get dynRes() { return dynRes; }, get navEl() { return navEl; }, get mapCursor() { return mapCursor; }, updateSky, heliSees, lineClear, get RAMPS() { return RAMPS; }, Vehicle, get BIZ() { return BIZ; }, get DEALER() { return DEALER; }, get stunt() { return stunt; }, get METRO() { return METRO; }, startRide, metroAt, owns: id => owns(id), buildSave, saveTo, readSlot, get POIs() { return POI; }, tick(n, dt = 1 / 60) { for (let i = 0; i < n; i++) { if (game.state === 'play') { readInput(dt, !!player.car); playStep(dt); } else if (game.state === 'down') { simulate(dt); updateDown(dt); } } } };
 requestAnimationFrame(() => setTimeout(() => {
   try { boot(); }
   catch (e) { console.error(e); $('loading').innerHTML = '<div style="max-width:80vw;text-align:center;line-height:1.4">Eon City could not start on this device.<br><small style="font-family:var(--ui);letter-spacing:0">' + (e && e.message || e) + '</small></div>'; }
@@ -5159,20 +5165,34 @@ const RAMP_L = 8, RAMP_W = 3.4, RAMP_H = 2.4;
 const RAMP_DEFS = [[1, 2, 1], [3, 6, 0], [5, 3, 3], [8, 5, 2], [2, 8, 3], [6, 1, 0], [4, 7, 1], [7, 3, 1], [3, 4, 2], [6, 6, 3]];
 const RAMPS = [];
 let _rampHit = null;
-const rampTopTex = canvasTex(128, 256, (g, w, h) => {
-  g.fillStyle = '#2a2b2f'; g.fillRect(0, 0, w, h);
-  for (let y = -w; y < h + w; y += 44) { g.fillStyle = '#ffc61a'; g.beginPath(); g.moveTo(0, y); g.lineTo(w / 2, y - 26); g.lineTo(w, y); g.lineTo(w, y + 18); g.lineTo(w / 2, y - 8); g.lineTo(0, y + 18); g.fill(); }
-  g.fillStyle = 'rgba(255,255,255,.07)'; for (let i = 0; i < 600; i++) g.fillRect(Math.random() * w, Math.random() * h, 2, 2);
-  g.fillStyle = '#ffc61a'; g.fillRect(0, 0, 8, h); g.fillRect(w - 8, 0, 8, h);
+// textures for the two kinds of roadworks: steel road plates and a dirt/rubble pile
+const plateTex = canvasTex(128, 256, (g, w, h) => {
+  g.fillStyle = '#6d7379'; g.fillRect(0, 0, w, h);
+  g.strokeStyle = 'rgba(255,255,255,.18)'; g.lineWidth = 2;
+  for (let y = 4; y < h; y += 12) for (let x = (y / 12 % 2) * 8 + 4; x < w; x += 16) { g.beginPath(); g.moveTo(x - 4, y + 2); g.lineTo(x + 4, y - 2); g.stroke(); }
+  g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(0, h / 2 - 2, w, 4); g.fillRect(w / 2 - 2, 0, 4, h);
+  g.fillStyle = 'rgba(120,60,20,.35)'; for (let i = 0; i < 40; i++) { g.beginPath(); g.arc(Math.random() * w, Math.random() * h, 2 + Math.random() * 7, 0, 7); g.fill(); }
+  g.fillStyle = '#ffc61a'; g.fillRect(0, h - 14, w, 14); g.fillStyle = '#222'; for (let x = 0; x < w; x += 24) { g.beginPath(); g.moveTo(x, h - 14); g.lineTo(x + 12, h - 14); g.lineTo(x + 4, h); g.lineTo(x - 8, h); g.fill(); }
 });
+const dirtTex = canvasTex(128, 256, (g, w, h) => {
+  g.fillStyle = '#7a5b3c'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 900; i++) { const c = 70 + Math.random() * 70 | 0; g.fillStyle = `rgb(${c + 30},${c + 8},${c - 20})`; g.fillRect(Math.random() * w, Math.random() * h, 2 + Math.random() * 4, 2 + Math.random() * 3); }
+  g.fillStyle = 'rgba(0,0,0,.25)'; for (let y = 10; y < h; y += 22) g.fillRect(0, y, w, 3); // tyre-packed ridges
+});
+const cribTex = canvasTex(128, 64, (g, w, h) => {
+  g.fillStyle = '#4a3a2a'; g.fillRect(0, 0, w, h);
+  for (let y = 0; y < h; y += 16) { g.fillStyle = y % 32 ? '#8a6a45' : '#7a5c3b'; g.fillRect(0, y + 1, w, 14); }
+  g.fillStyle = 'rgba(0,0,0,.3)'; for (let x = 0; x < w; x += 32) g.fillRect(x, 0, 2, h);
+});
+const WORKS = { props: [], lamps: [] };
 function rampGeometry() {
   const w = RAMP_W / 2, L = RAMP_L, H = RAMP_H, pos = [], uv = [];
   const quad = (a, b, c, d, uvs) => { pos.push(...a, ...b, ...c, ...a, ...c, ...d); uv.push(...uvs[0], ...uvs[1], ...uvs[2], ...uvs[0], ...uvs[2], ...uvs[3]); };
-  const tri = (a, b, c) => { pos.push(...a, ...b, ...c); uv.push(0, 0, 1, 0, 1, 1); };
+  const tri = (a, b, c, uvs) => { pos.push(...a, ...b, ...c); uv.push(...uvs); };
   quad([-w, 0, 0], [w, 0, 0], [w, H, L], [-w, H, L], [[0, 0], [1, 0], [1, 1], [0, 1]]); // top slope (textured)
   const top = pos.length / 3;
   quad([-w, 0, L], [-w, H, L], [w, H, L], [w, 0, L], [[0, 0], [0, 1], [1, 1], [1, 0]]); // back
-  tri([-w, 0, 0], [-w, H, L], [-w, 0, L]); tri([w, 0, 0], [w, 0, L], [w, H, L]); // sides
+  tri([-w, 0, 0], [-w, H, L], [-w, 0, L], [0, 0, 1, 1, 1, 0]); tri([w, 0, 0], [w, 0, L], [w, H, L], [0, 0, 1, 0, 1, 1]); // sides
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   g.computeVertexNormals(); g.addGroup(0, top, 0); g.addGroup(top, pos.length / 3 - top, 1);
@@ -5180,14 +5200,81 @@ function rampGeometry() {
 }
 function buildRamps() {
   const geo = rampGeometry();
-  const mats = [new THREE.MeshLambertMaterial({ map: rampTopTex, side: THREE.DoubleSide }), new THREE.MeshLambertMaterial({ color: 0x5b5f66, side: THREE.DoubleSide })];
+  const kinds = [
+    [new THREE.MeshLambertMaterial({ map: plateTex, side: THREE.DoubleSide }), new THREE.MeshLambertMaterial({ map: cribTex, side: THREE.DoubleSide })],
+    [new THREE.MeshLambertMaterial({ map: dirtTex, side: THREE.DoubleSide }), new THREE.MeshLambertMaterial({ map: dirtTex, side: THREE.DoubleSide })],
+  ];
+  const red = lambert(0xd8322c), white = lambert(0xf0f0ec), orange = lambert(0xff6a1a), dark = lambert(0x2b2d31), pipeM = lambert(0x3d6f9e);
+  const amber = new THREE.MeshBasicMaterial({ color: 0xffa21a, toneMapped: false }); WORKS.amber = amber;
+  const patchM = new THREE.MeshLambertMaterial({ color: 0x3a3029, polygonOffset: true, polygonOffsetFactor: -2 });
+  const barrierG = new THREE.BoxGeometry(0.45, 0.9, 1.9), coneG = new THREE.ConeGeometry(0.22, 0.72, 10), bandG = new THREE.CylinderGeometry(0.13, 0.16, 0.12, 10), baseG = new THREE.BoxGeometry(0.46, 0.05, 0.46);
   RAMP_DEFS.forEach(([i, j, d], id) => {
     const [dx, dz] = DIRS[d], nx = nodeX(i + dx), nz = nodeX(j + dz);
     const ex = nx - dx * (ROAD / 2 + 0.6), ez = nz - dz * (ROAD / 2 + 0.6), sx = ex - dx * RAMP_L, sz = ez - dz * RAMP_L;
-    const m = new THREE.Mesh(geo, mats); m.position.set(sx, 0.005, sz); m.rotation.y = Math.atan2(dx, dz); m.castShadow = HQ(); m.receiveShadow = HQ();
-    worldGroup.add(m);
-    RAMPS.push({ id, sx, sz, ex, ez, dx, dz, nx, nz, mesh: m });
+    const kind = id % 2, yaw = Math.atan2(dx, dz);
+    const site = new THREE.Group(); site.position.set(sx, 0, sz); site.rotation.y = yaw; worldGroup.add(site);
+    // local frame: +z along the ramp, +x lateral
+    const ramp = new THREE.Mesh(geo, kinds[kind]); ramp.position.y = 0.005; ramp.castShadow = HQ(); ramp.receiveShadow = HQ(); site.add(ramp);
+    const patch = new THREE.Mesh(new THREE.PlaneGeometry(4.2, RAMP_L + 9).rotateX(-Math.PI / 2), patchM); patch.position.set(0, 0.012, RAMP_L / 2 - 2.5); site.add(patch);
+    if (kind === 0) { // steel plates propped on a stack of pipes
+      for (const [z, y] of [[RAMP_L - 0.55, 0.45], [RAMP_L - 0.55, 1.35], [RAMP_L - 1.45, 0.45]]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 4.3, 14).rotateZ(Math.PI / 2), pipeM); p.position.set(0, y, z); p.castShadow = HQ(); site.add(p); }
+    } else { // rubble at the foot of the dirt pile
+      for (let k = 0; k < 7; k++) { const r = new THREE.Mesh(new THREE.DodecahedronGeometry(0.25 + Math.random() * 0.3), lambert(0x6b6258)); r.position.set((Math.random() < 0.5 ? -1 : 1) * (1.8 + Math.random() * 0.3), 0.15, Math.random() * RAMP_L); r.rotation.set(Math.random() * 3, Math.random() * 3, 0); site.add(r); }
+    }
+    // red/white water barriers down both sides (solid), amber lamps on the end ones
+    for (const lx of [-2.0, 2.0]) {
+      for (let z = -3; z < RAMP_L + 1.5; z += 2) {
+        const b = new THREE.Mesh(barrierG, ((z + 3) / 2) % 2 ? white : red); b.position.set(lx, 0.45, z + 0.95); b.castShadow = HQ(); site.add(b);
+      }
+      for (const z of [-2.2, RAMP_L + 1]) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.22, 0.2), amber); l.position.set(lx, 1.02, z); site.add(l); WORKS.lamps.push(l); }
+      // collision box for the barrier run (world AABB)
+      const u0 = -3, u1 = RAMP_L + 1.9, w0 = lx - 0.23, w1 = lx + 0.23;
+      const xs = [sx + dx * u0 + -dz * w0, sx + dx * u1 + -dz * w1], zs = [sz + dz * u0 + dx * w0, sz + dz * u1 + dx * w1];
+      const box = { minX: Math.min(...xs), maxX: Math.max(...xs), minZ: Math.min(...zs), maxZ: Math.max(...zs), top: 1.0 };
+      const blk = blockAt((xs[0] + xs[1]) / 2, (zs[0] + zs[1]) / 2); if (blk) blk.boxes.push(box);
+    }
+    // knockable cones (tapering in) and a ROAD CLOSED board across the approach
+    const local = (lx, lz) => [sx + dx * lz - dz * lx, sz + dz * lz + dx * lx];
+    for (const [lx, lz] of [[-2.5, -12], [-2.3, -9], [-2.1, -6], [2.5, -12], [2.3, -9], [2.1, -6], [0, RAMP_L + 2.4], [-1.1, RAMP_L + 2.4], [1.1, RAMP_L + 2.4]]) {
+      const g = new THREE.Group(); const c = new THREE.Mesh(coneG, orange); c.position.y = 0.38; g.add(c); const bnd = new THREE.Mesh(bandG, white); bnd.position.y = 0.42; g.add(bnd); g.add(new THREE.Mesh(baseG, dark));
+      const [x, z] = local(lx, lz); addWorksProp(g, x, z, yaw, 0.35, 0.8);
+    }
+    const sign = new THREE.Group();
+    const board = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 0.75), new THREE.MeshLambertMaterial({ map: signTex('ROAD CLOSED', '#f4f1ea', '#d8322c', 256, 112), side: THREE.DoubleSide })); board.position.y = 1.1; board.rotation.x = -0.12; sign.add(board);
+    for (const s of [-0.8, 0.8]) { const leg = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.4, 0.06), dark); leg.position.set(s, 0.7, 0); leg.rotation.x = 0.12; sign.add(leg); }
+    const sl = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.18, 0.18), amber); sl.position.y = 1.6; sign.add(sl); WORKS.lamps.push(sl);
+    const [gx, gz] = local(0, -16); addWorksProp(sign, gx, gz, yaw + Math.PI, 0.9, 1.4);
+    RAMPS.push({ id, sx, sz, ex, ez, dx, dz, nx, nz, mesh: site });
   });
+}
+function addWorksProp(g, x, z, yaw, r, h) {
+  g.position.set(x, 0, z); g.rotation.y = yaw; worldGroup.add(g);
+  WORKS.props.push({ g, r, h, home: { x, z, yaw }, x, y: 0, z, vx: 0, vy: 0, vz: 0, spin: 0, tilt: 0, down: false, t: 0 });
+}
+// cones and signs get sent flying by cars, then quietly reset later
+function updateWorks(dt) {
+  const blink = Math.floor(game.elapsed * 2) % 2 === 0;
+  WORKS.amber.color.setHex(blink ? 0xffa21a : 0x4a2a08);
+  const cp = camera.position;
+  for (const p of WORKS.props) {
+    if (p.down) {
+      p.t += dt;
+      if (p.y > 0 || p.vy > 0) { p.vy -= 18 * dt; p.x += p.vx * dt; p.y = Math.max(0, p.y + p.vy * dt); p.z += p.vz * dt; if (p.y === 0 && p.vy < 0) { p.vy = Math.abs(p.vy) > 2 ? -p.vy * 0.25 : 0; p.vx *= 0.6; p.vz *= 0.6; } }
+      else { p.vx *= Math.exp(-4 * dt); p.vz *= Math.exp(-4 * dt); p.x += p.vx * dt; p.z += p.vz * dt; }
+      p.tilt = Math.min(Math.PI / 2, p.tilt + dt * 9); p.g.rotation.y += p.spin * dt; p.spin *= Math.exp(-2 * dt);
+      p.g.rotation.x = p.tilt; p.g.position.set(p.x, p.y + (p.tilt > 1 ? p.r * 0.5 : 0), p.z);
+      if (p.t > 45 && dist2(p.home.x, p.home.z, cp.x, cp.z) > 90 * 90) { p.down = false; p.x = p.home.x; p.z = p.home.z; p.y = 0; p.tilt = 0; p.g.position.set(p.x, 0, p.z); p.g.rotation.set(0, p.home.yaw, 0); }
+      continue;
+    }
+    if (dist2(p.x, p.z, cp.x, cp.z) > 120 * 120) continue;
+    for (const v of vehicles) {
+      if (v.dead && v.speed < 1) continue;
+      const rr = p.r + 1.1; if (dist2(v.pos.x, v.pos.z, p.x, p.z) > rr * rr || v.speed < 2 || v.pos.y > p.h + 0.3) continue;
+      p.down = true; p.t = 0; p.vx = v.vel.x * 0.8 + rand(-1, 1); p.vz = v.vel.y * 0.8 + rand(-1, 1); p.vy = 2 + v.speed * 0.12; p.spin = rand(-8, 8); p.y = 0.01;
+      if (v === player.car) { SFX.thud(0.15); v.vF *= 0.995; }
+      break;
+    }
+  }
 }
 // height of any ramp under (x, z); sets _rampHit
 function rampHeight(x, z) {
@@ -5394,7 +5481,7 @@ function nudgeChips() {
 // ---------------------------------------------------------------- glue
 function buildCityLife() { buildRamps(); buildBusinesses(); buildDealer(); nudgeChips(); }
 function updateCityLife(dt) {
-  updateBusiness(dt);
+  updateBusiness(dt); updateWorks(dt);
   if (!DEALER.suvShown && glbParts.suv) refreshDealerDisplay();
 }
 function resetCityLife(save) {
@@ -5403,6 +5490,247 @@ function resetCityLife(save) {
   if (save && Array.isArray(save.stunts)) player.stunts = save.stunts.filter(n => Number.isInteger(n) && n >= 0 && n < RAMPS.length);
   for (const b of BIZ) { b.signMat.map = bizSignTex(b, owns(b.id)); b.signMat.needsUpdate = true; b.poi.color = owns(b.id) ? 0x5cff8a : 0xc9ced6; }
   stunt.on = false; game.slow = 1;
+  resetMetro();
+}
+
+// =====================================================================
+//  EON METRO — elevated railway looping the city along the beachfront,
+//  four stations, two trains, ride between stations as fast travel
+// =====================================================================
+const METRO = { A: 381, R: 30, deck: 7.6, VMAX: 22, ACC: 1.6, DEC: 2.4, DWELL: 7, trains: [], stations: [], ride: null, ff: 1, pillars: [] };
+METRO.Ls = 2 * METRO.A - 2 * METRO.R; METRO.La = Math.PI / 2 * METRO.R; METRO.L = 4 * (METRO.Ls + METRO.La);
+const MDIR = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+const MSTART = [[-METRO.A + METRO.R, -METRO.A], [METRO.A, -METRO.A + METRO.R], [METRO.A - METRO.R, METRO.A], [-METRO.A, METRO.A - METRO.R]];
+const _mp = { x: 0, z: 0, tx: 0, tz: 0 }, _mq = { x: 0, z: 0, tx: 0, tz: 0 };
+const wrapS = s => ((s % METRO.L) + METRO.L) % METRO.L;
+// point + tangent on the loop at arc length s (anticlockwise seen from above)
+function metroAt(s, out = _mp) {
+  const { R, Ls, La } = METRO; s = wrapS(s);
+  const k = Math.min(3, Math.floor(s / (Ls + La))), u = s - k * (Ls + La), D = MDIR[k], S = MSTART[k], nx = -D[1], nz = D[0];
+  if (u < Ls) { out.x = S[0] + D[0] * u; out.z = S[1] + D[1] * u; out.tx = D[0]; out.tz = D[1]; }
+  else {
+    const a = (u - Ls) / R, cx = S[0] + D[0] * Ls + nx * R, cz = S[1] + D[1] * Ls + nz * R, c = Math.cos(a), sn = Math.sin(a);
+    out.x = cx - nx * R * c + D[0] * R * sn; out.z = cz - nz * R * c + D[1] * R * sn;
+    out.tx = D[0] * c + nx * sn; out.tz = D[1] * c + nz * sn;
+  }
+  return out;
+}
+const STATION_NAMES = ['Southside', 'East Pier', 'Northgate', 'West End'];
+
+// ---------------------------------------------------------------- build
+function buildMetro() {
+  const { L, deck } = METRO;
+  const concrete = new THREE.MeshLambertMaterial({ color: 0xa9adb2 }), railM = new THREE.MeshLambertMaterial({ color: 0x3b3f45 }), wallM = new THREE.MeshLambertMaterial({ color: 0xc4c8cc });
+  // track pieces: straights in one go, curves in 14 chords
+  const pieces = [];
+  for (let k = 0; k < 4; k++) {
+    const b = k * (METRO.Ls + METRO.La); pieces.push([b, b + METRO.Ls]);
+    for (let q = 0; q < 14; q++) pieces.push([b + METRO.Ls + METRO.La * q / 14, b + METRO.Ls + METRO.La * (q + 1) / 14]);
+  }
+  const parts = [ // [lateral, width, top, height, material]
+    [0, 4.6, deck, 1.1, concrete], [-2.2, 0.2, deck + 0.55, 0.55, wallM], [2.2, 0.2, deck + 0.55, 0.55, wallM],
+    [-0.75, 0.12, deck + 0.17, 0.17, railM], [0.75, 0.12, deck + 0.17, 0.17, railM],
+  ];
+  const unit = new THREE.BoxGeometry(1, 1, 1), dummy = new THREE.Object3D();
+  for (const [lat, wid, top, h, mat] of parts) {
+    const im = new THREE.InstancedMesh(unit, mat, pieces.length); im.castShadow = mat === concrete && HQ(); im.receiveShadow = true;
+    pieces.forEach(([s0, s1], n) => {
+      const a = metroAt(s0, _mp), b = metroAt(s1, _mq), mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2, len = Math.hypot(b.x - a.x, b.z - a.z) + (s1 - s0 > 50 ? 0.4 : 0.25);
+      const tx = (b.x - a.x) / len, tz = (b.z - a.z) / len;
+      dummy.position.set(mx - tz * lat, top - h / 2, mz + tx * lat); dummy.rotation.set(0, Math.atan2(tx, tz), 0); dummy.scale.set(wid, h, len); dummy.updateMatrix();
+      im.setMatrixAt(n, dummy.matrix);
+    });
+    im.instanceMatrix.needsUpdate = true; worldGroup.add(im);
+  }
+  // stations
+  for (let k = 0; k < 4; k++) METRO.stations.push(buildStation(k));
+  // pillars (skipping the station stairs) — solid
+  const spots = [];
+  for (let s = 0; s < L; s += 24) if (!METRO.stations.some(st => Math.abs(wrapS(s - st.s + L / 2) - L / 2) < 6)) spots.push(s);
+  const pil = new THREE.InstancedMesh(unit, concrete, spots.length * 2); pil.castShadow = HQ(); pil.receiveShadow = true;
+  spots.forEach((s, n) => {
+    const p = metroAt(s, _mp), yaw = Math.atan2(p.tx, p.tz);
+    dummy.position.set(p.x, (deck - 1.1) / 2, p.z); dummy.rotation.set(0, yaw, 0); dummy.scale.set(1.3, deck - 1.1, 1.3); dummy.updateMatrix(); pil.setMatrixAt(n * 2, dummy.matrix);
+    dummy.position.set(p.x, deck - 1.25, p.z); dummy.scale.set(3.6, 0.5, 1.6); dummy.updateMatrix(); pil.setMatrixAt(n * 2 + 1, dummy.matrix);
+    METRO.pillars.push({ minX: p.x - 0.75, maxX: p.x + 0.75, minZ: p.z - 0.75, maxZ: p.z + 0.75, top: deck });
+  });
+  pil.instanceMatrix.needsUpdate = true; worldGroup.add(pil);
+  for (const b of METRO.pillars) allBoxes.push(b);
+  // two trains, half a loop apart
+  for (let n = 0; n < 2; n++) METRO.trains.push(buildTrain(METRO.stations[n * 2].s + 140, n));
+  // keep Eon Chips out of the pillars and stairs
+  for (const c of chips) {
+    const bad = () => METRO.pillars.some(b => c.x > b.minX - 1.5 && c.x < b.maxX + 1.5 && c.z > b.minZ - 1.5 && c.z < b.maxZ + 1.5) || METRO.stations.some(st => dist2(c.x, c.z, st.foot.x, st.foot.z) < 9);
+    for (let t = 0; t < 6 && bad(); t++) { c.x += t % 2 ? 4 : -2.5; c.mesh.position.x = c.x; }
+  }
+}
+function drawMetroOnMap() {
+  const { L } = METRO, g = mapCanvas.getContext('2d'), w = x => (x + MAPW / 2) * MS;
+  g.strokeStyle = '#4f5763'; g.lineWidth = Math.max(3, 6 * MS); g.beginPath();
+  for (let s = 0; s <= L; s += 6) { const p = metroAt(s, _mp); s ? g.lineTo(w(p.x), w(p.z)) : g.moveTo(w(p.x), w(p.z)); }
+  g.closePath(); g.stroke();
+}
+function buildStation(k) {
+  const s = k * (METRO.Ls + METRO.La) + METRO.Ls / 2, p = metroAt(s, { x: 0, z: 0, tx: 0, tz: 0 }), D = [p.tx, p.tz], n = [-D[1], D[0]]; // n points into the city
+  const g = new THREE.Group(); g.position.set(p.x, 0, p.z); g.rotation.y = Math.atan2(D[0], D[1]); worldGroup.add(g);
+  // local frame: +z along the track, +x towards the city
+  const conc = lambert(0xb7bbc0), dark = lambert(0x2a2e35), glass = new THREE.MeshLambertMaterial({ color: 0x9fd8ff, transparent: true, opacity: 0.35 });
+  const box = (w, h, d, m, x, y, z) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.castShadow = HQ(); b.receiveShadow = true; g.add(b); return b; };
+  const deck = METRO.deck, lat = -4.15; // three.js local +x is the left of travel: city side is -x here
+  box(3.8, 0.9, 44, conc, lat, deck + 0.05, 0);                      // platform
+  box(3.9, 0.12, 44.2, lambert(0xffd23d), lat + 1.85, deck + 0.52, 0); // yellow edge line
+  for (const z of [-19, -6.5, 6.5, 19]) box(0.22, 3.4, 0.22, dark, lat - 1.6, deck + 2.2, z);
+  box(5.2, 0.25, 42, lambert(0xe6e9ed), lat + 0.4, deck + 4, 0);      // canopy
+  box(0.08, 1.2, 40, glass, lat - 1.85, deck + 1.1, 0);               // back screen
+  const strip = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.1, 40), new THREE.MeshBasicMaterial({ color: 0xbfe6ff, toneMapped: false })); strip.position.set(lat + 2.9, deck + 3.85, 0); g.add(strip);
+  // name boards
+  const sm = new THREE.MeshBasicMaterial({ map: signTex('EON METRO · ' + STATION_NAMES[k].toUpperCase(), '#0b2a4a', '#ffffff', 768, 112), toneMapped: false }); signMats.push(sm);
+  for (const z of [-11, 11]) { const pl = new THREE.Mesh(new THREE.PlaneGeometry(6, 0.88), sm); pl.position.set(lat + 0.3, deck + 3.2, z); pl.rotation.y = -Math.PI / 2; g.add(pl); const b2 = pl.clone(); b2.rotation.y = Math.PI / 2; b2.position.x -= 0.02; g.add(b2); }
+  // stairs down to the beach at the +z end
+  const run = 17, stairs = new THREE.Mesh(new THREE.BoxGeometry(3, 0.5, Math.hypot(run, deck + 0.5)), conc);
+  stairs.position.set(lat, (deck + 0.5) / 2, 22 + run / 2); stairs.rotation.x = Math.atan2(deck + 0.5, run); stairs.castShadow = HQ(); g.add(stairs);
+  for (const sx of [-1.55, 1.55]) { const rail = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, Math.hypot(run, deck + 0.5)), dark); rail.position.set(lat + sx, (deck + 0.5) / 2 + 1, 22 + run / 2); rail.rotation.x = stairs.rotation.x; g.add(rail); }
+  // street totem at the foot of the stairs
+  const tot = box(0.5, 3.2, 0.5, dark, lat - 2.4, 1.6, 22 + run + 1.5);
+  const tm = new THREE.MeshBasicMaterial({ map: signTex('M', '#1d6fd1', '#ffffff', 128, 128), toneMapped: false });
+  for (const r of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) { const f = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.9), tm); f.position.set(lat - 2.4 + Math.sin(r) * 0.26, 3.4, 22 + run + 1.5 + Math.cos(r) * 0.26); f.rotation.y = r; g.add(f); }
+  const tb = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.95, 0.5), dark); tb.position.set(lat - 2.4, 3.4, 22 + run + 1.5); g.add(tb); tot.material = dark;
+  // ground entrance (world coords)
+  const fz = 22 + run + 2.2, foot = new V3(p.x + D[0] * fz + n[0] * -lat, CURB * 0, p.z + D[1] * fz + n[1] * -lat);
+  const st = { k, s, stop: wrapS(s + 23.5), name: STATION_NAMES[k], pos: new V3(p.x, 0, p.z), foot, n, D };
+  st.poi = addCustomPOI('metro', foot, 2.4, 0x2f8bff, 'T', () => metroCheck(st)); st.poi.name = 'Eon Metro · ' + st.name;
+  return st;
+}
+function buildTrain(s, idx) {
+  const cars = [], body = lambert(0xe9edf1), skirt = lambert(0x30353c), stripe = new THREE.MeshBasicMaterial({ color: idx ? 0xff2e88 : 0x22e4ff, toneMapped: false });
+  const win = new THREE.MeshBasicMaterial({ color: 0x1d2a3a }), head = new THREE.MeshBasicMaterial({ color: 0xfff3c8, toneMapped: false }), tail = new THREE.MeshBasicMaterial({ color: 0xff3030, toneMapped: false });
+  for (let c = 0; c < 3; c++) {
+    const g = new THREE.Group(), add = (w, h, d, m, x, y, z) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); g.add(b); return b; };
+    add(2.9, 2.5, 15, body, 0, 1.75, 0).castShadow = HQ(); add(2.7, 0.5, 14.6, skirt, 0, 0.3, 0); add(2.6, 0.3, 14.4, body, 0, 3.1, 0);
+    add(2.96, 0.85, 13.6, win, 0, 2.2, 0); add(2.98, 0.18, 15, stripe, 0, 1.25, 0);
+    for (const dz of [-5.5, 0, 5.5]) add(2.97, 1.6, 1.1, lambert(0x8b939c), 0, 1.5, dz); // doors
+    if (c === 0) { add(2.5, 1.0, 0.25, win, 0, 2.3, 7.5); add(0.4, 0.2, 0.1, head, -0.9, 1.0, 7.52); add(0.4, 0.2, 0.1, head, 0.9, 1.0, 7.52); }
+    if (c === 2) { add(2.5, 1.0, 0.25, win, 0, 2.3, -7.5); add(0.4, 0.2, 0.1, tail, -0.9, 1.0, -7.52); add(0.4, 0.2, 0.1, tail, 0.9, 1.0, -7.52); }
+    worldGroup.add(g); cars.push(g);
+  }
+  const t = { s: wrapS(s), v: METRO.VMAX, dwell: 0, at: -1, last: -1, cars, win, idx, audio: null };
+  placeTrain(t); return t;
+}
+function placeTrain(t) {
+  t.cars.forEach((g, c) => {
+    const sc = t.s - 7.5 - c * 16, a = metroAt(sc + 6, _mp), b = metroAt(sc - 6, _mq);
+    g.position.set((a.x + b.x) / 2, METRO.deck + 0.2, (a.z + b.z) / 2); g.rotation.y = Math.atan2(a.x - b.x, a.z - b.z);
+  });
+}
+
+// ---------------------------------------------------------------- running the trains
+function updateMetro(dt) {
+  if (!METRO.trains.length) return;
+  const { L, stations } = METRO, sdt = dt * METRO.ff;
+  for (const t of METRO.trains) {
+    if (t.dwell > 0) {
+      t.dwell -= sdt;
+      if (t.dwell <= 0) { t.last = t.at; t.at = -1; if (METRO.ride && METRO.ride.train === t) SFX.beep(true); }
+    } else {
+      let d = 1e9, next = null;
+      for (const st of stations) { const dd = wrapS(st.stop - t.s); if (st.k === t.last && (dd < 0.5 || dd > L - 60)) continue; if (dd < d) { d = dd; next = st; } }
+      const want = Math.min(METRO.VMAX, Math.sqrt(2 * METRO.DEC * Math.max(0, d - 0.2)) + 0.4);
+      t.v = t.v < want ? Math.min(want, t.v + METRO.ACC * sdt) : Math.max(want, t.v - METRO.DEC * 2 * sdt);
+      t.s = wrapS(t.s + Math.min(t.v * sdt, d));
+      if (next && wrapS(next.stop - t.s) < 0.25 && t.v < 1.5) { t.s = next.stop; t.v = 0; t.dwell = METRO.DWELL; t.at = next.k; }
+    }
+    placeTrain(t);
+    t.win.color.setHex(NIGHT > 0.4 ? 0xffe2a0 : 0x1d2a3a);
+    // rumble
+    if (AC) {
+      if (!t.audio) {
+        const src = AC.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
+        const f = AC.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 160;
+        const g = AC.createGain(); g.gain.value = 0; src.connect(f); f.connect(g); g.connect(sfxBus); src.start(); t.audio = { g, f };
+      }
+      const riding = METRO.ride && METRO.ride.train === t && METRO.ride.phase === 'ride';
+      const d = camera.position.distanceTo(t.cars[1].position), lvl = (game.state === 'play' || game.state === 'metro' || game.state === 'menu') ? (riding ? 0.07 : att(d, 0.35) * 0.5) * clamp(t.v / 8, 0.15, 1) : 0;
+      t.audio.g.gain.setTargetAtTime(lvl, AC.currentTime, 0.25); t.audio.f.frequency.setTargetAtTime(110 + t.v * 6, AC.currentTime, 0.3);
+    }
+  }
+}
+// extra solid boxes outside the city grid (pillars)
+function collideOuter(p, r, y) {
+  if (Math.abs(p.x) < HALF + 8 && Math.abs(p.z) < HALF + 8) return null;
+  let hit = null;
+  for (const a of METRO.pillars) {
+    if (y > a.top || p.x < a.minX - r || p.x > a.maxX + r || p.z < a.minZ - r || p.z > a.maxZ + r) continue;
+    const cx = clamp(p.x, a.minX, a.maxX), cz = clamp(p.z, a.minZ, a.maxZ); let dx = p.x - cx, dz = p.z - cz; const d2 = dx * dx + dz * dz;
+    if (d2 >= r * r) continue;
+    if (d2 > 1e-8) { const d = Math.sqrt(d2), push = r - d; dx /= d; dz /= d; p.x += dx * push; p.z += dz * push; hit = _hit; _hit.nx = dx; _hit.nz = dz; _hit.depth = push; }
+    else { const ox = p.x - (a.minX + a.maxX) / 2, oz = p.z - (a.minZ + a.maxZ) / 2; if (Math.abs(ox) > Math.abs(oz)) { p.x = ox > 0 ? a.maxX + r : a.minX - r; _hit.nx = Math.sign(ox); _hit.nz = 0; } else { p.z = oz > 0 ? a.maxZ + r : a.minZ - r; _hit.nx = 0; _hit.nz = Math.sign(oz); } hit = _hit; _hit.depth = r; }
+  }
+  return hit;
+}
+
+// ---------------------------------------------------------------- riding
+function metroCheck(st) {
+  if (player.car) return { prompt: `<b>Eon Metro · ${st.name}</b> — leave the car to ride.` };
+  if (wanted.stars > 0) return { prompt: '<b>Eon Metro</b> — security won\'t let you through with the police on your tail.' };
+  return { prompt: `Press <kbd>${keyName('use')}</kbd> to take the <b>Eon Metro</b> from ${st.name} — $5`, act: () => { METRO.from = st.k; openShop('metro'); } };
+}
+function metroItems() {
+  const from = METRO.from ?? 0;
+  return [1, 2, 3].map(n => {
+    const k = (from + n) % 4, st = METRO.stations[k];
+    return { label: st.name, sub: `${n} stop${n > 1 ? 's' : ''} · about ${Math.round(n * 0.6 + 0.3)} min${n * 0.6 + 0.3 >= 1.5 ? 's' : ''}`, price: 5, buy() { closeShop(); startRide(from, k); } };
+  });
+}
+function startRide(from, to) {
+  const st = METRO.stations[from], L = METRO.L;
+  // send the closest train in, warping it if it's a long way off
+  let best = null, bd = 1e9;
+  for (const t of METRO.trains) { const d = t.at === from ? 0 : wrapS(st.stop - t.s); if (d < bd) { bd = d; best = t; } }
+  if (bd > 140) { best.s = wrapS(st.stop - 120); best.v = 16; best.dwell = 0; best.at = -1; best.last = -1; }
+  METRO.ride = { from, to, train: best, phase: best.at === from ? 'ride' : 'wait', t: 0, cam: new V3().copy(camera.position) };
+  if (best.at === from) best.dwell = Math.max(best.dwell, 2);
+  game.state = 'metro'; METRO.ff = 1;
+  player.human.g.visible = false; setEngine(false);
+  toast(`Next train to <b>${METRO.stations[to].name}</b> is arriving.`, 3);
+  player.stats.metroRides = (player.stats.metroRides || 0) + 1;
+}
+function metroStep(dt) {
+  const R = METRO.ride; if (!R) { game.state = 'play'; return; }
+  R.t += dt;
+  if (I.use) { METRO.ff = METRO.ff > 1 ? 1 : 5; SFX.ui(); }
+  if (I.pause) { endRide(); return; }
+  simulate(dt);
+  const t = R.train;
+  if (R.phase === 'wait' && t.at === R.from) { R.phase = 'ride'; SFX.beep(true); }
+  if (R.phase === 'ride' && t.at === R.to && t.dwell > 0) { endRide(); return; }
+  // player rides along (keeps the city streaming around the train)
+  const lead = t.cars[0].position; player.pos.set(lead.x, METRO.deck + 1, lead.z);
+  // camera: alongside the train on the city side, looking ahead
+  const a = metroAt(t.s - 20, _mp), tx = a.tx, tz = a.tz;
+  const want = _mv.set(a.x - tx * 18 - tz * 9, METRO.deck + 6.5, a.z - tz * 18 + tx * 9);
+  if (R.phase === 'wait') { const s = METRO.stations[R.from]; want.set(s.pos.x - s.D[0] * 28 + s.n[0] * 10, METRO.deck + 5, s.pos.z - s.D[1] * 28 + s.n[1] * 10); }
+  R.cam.lerp(want, 1 - Math.exp(-3 * dt));
+  camera.position.copy(R.cam);
+  if (R.phase === 'wait') camera.lookAt(t.cars[1].position.x, METRO.deck + 2, t.cars[1].position.z);
+  else camera.lookAt(lead.x + tx * 12, METRO.deck + 1.5, lead.z + tz * 12);
+  if (Math.abs(camera.fov - 60) > 0.05) { camera.fov = 60; camera.updateProjectionMatrix(); }
+  const ffk = keyName('use'), skip = gamepadActive ? 'START' : touchMode ? 'II' : 'ESC';
+  setPrompt(`<b>EON METRO</b> → ${METRO.stations[R.to].name} &nbsp;·&nbsp; <kbd>${ffk}</kbd> ${METRO.ff > 1 ? 'normal speed' : 'fast-forward'} &nbsp;·&nbsp; <kbd>${skip}</kbd> skip`);
+}
+const _mv = new V3();
+function endRide() {
+  const R = METRO.ride; if (!R) return;
+  const st = METRO.stations[R.to];
+  METRO.ride = null; METRO.ff = 1; game.state = 'play';
+  player.human.g.visible = true; player.vel.set(0, 0, 0);
+  player.pos.set(st.foot.x + st.n[0] * 1.5, 0, st.foot.z + st.n[1] * 1.5);
+  player.heading = Math.atan2(st.n[0], st.n[1]); cam.yaw = player.heading; cam.pitch = -0.12;
+  setPrompt(null); SFX.ui();
+  bigText(st.name.toUpperCase(), 'Eon Metro', '#2f8bff', 2.2);
+}
+function resetMetro() {
+  if (METRO.ride) { METRO.ride = null; player.human.g.visible = true; }
+  METRO.ff = 1;
 }
 
 </script>
