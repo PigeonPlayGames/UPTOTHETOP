@@ -28,6 +28,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:var(--ink);color:#ff
 #stars{font-size:30px;letter-spacing:2px;line-height:1;margin-top:2px}
 #stars span{color:rgba(255,255,255,.18);text-shadow:none}
 #stars span.on{color:#fff;text-shadow:0 0 8px rgba(255,255,255,.8),0 2px 0 #000}
+#stars.search span.on{animation:starBlink .8s steps(2) infinite}@keyframes starBlink{50%{color:rgba(255,255,255,.25);text-shadow:none}}
 #stars.flashing span.on{animation:starflash .6s infinite}
 @keyframes starflash{50%{opacity:.25}}
 #weapon{margin-top:8px;display:flex;align-items:center;gap:10px;background:linear-gradient(90deg,transparent,rgba(0,0,0,.55));padding:4px 6px 4px 30px;border-right:3px solid var(--pink)}
@@ -363,6 +364,8 @@ body.touch #saveIcon{bottom:auto;top:44px;right:50%;transform:translateX(50%)}
     <b style="color:#ffd23d">JUMPS</b><span>10 roadworks sites with ramps (J on the map). Smash through the ROAD CLOSED sign and hit the ramp fast for a Unique Stunt Bonus.</span>
     <b style="color:#22e4ff">EON TOWER</b><span>Walk into the glass lobby and take the lift (▲ on the map) to the Observation Deck. Use the telescopes up there. Hold aim to zoom.</span>
     <b style="color:#ff9a3d">EON 24/7</b><span>A walk-in store (7 on the map). Buy snacks for health, or aim a gun at the cashier to empty the till.</span>
+    <b style="color:#2ee06a">GANGS</b><span>The Serpents, Westside Kings and Crows hold turf (shaded on the map). Leave them alone and they leave you alone. Point a gun at them and it's war. Walk up to a gang tag and press E to spray over it. Spray every tag in a turf to take it for the Eon crew. Expect them to come back and re-tag it.</span>
+    <b style="color:#ff5c5c">POLICE</b><span>When the cops lose sight of you, the stars flash and they search the area where you were last seen (circle on the map). Get out of the circle and stay hidden to escape. At 3 stars they set up roadblocks. Witnesses will phone the police.</span>
     <b style="color:#2f8bff">METRO</b><span>Elevated railway around the seafront. Walk up to a station (T on the map) and pay $5 to ride to another station. While riding, press E to fast-forward or Esc to skip.</span>
     <b style="color:#5cff8a">$</b><span>Businesses for sale. Buy them to earn money every hour, plus a perk. Collect your earnings in person.</span>
     <b style="color:var(--cyan)">M</b><span>Eon Motors, next to the safehouse — buy any car, including the Badlander.</span>
@@ -1100,7 +1103,7 @@ function generateCity() {
   }
   // beach palms + seawall
   for (let k = 0; k < 64; k++) {
-    const side = k % 4, t = sr(-HALF, HALF), off = HALF + sr(14, 26);
+    const side = k % 4, t = sr(-HALF, HALF), off = 387 + (sr(14, 26) - 14) * 0.4; // seaward of the metro viaduct (381 ± 2.3)
     const x = side === 0 ? t : side === 1 ? t : side === 2 ? off : -off, z = side === 0 ? off : side === 1 ? -off : t;
     const h = sr(7, 11); bPalmT.add(x, 0, z, 1, h, 1, 0); bPalmL.add(x, h, z, 1, 1, 1, sr(0, 6));
   }
@@ -1973,7 +1976,7 @@ function playerFire() {
     _hp.copy(camera.position).addScaledVector(_o, r.t);
     addTracer(_m, _hp);
     if (r.what instanceof Ped) { const mult = r.part === 'head' ? 3 : r.part === 'legs' ? 0.7 : 1; r.what.hurt(w.dmg * mult, _o, 'player'); hitAny = true; }
-    else if (r.what instanceof Vehicle) { r.what.damage(w.dmg * 0.3, true); fxSparks(_hp.x, _hp.y, _hp.z, 3); if (r.what.t.police) crime('hitCop'); if (r.what.ai && r.what.ai.mode === 'traffic') r.what.ai.panicT = 10; hitAny = true; }
+    else if (r.what instanceof Vehicle) { r.what.damage(w.dmg * 0.3, true); fxSparks(_hp.x, _hp.y, _hp.z, 3); if (r.what.t.police) crime('hitCop'); if (r.what.gang) gangCarHit(r.what); if (r.what.ai && r.what.ai.mode === 'traffic') r.what.ai.panicT = 10; hitAny = true; }
     else if (r.what === 'heli') { damageHeli(w.dmg); hitAny = true; }
     else if (r.what) { fxSparks(_hp.x, _hp.y, _hp.z, 2, 0xffe0a0); if (k === 0) fxDust(_hp.x, _hp.y, _hp.z, 2); }
   }
@@ -2009,6 +2012,8 @@ function punch() {
   if (best) { SFX.punch(); _o.set(fx, 0.2, fz); best.hurt(WEAPONS.fist.dmg, _o, 'player'); best.vel.x += fx * 3; best.vel.z += fz * 3; if (best.kind === 'cop') crime('assaultCop'); }
 }
 function gunshotEvent(pos, byPlayer) {
+  trafficPanic(pos, byPlayer);
+  if (byPlayer) for (const p of peds) if (p.kind === 'gang' && p.alive && !p.aggro && dist2(p.pos.x, p.pos.z, pos.x, pos.z) < 25 * 25) { gangAlert(p.gang, pos, 30, true); break; }
   for (const ped of peds) if (ped.alive && ped.kind === 'civ' && dist2(ped.pos.x, ped.pos.z, pos.x, pos.z) < 45 * 45) ped.flee(pos, rand(7, 12));
   if (byPlayer) { if (!(mission && mission.kind === 'vigilante')) crime('shots', pos); if (mission && mission.onGunshot) mission.onGunshot(pos); }
 }
@@ -2042,7 +2047,7 @@ class Ped {
   hurt(dmg, dir, src) {
     if (!this.alive) return;
     this.health -= dmg; fxHit(this.pos.x, this.pos.y + 1.2, this.pos.z);
-    if (src === 'player') { this.aggro = true; if (mission && mission.onPedHurt) mission.onPedHurt(this); }
+    if (src === 'player') { this.aggro = true; if (this.kind === 'gang') { this.foe = 'player'; gangAlert(this.gang, this.pos, 60, true); } if (mission && mission.onPedHurt) mission.onPedHurt(this); }
     if (this.health <= 0) this.die(dir, src);
     else if (this.kind === 'civ') this.flee(player.pos, 10);
   }
@@ -2058,6 +2063,7 @@ class Ped {
     }
     if (this.kind === 'civ') { if (Math.random() < 0.7) spawnPickup('cash', this.pos.x + 0.4, this.pos.z, randi(5, 45)); }
     else if (this.kind === 'cop') spawnPickup('ammo', this.pos.x + 0.4, this.pos.z, 12);
+    else if (this.kind === 'gang') { spawnPickup(Math.random() < 0.6 ? 'cash' : 'ammo', this.pos.x + 0.4, this.pos.z, Math.random() < 0.6 ? randi(20, 80) : 12); if (src === 'player') gangAlert(this.gang, this.pos, 70, true); }
     else if (this.kind === 'guard') spawnPickup(Math.random() < 0.5 ? 'smg' : 'cash', this.pos.x + 0.4, this.pos.z, 60);
     for (const p of peds) if (p.alive && p.kind === 'civ' && dist2(p.pos.x, p.pos.z, this.pos.x, this.pos.z) < 400) p.flee(this.pos, 10);
     if (mission && mission.onPedDie) mission.onPedDie(this, src);
@@ -2090,8 +2096,9 @@ class Ped {
       this.moveToward(this.pos.x + Math.sin(a) * Math.min(5, dd), this.pos.z + Math.cos(a) * Math.min(5, dd), this.runSpeed || 5.5, dt);
       if (dd < 2.6 && this.onArrive) { const f = this.onArrive; this.onArrive = null; f(this); }
     }
-    else if (this.kind === 'civ') this.civAI(dt);
-    else if (this.kind === 'cop') aiming = this.copAI(dt);
+    else if (this.kind === 'civ') { if (!civExtra(this, dt)) this.civAI(dt); }
+    else if (this.kind === 'gang') aiming = gangAI(this, dt);
+    else if (this.kind === 'cop') { const g = wanted.stars === 0 && !this.aggro ? copVsGang(this, dt) : null; aiming = g === null ? this.copAI(dt) : g; }
     else if (this.kind === 'guard') aiming = this.guardAI(dt);
     else if (this.kind === 'target') this.targetAI(dt);
     const ox = this.pos.x, oz = this.pos.z;
@@ -2112,6 +2119,7 @@ class Ped {
     this.h.animate(this.speedNow, dt, aiming, false);
     if (this.state === 'hail') { this.h.armR.rotation.x = -2.7 + Math.sin(game.elapsed * 9) * 0.25; this.h.armR.rotation.z = -0.2; }
     if (this.state === 'surrender') this.h.pose('surrender', game.elapsed, false);
+    pedAfterAnimate(this); if (this.kind === 'gang') gangAfterAnimate(this);
   }
   civAI(dt) {
     if (this.state === 'surrender' || this.state === 'stand') { const f = focusPos(); this.heading = lerpAngle(this.heading, Math.atan2(f.x - this.pos.x, f.z - this.pos.z), 1 - Math.exp(-4 * dt)); return; }
@@ -2123,18 +2131,19 @@ class Ped {
       if (this.stuckT > 0.4) { this.fleeAng = rand(-2, 2); this.stuckT = 0; }
       const a = Math.atan2(dx, dz) + (this.fleeAng || 0);
       this.moveToward(this.pos.x + Math.sin(a) * 5, this.pos.z + Math.cos(a) * 5, 5.6, dt);
-      if (this.t <= 0) { this.fleeAng = 0; this.setWalk(); }
+      if (this.t <= 0) { this.fleeAng = 0; if (this.callAfter && game.state === 'play') { this.callAfter = false; this.state = 'calling'; this.t = 5; } else this.setWalk(); }
       return;
     }
     if (this.state !== 'walk' || !this.path) this.setWalk();
     const P = this.path, [tx, tz] = cornerPos(P.i, P.j, P.k);
-    const d = this.moveToward(tx, tz, this.walkSpeed, dt);
+    const d = this.moveToward(tx, tz, this.walkSpeed * (weather.rain > 0.3 ? 1.35 : 1), dt);
     if (this.stuckT > 1.5) { this.stuckT = 0; P.dir *= -1; P.k = (P.k + P.dir + 4) % 4; }
     if (d < 0.6) {
       const sx = (P.k === 1 || P.k === 2) ? 1 : -1, sz = P.k >= 2 ? 1 : -1;
       if (Math.random() < 0.3) {
-        if (Math.random() < 0.5) { const ni = P.i + sx; if (ni >= 0 && ni < N) { P.i = ni; P.k = kOf(-sx, sz); return; } }
-        else { const nj = P.j + sz; if (nj >= 0 && nj < N) { P.j = nj; P.k = kOf(sx, -sz); return; } }
+        // cross at the lights: wait for the traffic you're crossing to be held on red
+        if (Math.random() < 0.5) { const ni = P.i + sx; if (ni >= 0 && ni < N) { this.waitCross = { node: [P.i + (sx > 0 ? 1 : 0), P.j + (sz > 0 ? 1 : 0)], axis: 0, face: Math.atan2(sx, 0), set: () => { P.i = ni; P.k = kOf(-sx, sz); } }; this.state = 'waitCross'; this.waitT = 0; return; } }
+        else { const nj = P.j + sz; if (nj >= 0 && nj < N) { this.waitCross = { node: [P.i + (sx > 0 ? 1 : 0), P.j + (sz > 0 ? 1 : 0)], axis: 1, face: Math.atan2(0, sz), set: () => { P.j = nj; P.k = kOf(sx, -sz); } }; this.state = 'waitCross'; this.waitT = 0; return; } }
       }
       P.k = (P.k + P.dir + 4) % 4;
     }
@@ -2163,10 +2172,11 @@ class Ped {
   copAI(dt) {
     if (wanted.stars === 0 && !this.aggro) { if (this.state !== 'walk') this.setWalk(); this.civAIwalk(dt); return false; }
     if (player.dead) return false;
-    const inCar = !!player.car, tp = focusPos(), d = Math.hypot(tp.x - this.pos.x, tp.z - this.pos.z);
-    const sees = this.canSee(tp.x, tp.y + 1.2, tp.z, dt, 70);
+    const inCar = !!player.car, fp = focusPos(), fd = Math.hypot(fp.x - this.pos.x, fp.z - this.pos.z);
+    const sees = this.canSee(fp.x, fp.y + 1.2, fp.z, dt, 70);
+    const tp = sees ? fp : copTarget(this), d = Math.hypot(tp.x - this.pos.x, tp.z - this.pos.z);
     const lethal = wanted.stars >= 2 || this.aggro;
-    if (lethal && sees && d < 26) { this.shootAt(dt, tp, inCar, 1 + wanted.stars * 0.12, 0.5, 6); return true; }
+    if (lethal && sees && fd < 26) { this.shootAt(dt, fp, inCar, 1 + wanted.stars * 0.12, 0.5, 6); return true; }
     if (!lethal && d < 1.2) { this.heading = Math.atan2(tp.x - this.pos.x, tp.z - this.pos.z); return false; }
     if (this.stuckT > 0.6) { this.side = Math.random() < 0.5 ? -1.2 : 1.2; this.stuckT = 0; this.sideT = 1; }
     let a = Math.atan2(tp.x - this.pos.x, tp.z - this.pos.z);
@@ -2202,7 +2212,7 @@ function managePeds(dt) {
     const [x0, z0] = cornerPos(ci, cj, k), [x1, z1] = cornerPos(ci, cj, (k + 1) % 4), t = Math.random();
     const x = lerp(x0, x1, t), z = lerp(z0, z1, t), d2 = dist2(x, z, f.x, f.z);
     if (d2 < 45 * 45 || d2 > 160 * 160) continue;
-    const p = new Ped('civ', x, z); p.setWalk(); civs++;
+    const p = new Ped('civ', x, z); p.setWalk(); civs++; if (Math.random() < 0.45) giveUmbrella(p);
   }
   for (let i = peds.length - 1; i >= 0; i--) {
     const p = peds[i], d2 = dist2(p.pos.x, p.pos.z, f.x, f.z);
@@ -2241,11 +2251,13 @@ function trafficDrive(v, dt) {
   ai.panicT = Math.max(0, (ai.panicT || 0) - dt);
   let target = ai.panicT > 0 ? 22 : ai.cruise;
   if (Math.abs(ang) > 0.3) target = Math.min(target, 7);
+  ai.atLight = false; if (!(ai.panicT > 0) && !v.siren) target = Math.min(target, signalCap(v, s, tp));
+  const nearLights = hasSignal(s.ti, s.tj) && s.len - tp < 70;
   const ob = ai.ignoreT > 0 ? 99 : obstacleAhead(v);
   ai.ignoreT = Math.max(0, (ai.ignoreT || 0) - dt);
   if (ob < 6) target = 0; else if (ob < 16) target = Math.min(target, (ob - 6) * 1.1);
   speedControl(v, target);
-  if (target === 0 && Math.abs(v.vF) < 0.5) { ai.waitT = (ai.waitT || 0) + dt; if (ai.waitT > 4) { ai.ignoreT = 1.6; ai.waitT = 0; } if (ai.waitT > 1.8 && !player.car && dist2(player.pos.x, player.pos.z, v.pos.x, v.pos.z) < 140 && !ai.honked) { ai.honked = true; honkAt(v); } } else { ai.waitT = 0; ai.honked = false; }
+  if (target === 0 && Math.abs(v.vF) < 0.5 && !ai.atLight) { ai.waitT = (ai.waitT || 0) + dt; if (ai.waitT > (nearLights ? 22 : 4)) { ai.ignoreT = 1.6; ai.waitT = 0; } if (ai.waitT > 1.8 && !player.car && dist2(player.pos.x, player.pos.z, v.pos.x, v.pos.z) < 140 && !ai.honked) { ai.honked = true; honkAt(v); } } else { ai.waitT = 0; ai.honked = false; }
   // patrolling police notice crimes via crime(); join pursuit
   if (v.t.police && wanted.stars > 0 && (wanted.chaseCount || 0) < (wanted.desired || 0) && dist2(v.pos.x, v.pos.z, focusPos().x, focusPos().z) < 160 * 160) { v.ai = { mode: 'chase', navT: 0 }; v.siren = true; wanted.chaseCount = (wanted.chaseCount || 0) + 1; }
 }
@@ -2295,7 +2307,7 @@ function navTo(v, tx, tz, dt, maxSpeed) {
 function policeDrive(v, dt) {
   const ai = v.ai; v.siren = true;
   if (player.dead) { speedControl(v, 0); v.steer = 0; return; }
-  const tp = focusPos(), d = Math.hypot(tp.x - v.pos.x, tp.z - v.pos.z);
+  const tp = copTarget(v), d = Math.hypot(tp.x - v.pos.x, tp.z - v.pos.z);
   if (!player.car && v.copsInside > 0 && d < 17) {
     v.throttle = 0; v.brake = 1; v.steer = 0;
     if (Math.abs(v.vF) < 2.5) deployCops(v);
@@ -2308,7 +2320,7 @@ function policeDrive(v, dt) {
     return;
   }
   let tx = tp.x, tz = tp.z;
-  if (player.car) { tx += player.car.vel.x * clamp(d / 30, 0.2, 1.2); tz += player.car.vel.y * clamp(d / 30, 0.2, 1.2); }
+  if (player.car && wanted.seen) { tx += player.car.vel.x * clamp(d / 30, 0.2, 1.2); tz += player.car.vel.y * clamp(d / 30, 0.2, 1.2); }
   let max = v.t.max * (wanted.stars >= 3 ? 0.98 : 0.9);
   if (player.car && player.car.speed < 6) max = clamp((d - 9) * 1.1, 4, max);
   navTo(v, tx, tz, dt, max);
@@ -2418,6 +2430,7 @@ function carCollisions() {
           const imp = -rv; if (A.air) A.airHit = true; if (B.air) B.airHit = true;
           if (imp > 5) {
             const pA = A === player.car, pB = B === player.car;
+            if (pA && B.gang) gangCarHit(B); if (pB && A.gang) gangCarHit(A);
             A.damage((imp - 5) * 1.4 * (pA ? 0.5 : 1), pB); B.damage((imp - 5) * 1.4 * (pB ? 0.5 : 1), pA);
             A.heading += (Math.random() - 0.5) * imp * 0.012; B.heading += (Math.random() - 0.5) * imp * 0.012;
             if (imp > 8) fxSparks((p[0] + q[0]) / 2, 0.7, (p[1] + q[1]) / 2, 10);
@@ -2452,7 +2465,7 @@ function carPedCollisions() {
 // ---------------------------------------------------------------- wanted level
 const wanted = { stars: 0, heat: 0, escapeT: 0, seen: false, spawnCD: 0, arrestT: 0, losT: 0 };
 const HEAT_TH = [0, 1, 3, 7, 12, 20];
-const CRIME_PTS = { shots: 0.6, carjack: 1, killCiv: 1.6, assaultCop: 1.2, killCop: 3.2, stealCop: 3, hitCop: 0.7, explosion: 1.5 };
+const CRIME_PTS = { vandal: 0.5, shots: 0.6, carjack: 1, killCiv: 1.6, assaultCop: 1.2, killCop: 3.2, stealCop: 3, hitCop: 0.7, explosion: 1.5 };
 function copNear(pos, r) {
   for (const v of vehicles) if (v.t.police && !v.dead && (v.copsInside > 0 || v.siren) && dist2(v.pos.x, v.pos.z, pos.x, pos.z) < r * r) return true;
   for (const p of peds) if (p.kind === 'cop' && p.alive && dist2(p.pos.x, p.pos.z, pos.x, pos.z) < r * r) return true;
@@ -2461,7 +2474,7 @@ function copNear(pos, r) {
 function crime(type, pos = player.pos) {
   if (game.state !== 'play' || player.dead) return;
   const always = ['killCiv', 'killCop', 'stealCop', 'explosion', 'assaultCop', 'hitCop'].includes(type);
-  if (!always && !copNear(pos, type === 'shots' ? 60 : 45)) return;
+  if (!always && !copNear(pos, type === 'shots' ? 60 : 45)) { reportCrime(type, pos); return; }
   wanted.heat += CRIME_PTS[type] || 0.5;
   let s = 0; for (let k = 1; k <= 5; k++) if (wanted.heat >= HEAT_TH[k]) s = k;
   if (type === 'killCop' || type === 'stealCop') s = Math.max(s, 2);
@@ -2964,7 +2977,7 @@ function pauseGame() {
   if (game.state !== 'play') return;
   game.state = 'pause'; setEngine(false); if (AC) setSiren(0); setHorn(false);
   const s = player.stats;
-  $('statsList').innerHTML = [['Completion', completion() + '%'], ['Cash', fmtMoney(player.money)], ['Story', (player.story ? player.story.step : 0) + ' / ' + STORY.length], ['Jobs done', s.missions], ['Eon Chips', chipsGot() + ' / ' + CHIP_TOTAL], ['Stunt jumps', player.stunts.length + ' / ' + RAMPS.length], ['Businesses', bizOwned() + ' / ' + BIZ.length], ['Best jump', (s.bestJump || 0) + ' m'], ['Taxi fares', s.fares || 0], ['Vigilante best', 'Level ' + (s.vigil || 0)], ['Cars taken', s.cars], ['Takedowns', s.kills], ['Cops dropped', s.cops], ['Distance', (s.dist / 1000).toFixed(1) + ' km'], ['Busted / flatlined', s.arrests + ' / ' + s.deaths]].map(([a, b]) => `<span>${a}</span><span>${b}</span>`).join('');
+  $('statsList').innerHTML = [['Completion', completion() + '%'], ['Cash', fmtMoney(player.money)], ['Story', (player.story ? player.story.step : 0) + ' / ' + STORY.length], ['Jobs done', s.missions], ['Eon Chips', chipsGot() + ' / ' + CHIP_TOTAL], ['Stunt jumps', player.stunts.length + ' / ' + RAMPS.length], ['Businesses', bizOwned() + ' / ' + BIZ.length], ['Best jump', (s.bestJump || 0) + ' m'], ['Gang turf taken', GANG_IDS.filter(turfHeld).length + ' / ' + GANG_IDS.length], ['Tags sprayed', s.tags || 0], ['Taxi fares', s.fares || 0], ['Vigilante best', 'Level ' + (s.vigil || 0)], ['Cars taken', s.cars], ['Takedowns', s.kills], ['Cops dropped', s.cops], ['Distance', (s.dist / 1000).toFixed(1) + ' km'], ['Busted / flatlined', s.arrests + ' / ' + s.deaths]].map(([a, b]) => `<span>${a}</span><span>${b}</span>`).join('');
   document.querySelectorAll('[data-m]').forEach(c => c.classList.toggle('on', +c.dataset.m === settings.music));
   $('pause').classList.remove('hidden'); setVis('touchUI', false);
 }
@@ -3105,6 +3118,7 @@ function drawMinimap() {
   g.save(); g.translate(R, R); g.rotate(th); g.scale(ppm / MS, ppm / MS); g.translate(-(f.x + MAPW / 2) * MS, -(f.z + MAPW / 2) * MS);
   g.drawImage(mapCanvas, 0, 0); g.restore();
   const toS = (x, z) => { const dx = (x - f.x) * ppm, dz = (z - f.z) * ppm; return [R + dx * co - dz * si, R + dx * si + dz * co]; };
+  drawTurfOverlay(g, toS, 1, false); drawSearchZone(g, toS, ppm);
   const blip = (x, z, color, edge, size = 9, label) => {
     let [bx, by] = toS(x, z); const dx = bx - R, dy = by - R, L = Math.hypot(dx, dy);
     if (L > R - size - 2) { if (!edge) return; bx = R + dx / L * (R - size - 2); by = R + dy / L * (R - size - 2); }
@@ -3244,7 +3258,7 @@ function simulate(dt) {
   updatePickups(dt);
   for (const o of POI) animMarker(o.marker, game.elapsed);
   updateClub(dt);
-  updateWeather(dt); updateHeli(dt); updateCityLife(dt); updateMetro(dt); updateInteriors(dt);
+  updateWeather(dt); updateHeli(dt); updateCityLife(dt); updateMetro(dt); updateInteriors(dt); updateStreetLife(dt);
   if (mission) { for (const mk of mission.markers) animMarker(mk, game.elapsed); }
   smoke.update(dt); glow.update(dt); updateTracers(dt);
   flash.intensity *= Math.exp(-dt * 9);
@@ -3326,6 +3340,7 @@ function boot() {
   buildCityLife();
   buildMetro();
   buildInteriors();
+  buildStreetLife();
   loadGlbCars();
   migrateLegacy();
   placeWorldPickups();
@@ -3340,7 +3355,7 @@ function boot() {
   showMenu();
   requestAnimationFrame(frame);
 }
-window.__eon = { game, player, vehicles, peds, wanted, POI, blocks, startMission, newGame, setStars, crime, I, get mission() { return mission; }, endMission, enterVehicle, exitVehicle, cam, settings, renderer, camera, mouse, get glbParts() { return glbParts; }, playerFire, switchWeapon, simulate, openShop, closeShop, pickups, updateVehicles, keys, get chips() { return chips; }, openMap, closeMap, startSide, saveTo, readSlot, get gps() { return gps; }, setWaypoint, get menuMusic() { return menuMusic; }, storeCar, openGarage, touch, buildSave, get STORY() { return STORY; }, get meet() { return meet; }, openPhone, closePhone, spotOf, get SPOTS() { return SPOTS; }, get CLUB() { return CLUB; }, get heli() { return heli; }, get weather() { return weather; }, get dynRes() { return dynRes; }, get navEl() { return navEl; }, get mapCursor() { return mapCursor; }, updateSky, heliSees, lineClear, get RAMPS() { return RAMPS; }, Vehicle, get BIZ() { return BIZ; }, get DEALER() { return DEALER; }, get stunt() { return stunt; }, get METRO() { return METRO; }, get TOWER() { return TOWER; }, get STORE() { return STORE; }, rideLift, useScope, surfaceAt, get glbParts() { return glbParts; }, startRide, metroAt, owns: id => owns(id), buildSave, saveTo, readSlot, get POIs() { return POI; }, tick(n, dt = 1 / 60) { for (let i = 0; i < n; i++) { if (game.state === 'play') { readInput(dt, !!player.car); playStep(dt); } else if (game.state === 'down') { simulate(dt); updateDown(dt); } } } };
+window.__eon = { game, player, vehicles, peds, wanted, POI, blocks, startMission, newGame, setStars, crime, I, get mission() { return mission; }, endMission, enterVehicle, exitVehicle, cam, settings, renderer, camera, mouse, get glbParts() { return glbParts; }, playerFire, switchWeapon, simulate, openShop, closeShop, pickups, updateVehicles, keys, get chips() { return chips; }, openMap, closeMap, startSide, saveTo, readSlot, get gps() { return gps; }, setWaypoint, get menuMusic() { return menuMusic; }, storeCar, openGarage, touch, buildSave, get STORY() { return STORY; }, get meet() { return meet; }, openPhone, closePhone, spotOf, get SPOTS() { return SPOTS; }, get CLUB() { return CLUB; }, get heli() { return heli; }, get weather() { return weather; }, get dynRes() { return dynRes; }, get navEl() { return navEl; }, get mapCursor() { return mapCursor; }, updateSky, heliSees, lineClear, get RAMPS() { return RAMPS; }, Vehicle, get BIZ() { return BIZ; }, get DEALER() { return DEALER; }, get stunt() { return stunt; }, get METRO() { return METRO; }, get GANGS() { return GANGS; }, get TAGS() { return TAGS; }, get GANGSTATE() { return GANGSTATE; }, get ROADBLOCKS() { return ROADBLOCKS; }, get SIG() { return SIG; }, sigState, spawnGangster, gangAlert, spawnRoadblock, get witness() { return witness; }, copTarget, get REACT() { return REACT; }, get TOWER() { return TOWER; }, get STORE() { return STORE; }, rideLift, useScope, surfaceAt, get glbParts() { return glbParts; }, startRide, metroAt, owns: id => owns(id), buildSave, saveTo, readSlot, get POIs() { return POI; }, tick(n, dt = 1 / 60) { for (let i = 0; i < n; i++) { if (game.state === 'play') { readInput(dt, !!player.car); playStep(dt); } else if (game.state === 'down') { simulate(dt); updateDown(dt); } } } };
 requestAnimationFrame(() => setTimeout(() => {
   try { boot(); }
   catch (e) { console.error(e); $('loading').innerHTML = '<div style="max-width:80vw;text-align:center;line-height:1.4">Eon City could not start on this device.<br><small style="font-family:var(--ui);letter-spacing:0">' + (e && e.message || e) + '</small></div>'; }
@@ -3405,7 +3420,7 @@ function buildSave() {
     v: 2, savedAt: Date.now(), money: p.money, inv: p.inv, weapon: p.weapon, stats: p.stats, jobs: p.jobs, time: game.time,
     armor: Math.round(p.armor), health: Math.max(1, Math.round(p.health)), pos: game.inClub ? [CLUB.door.x, CLUB.door.z - 2] : [+p.pos.x.toFixed(1), +p.pos.z.toFixed(1)], heading: +p.heading.toFixed(2),
     car: v && !v.dead && !v.t.police ? { type: v.type, color: v.color } : null, garage: p.garage, chips: chips.filter(c => c.got).map(c => c.id), completion: completion(),
-    story: p.story, msgs: (p.msgs || []).slice(0, 15), biz: p.biz, stunts: p.stunts,
+    story: p.story, msgs: (p.msgs || []).slice(0, 15), biz: p.biz, stunts: p.stunts, tags: TAGS.filter(t => t.owner === 'player').map(t => t.id),
   };
 }
 function saveTo(k, quiet) {
@@ -3553,11 +3568,13 @@ $('bigmapC').addEventListener('pointerdown', e => {
 function drawBigMap() {
   const c = $('bigmapC'), g = c.getContext('2d'), S = c.width, k = S / MAPW, W = x => (x + MAPW / 2) * k;
   g.drawImage(mapCanvas, 0, 0, S, S);
+  drawTurfOverlay(g, (x, z) => [W(x), W(z)], S / 1000, true); drawSearchZone(g, (x, z) => [W(x), W(z)], k);
   if (gps.path.length > 1) { g.save(); g.strokeStyle = gps.color; g.globalAlpha = 0.9; g.lineWidth = Math.max(3, S / 170); g.lineCap = g.lineJoin = 'round'; g.beginPath(); gps.path.forEach(([x, z], i) => i ? g.lineTo(W(x), W(z)) : g.moveTo(W(x), W(z))); g.stroke(); g.restore(); }
   const r = Math.max(7, S / 85);
   const dot = (x, z, col, lab, rad = r) => { g.fillStyle = col; g.strokeStyle = '#000'; g.lineWidth = 2; g.beginPath(); g.arc(W(x), W(z), rad, 0, 7); g.fill(); g.stroke(); if (lab) { g.fillStyle = '#000'; g.font = `bold ${rad * 1.25}px Rajdhani, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(lab, W(x), W(z) + 1); } };
   for (const ch of chips) if (ch.got) dot(ch.x, ch.z, '#ff6fb5', null, r * 0.35);
   for (const o of POI) { if ((o.type === 'job' && mission) || o.hidden) continue; dot(o.pos.x, o.pos.z, '#' + o.color.toString(16).padStart(6, '0'), o.icon); }
+  for (const t of TAGS) dot(t.x, t.z, t.owner === 'player' ? '#22e4ff' : GANGS[t.gang].css, null, r * 0.42);
   for (const r of RAMPS) dot(r.ex, r.ez, player.stunts.includes(r.id) ? '#59616b' : '#ffd23d', 'J');
   if (mission) for (const b of mission.blips) dot(b.x, b.z, b.color, null, b.small ? r * 0.55 : r);
   if (waypoint) dot(waypoint.x, waypoint.z, '#c38bff', 'W');
@@ -5524,7 +5541,7 @@ function resetCityLife(save) {
   if (save && Array.isArray(save.stunts)) player.stunts = save.stunts.filter(n => Number.isInteger(n) && n >= 0 && n < RAMPS.length);
   for (const b of BIZ) { b.signMat.map = bizSignTex(b, owns(b.id)); b.signMat.needsUpdate = true; b.poi.color = owns(b.id) ? 0x5cff8a : 0xc9ced6; }
   stunt.on = false; game.slow = 1;
-  resetMetro();
+  resetMetro(); resetStreetLife(save);
 }
 
 // =====================================================================
@@ -6091,6 +6108,551 @@ function updateHigh(dt) {
 }
 function buildInteriors() { buildTower(); buildStore(); }
 function updateInteriors(dt) { updateStore(dt); updateHigh(dt); }
+
+// =====================================================================
+//  STREET LIFE — traffic lights, smarter pedestrians & drivers,
+//  police searches & roadblocks, gangs with turf, graffiti tagging
+// =====================================================================
+
+// ---------------------------------------------------------------- traffic lights
+const SIG = { cycle: 30, green: 12.5, half: 15, nodes: new Set(), lenses: null, heads: [], t: 0 };
+const sigKey = (i, j) => i * 100 + j;
+const hasSignal = (i, j) => SIG.nodes.has(sigKey(i, j));
+// local phase time for an axis: 0 = traffic moving north/south, 1 = east/west
+function sigLocal(i, j, axis) { const t = (game.elapsed + ((i * 7 + j * 13) % 10) * 3) % SIG.cycle; return axis === 0 ? t : (t + SIG.half) % SIG.cycle; }
+function sigState(i, j, axis) { const l = sigLocal(i, j, axis); return l < SIG.green ? 0 : l < SIG.half ? 1 : 2; } // 0 green, 1 amber, 2 red
+function buildSignals() {
+  const deg = (i, j) => DIRS.filter((_, d) => validDir(i, j, d)).length;
+  const heads = [];
+  for (let i = 0; i <= N; i++) for (let j = 0; j <= N; j++) {
+    if (deg(i, j) < 3) continue;
+    SIG.nodes.add(sigKey(i, j));
+    for (let d = 0; d < 4; d++) {
+      // a head for traffic arriving from direction d (travelling along DIRS[d] into this node)
+      const [dx, dz] = DIRS[d], fi = i - dx, fj = j - dz; if (fi < 0 || fj < 0 || fi > N || fj > N || !validDir(fi, fj, d)) continue;
+      const rx = -dz, rz = dx, nx = nodeX(i), nz = nodeX(j);
+      heads.push({ i, j, axis: dz !== 0 ? 0 : 1, px: nx - dx * (ROAD / 2 + 1.6) + rx * (ROAD / 2 + 0.9), pz: nz - dz * (ROAD / 2 + 1.6) + rz * (ROAD / 2 + 0.9), hx: nx - dx * (ROAD / 2 + 1.6) + rx * (LANE - 0.3), hz: nz - dz * (ROAD / 2 + 1.6) + rz * (LANE - 0.3), yaw: Math.atan2(-dx, -dz), rx, rz });
+    }
+  }
+  SIG.heads = heads;
+  const n = heads.length, unit = new THREE.BoxGeometry(1, 1, 1), dark = new THREE.MeshLambertMaterial({ color: 0x24282e }), dum = new THREE.Object3D();
+  const pole = new THREE.InstancedMesh(unit, dark, n * 3), lens = new THREE.InstancedMesh(new THREE.BoxGeometry(0.26, 0.26, 0.08), new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }), n * 3);
+  pole.castShadow = HQ();
+  heads.forEach((h, k) => {
+    dum.rotation.set(0, h.yaw, 0);
+    dum.position.set(h.px, CURB + 2.9, h.pz); dum.scale.set(0.18, 5.8, 0.18); dum.updateMatrix(); pole.setMatrixAt(k * 3, dum.matrix);
+    const ax = (h.px + h.hx) / 2, az = (h.pz + h.hz) / 2, al = Math.hypot(h.hx - h.px, h.hz - h.pz) + 0.2;
+    dum.position.set(ax, CURB + 5.7, az); dum.scale.set(al, 0.12, 0.12); dum.rotation.set(0, h.yaw + Math.PI / 2, 0); dum.updateMatrix(); pole.setMatrixAt(k * 3 + 1, dum.matrix);
+    dum.rotation.set(0, h.yaw, 0); dum.position.set(h.hx, CURB + 5.1, h.hz); dum.scale.set(0.42, 1.1, 0.32); dum.updateMatrix(); pole.setMatrixAt(k * 3 + 2, dum.matrix);
+    for (let c = 0; c < 3; c++) {
+      const fx = Math.sin(h.yaw), fz = Math.cos(h.yaw);
+      dum.position.set(h.hx + fx * 0.17, CURB + 5.45 - c * 0.34, h.hz + fz * 0.17); dum.scale.set(1, 1, 1); dum.updateMatrix(); lens.setMatrixAt(k * 3 + c, dum.matrix);
+      lens.setColorAt(k * 3 + c, new THREE.Color(0x111111));
+    }
+  });
+  pole.instanceMatrix.needsUpdate = true; lens.instanceMatrix.needsUpdate = true;
+  worldGroup.add(pole, lens); SIG.lenses = lens;
+}
+const _lc = [new THREE.Color(0xff2a1a), new THREE.Color(0xffb020), new THREE.Color(0x2bff6a)], _off = new THREE.Color(0x15171a);
+function updateSignals(dt) {
+  SIG.t -= dt; if (SIG.t > 0 || !SIG.lenses) return; SIG.t = 0.2;
+  const L = SIG.lenses;
+  SIG.heads.forEach((h, k) => {
+    const s = sigState(h.i, h.j, h.axis);
+    L.setColorAt(k * 3, s === 2 ? _lc[0] : _off); L.setColorAt(k * 3 + 1, s === 1 ? _lc[1] : _off); L.setColorAt(k * 3 + 2, s === 0 ? _lc[2] : _off);
+  });
+  L.instanceColor.needsUpdate = true;
+}
+// AI cars: stop at the line on red / amber. Returns a speed cap.
+function signalCap(v, s, tp) {
+  if (!hasSignal(s.ti, s.tj)) return 99;
+  const toEnd = s.len - tp; if (toEnd > 45 || toEnd < -2) return 99;
+  const st = sigState(s.ti, s.tj, s.dz !== 0 ? 0 : 1); if (st === 0) return 99;
+  const dStop = toEnd - 3.4 - v.t.L * 0.5;
+  if (dStop < -0.6) return 99;                                     // already over the line: clear the junction
+  if (st === 1 && dStop < v.speed * v.speed / 14) return 99;       // too close to stop on amber
+  v.ai.atLight = true;
+  return dStop < 1.2 ? 0 : Math.min(14, dStop * 0.75);
+}
+
+// ---------------------------------------------------------------- pedestrians
+function sigRedLeft(i, j, axis) { return SIG.cycle - sigLocal(i, j, axis); }
+function pedCrossOK(w) {
+  if (!hasSignal(w.node[0], w.node[1])) return true;
+  return sigState(w.node[0], w.node[1], w.axis) === 2 && sigRedLeft(w.node[0], w.node[1], w.axis) > 7;
+}
+const umbrellaGeo = new THREE.ConeGeometry(0.75, 0.32, 8, 1, true).translate(0, -0.16, 0), shaftGeo = new THREE.CylinderGeometry(0.02, 0.02, 1.0, 5);
+const umbrellaMats = [0x1b1f27, 0xc0283a, 0x2a5ea8, 0xe6c229, 0x2c8a4b].map(c => new THREE.MeshLambertMaterial({ color: c, side: THREE.DoubleSide }));
+function giveUmbrella(p) {
+  const g = new THREE.Group(); g.position.set(0.3, 2.22, 0.18);
+  g.add(new THREE.Mesh(umbrellaGeo, pick(umbrellaMats))); const s = new THREE.Mesh(shaftGeo, umbrellaMats[0]); s.position.y = -0.55; g.add(s);
+  p.h.g.add(g); p.umbrella = g; g.visible = false;
+}
+// a civilian who saw a crime with no cop around phones it in
+const witness = { ped: null };
+function reportCrime(type, pos) {
+  if (witness.ped && witness.ped.alive && witness.ped.state === 'calling') return true;
+  let best = null, bd = 34 * 34;
+  for (const p of peds) {
+    if (!p.alive || p.kind !== 'civ' || p.mission || p.state === 'calling') continue;
+    const d = dist2(p.pos.x, p.pos.z, pos.x, pos.z); if (d > bd) continue;
+    if (!lineClear(p.pos.x, p.pos.y + 1.6, p.pos.z, pos.x, pos.y + 1.2, pos.z)) continue;
+    bd = d; best = p;
+  }
+  if (!best) return false;
+  witness.ped = best; best.callCrime = type; best.state = 'flee'; best.t = 2.5; best.fleeFrom.copy(pos); best.callAfter = true;
+  return true;
+}
+function civExtra(p, dt) {
+  // returns true when this handled the ped's AI for the frame
+  if (p.state === 'handsup') {
+    p.t -= dt; const f = focusPos(); p.heading = lerpAngle(p.heading, Math.atan2(f.x - p.pos.x, f.z - p.pos.z), 1 - Math.exp(-6 * dt));
+    if (p.t <= 0) p.flee(player.pos, 9);
+    return true;
+  }
+  if (p.state === 'calling') {
+    p.t -= dt; const f = focusPos(); p.heading = lerpAngle(p.heading, Math.atan2(p.pos.x - f.x, p.pos.z - f.z), 1 - Math.exp(-4 * dt));
+    if (p.t <= 0) {
+      p.state = 'flee'; p.t = 6; p.fleeFrom.copy(f); witness.ped = null;
+      if (game.state === 'play' && !player.dead) {
+        wanted.heat += (CRIME_PTS[p.callCrime] || 0.5) + 0.5; let s = 0; for (let k = 1; k <= 5; k++) if (wanted.heat >= HEAT_TH[k]) s = k;
+        setStars(Math.max(wanted.stars, Math.max(1, s))); wanted.lastSeen.copy(f); toast('A witness called the police.', 2.5);
+      }
+    }
+    return true;
+  }
+  if (p.state === 'waitCross') {
+    const w = p.waitCross; p.waitT = (p.waitT || 0) + dt;
+    if (!w || pedCrossOK(w) || p.waitT > 40) { if (w) w.set(); p.waitCross = null; p.state = 'walk'; p.waitT = 0; }
+    else { p.heading = lerpAngle(p.heading, w.face, 1 - Math.exp(-5 * dt)); return true; }
+  }
+  return false;
+}
+function pedAfterAnimate(p) {
+  if (p.state === 'handsup') p.h.pose('surrender', game.elapsed, false);
+  if (p.state === 'calling') { p.h.armR.rotation.set(-2.2, 0, -0.9); }
+  if (p.umbrella) {
+    const on = weather.rain > 0.25 && p.alive && p.state !== 'flee' && p.state !== 'calling' && p.state !== 'handsup';
+    p.umbrella.visible = on; if (on) p.h.armR.rotation.set(-1.55, 0, -0.15);
+  }
+}
+
+// ---------------------------------------------------------------- gangs, turf & graffiti
+const GANGS = {
+  serpents: { name: 'Serpents', color: 0x2ee06a, css: '#2ee06a', shirt: 0x1f6b3a, pants: 0x111111, car: 0x1f6b3a, words: ['SRPNTZ', 'SSS', 'SERPS'], area: [6, 8, 0, 3] },
+  kings: { name: 'Westside Kings', color: 0xffc61a, css: '#ffc61a', shirt: 0x5a2d91, pants: 0x1a1a2a, car: 0x5a2d91, words: ['KINGZ', 'WSK', 'K1NGS'], area: [0, 2, 0, 2] },
+  crows: { name: 'Crows', color: 0x4f8bff, css: '#4f8bff', shirt: 0x14213d, pants: 0x2b2b2b, car: 0x14213d, words: ['CROWS', 'KAW', 'CRW'], area: [0, 3, 7, 8] },
+};
+const GANG_IDS = Object.keys(GANGS);
+const TAGS = [];
+const gangOf = (x, z) => { const i = cellOf(x), j = cellOf(z); for (const id of GANG_IDS) { const a = GANGS[id].area; if (i >= a[0] && i <= a[1] && j >= a[2] && j <= a[3]) return id; } return null; };
+const turfOwner = id => { const t = TAGS.filter(q => q.gang === id), mine = t.filter(q => q.owner === 'player').length; return mine > t.length / 2 ? 'player' : id; };
+const turfHeld = id => TAGS.every(q => q.gang !== id || q.owner === 'player');
+function gangLook(id) {
+  const G = GANGS[id], r = Math.random();
+  const look = { shirt: r < 0.6 ? G.shirt : 0x1a1a1a, sleeves: G.shirt, pants: G.pants, skin: pick(SKINS), hair: pick(HAIRS) };
+  if (r < 0.35) { look.cap = true; look.capColor = G.color; } else if (r < 0.75) look.beanie = G.color; else look.shades = true;
+  return look;
+}
+// spray-paint style tag textures
+const tagTexCache = {};
+function tagTex(word, color, seed) {
+  const key = word + color + seed; if (tagTexCache[key]) return tagTexCache[key];
+  const rnd = mulberry32(seed * 977 + word.length * 31);
+  const t = canvasTex(512, 256, (g, w, h) => {
+    g.clearRect(0, 0, w, h);
+    g.save(); g.translate(w / 2, h / 2); g.rotate((rnd() - 0.5) * 0.25);
+    const fs = Math.min(200, 880 / word.length); g.font = `900 ${fs}px Impact, "Arial Black", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.lineJoin = 'round';
+    g.lineWidth = 26; g.strokeStyle = '#0b0b0b'; g.strokeText(word, 0, 6);
+    g.lineWidth = 12; g.strokeStyle = '#ffffff'; g.strokeText(word, 0, 6);
+    g.fillStyle = color; g.fillText(word, 0, 6);
+    // drips
+    g.fillStyle = color; for (let k = 0; k < 9; k++) { const x = (rnd() - 0.5) * fs * word.length * 0.55, y = fs * 0.3 + rnd() * 10; g.fillRect(x, y, 4 + rnd() * 3, 18 + rnd() * 40); }
+    // overspray speckle
+    for (let k = 0; k < 500; k++) { g.globalAlpha = rnd() * 0.5; g.fillRect((rnd() - 0.5) * w * 0.9, (rnd() - 0.5) * h * 0.8, 2, 2); }
+    g.restore();
+  });
+  t.premultiplyAlpha = false; tagTexCache[key] = t; return t;
+}
+const playerTagTex = s => tagTex(['EON', 'E0N', 'EONZ'][s % 3], '#22e4ff', 900 + s);
+function buildTags() {
+  let id = 0;
+  for (const gid of GANG_IDS) {
+    const G = GANGS[gid], [i0, i1, j0, j1] = G.area;
+    for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) {
+      const b = blocks[i][j]; if (!b || b.type !== 'city' || b.special) continue;
+      // find a building wall that faces the street, wide enough for a tag
+      let best = null;
+      for (const a of b.boxes) {
+        if (a.bottom !== undefined || a.top - CURB < 4) continue;
+        const faces = [[a.minZ, (a.minX + a.maxX) / 2, 0, -1, a.maxX - a.minX, b.cz - BLOCK / 2 + SIDEW - a.minZ], [a.maxZ, (a.minX + a.maxX) / 2, 0, 1, a.maxX - a.minX, a.maxZ - (b.cz + BLOCK / 2 - SIDEW)],
+          [a.minX, (a.minZ + a.maxZ) / 2, -1, 0, a.maxZ - a.minZ, b.cx - BLOCK / 2 + SIDEW - a.minX], [a.maxX, (a.minZ + a.maxZ) / 2, 1, 0, a.maxZ - a.minZ, a.maxX - (b.cx + BLOCK / 2 - SIDEW)]];
+        for (const [edge, mid, nx, nz, width, gap] of faces) {
+          if (width < 5 || gap < -4.5) continue;              // must be at most ~4.5 m back from the pavement
+          const sc = width - Math.abs(gap) * 2 + ((i * 3 + j) % 4 === faces.indexOf(faces.find(f => f[0] === edge)) ? 3 : 0);
+          if (!best || sc > best.sc) best = { sc, x: nz ? mid : edge + nx * 0.06, z: nz ? edge + nz * 0.06 : mid, nx, nz, b };
+        }
+      }
+      if (!best) continue;
+      const seed = id * 7 + 3, mat = new THREE.MeshLambertMaterial({ map: tagTex(pick2(G.words, seed), G.css, seed), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 });
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 2.1), mat); m.position.set(best.x, CURB + 1.85, best.z); m.rotation.y = Math.atan2(best.nx, best.nz); worldGroup.add(m);
+      TAGS.push({ id: id++, gang: gid, owner: gid, x: best.x, z: best.z, nx: best.nx, nz: best.nz, mesh: m, mat, seed, standX: best.x + best.nx * 1.6, standZ: best.z + best.nz * 1.6, fade: 1 });
+    }
+  }
+  for (const t of TAGS) { const o = addCustomPOI('tag', new V3(t.standX, CURB, t.standZ), 2.2, GANGS[t.gang].color, '✱', () => tagCheck(t)); o.hidden = true; o.noMarker = true; o.marker.visible = false; t.poi = o; }
+}
+const pick2 = (arr, seed) => arr[seed % arr.length];
+function setTagOwner(t, owner, animate) {
+  t.owner = owner;
+  t.mat.map = owner === 'player' ? playerTagTex(t.seed) : tagTex(pick2(GANGS[t.gang].words, t.seed + (animate ? 1 : 0)), GANGS[t.gang].css, t.seed + (animate ? 1 : 0));
+  t.mat.needsUpdate = true; t.fade = animate ? 0 : 1; t.mat.opacity = t.fade;
+}
+// player tagging
+const SPRAY = { t: 0, tag: null, dur: 2.6 };
+function tagCheck(t) {
+  if (player.car || SPRAY.tag) return null;
+  if (t.owner === 'player') return { prompt: '<b>Your tag.</b> Eon crew turf.' };
+  return { prompt: `Press <kbd>${keyName('use')}</kbd> to spray over the <b style="color:${GANGS[t.gang].css}">${GANGS[t.gang].name}</b> tag`, act: () => startSpray(t) };
+}
+function startSpray(t) { SPRAY.tag = t; SPRAY.t = 0; player.heading = Math.atan2(-t.nx, -t.nz); cam.yaw = lerpAngle(cam.yaw, player.heading, 0.5); crime('vandal', player.pos); gangAlert(t.gang, player.pos, 30, true); }
+function updateSpray(dt) {
+  const t = SPRAY.tag; if (!t) return;
+  if (player.car || player.dead || game.state !== 'play' || Math.hypot(I.mx || 0, I.my || 0) > 0.3 || dist2(player.pos.x, player.pos.z, t.standX, t.standZ) > 9) { SPRAY.tag = null; return; }
+  SPRAY.t += dt; player.vel.x = player.vel.z = 0; player.heading = Math.atan2(-t.nx, -t.nz);
+  const h = player.human; h.armR.rotation.set(-1.6 + Math.sin(SPRAY.t * 9) * 0.25, 0, Math.cos(SPRAY.t * 7) * 0.3);
+  sprayMist(player.pos.x + Math.sin(player.heading) * 0.6, CURB + 1.6 + Math.sin(SPRAY.t * 5) * 0.4, player.pos.z + Math.cos(player.heading) * 0.6, -t.nx, -t.nz, 0x22e4ff);
+  if (SPRAY.t > 0.3 && SPRAY.t - dt <= 0.3) sprayHiss(player.pos);
+  t.mat.opacity = SPRAY.t < SPRAY.dur * 0.5 ? 1 - SPRAY.t / (SPRAY.dur * 0.5) : 0;
+  setPrompt(`Spraying… <b>${Math.round(SPRAY.t / SPRAY.dur * 100)}%</b>`);
+  if (SPRAY.t >= SPRAY.dur) {
+    SPRAY.tag = null; setTagOwner(t, 'player', true); t.fade = 0.5;
+    player.stats.tags = (player.stats.tags || 0) + 1; addMoney(50, true); SFX.cash();
+    const left = TAGS.filter(q => q.gang === t.gang && q.owner !== 'player').length;
+    if (left === 0) {
+      addMoney(2500, true); SFX.pass();
+      bigText('TURF TAKEN', `${GANGS[t.gang].name} territory is now <b style="color:#22e4ff">Eon crew</b> turf · +$2,500`, '#22e4ff', 4.5);
+      for (const p of peds) if (p.gang === t.gang && p.alive && !p.mission) { p.aggro = true; }
+    } else toast(`Tag sprayed. <b>${left}</b> ${GANGS[t.gang].name} tag${left > 1 ? 's' : ''} left on this turf.`, 3);
+  }
+}
+function sprayMist(x, y, z, nx, nz, color) {
+  for (let k = 0; k < 2; k++) glow.emit(x, y, z, { vx: nx * rand(2.5, 4) + rand(-0.5, 0.5), vy: rand(-0.3, 0.4), vz: nz * rand(2.5, 4) + rand(-0.5, 0.5), life: rand(0.2, 0.4), size: 0.3, end: 0.9, color });
+}
+function sprayHiss(pos) { if (!AC) return; const d = camera.position.distanceTo(pos); noise(AC.currentTime, 1.6, att(d, 0.08), 'highpass', 3500); }
+
+// ---------------------------------------------------------------- gang members
+const GANGSTATE = { hostile: {}, warT: 150, raidT: 200, spawnT: 0, cars: 0, groups: new Map() };
+function gangAlert(gid, pos, r, vsPlayer) {
+  for (const p of peds) if (p.alive && p.gang === gid && dist2(p.pos.x, p.pos.z, pos.x, pos.z) < r * r) { p.aggro = true; if (vsPlayer) p.foe = 'player'; if (p.state !== 'fight') p.state = 'fight'; p.h.gun.visible = true; }
+  if (vsPlayer) GANGSTATE.hostile[gid] = 45;
+}
+function spawnGangster(gid, x, z, state) {
+  const p = new Ped('gang', x, z, { look: gangLook(gid) }); p.gang = gid; p.health = 70; p.state = state || 'hang'; p.h.gun.visible = false;
+  if (GANGSTATE.hostile[gid] > 0) { p.aggro = true; p.foe = 'player'; p.state = 'fight'; p.h.gun.visible = true; }
+  return p;
+}
+function nearestFoe(p, range) {
+  let best = null, bd = range * range;
+  for (const q of peds) {
+    if (!q.alive || q === p) continue;
+    const rival = (q.kind === 'gang' && q.gang !== p.gang) || (q.kind === 'cop' && (p.copFight || q.gangFoe === p.gang));
+    if (!rival) continue;
+    const d = dist2(q.pos.x, q.pos.z, p.pos.x, p.pos.z); if (d < bd) { bd = d; best = q; }
+  }
+  return best;
+}
+function shootPed(p, dt, q, rate = 1, acc = 0.45, dmg = 14) {
+  p.heading = lerpAngle(p.heading, Math.atan2(q.pos.x - p.pos.x, q.pos.z - p.pos.z), 1 - Math.exp(-12 * dt));
+  p.shootT -= dt; if (p.shootT > 0) return;
+  p.shootT = rand(0.8, 1.4) / rate;
+  _m.set(0, -0.62, 0.32); p.h.g.updateMatrixWorld(true); p.h.armR.localToWorld(_m);
+  const d = Math.hypot(q.pos.x - p.pos.x, q.pos.z - p.pos.z), hit = Math.random() < clamp(acc - d * 0.01, 0.12, 0.6);
+  _hp.set(q.pos.x + (hit ? 0 : rand(-1.2, 1.2)), q.pos.y + 1.2 + (hit ? 0 : rand(-0.3, 0.8)), q.pos.z + (hit ? 0 : rand(-1.2, 1.2)));
+  addTracer(_m, _hp); glow.emit(_m.x, _m.y, _m.z, { life: 0.05, size: 0.6, end: 0.2, color: 0xffd080 });
+  SFX.shot('pistol', camera.position.distanceTo(p.pos)); gunshotEvent(p.pos, false);
+  if (hit) { _hv2.set(q.pos.x - p.pos.x, 0, q.pos.z - p.pos.z).normalize(); q.hurt(dmg, _hv2, 'npc'); if (q.kind === 'gang') { q.aggro = true; q.state = 'fight'; q.h.gun.visible = true; } if (q.kind === 'cop' && p.gang) q.gangFoe = p.gang; }
+}
+const _hv2 = new V3();
+// the AI for a gang member; returns true while aiming
+function gangAI(p, dt) {
+  const f = focusPos();
+  if (p.state === 'fight' || p.aggro) {
+    p.state = 'fight'; p.h.gun.visible = true;
+    // pick a target: the player if they're the problem, otherwise rivals or cops
+    let q = null, tp = null;
+    const pd = Math.hypot(f.x - p.pos.x, f.z - p.pos.z);
+    if (p.foe === 'player' && !player.dead && pd < 70) tp = f;
+    else { p.tgtT = (p.tgtT || 0) - dt; if (p.tgtT <= 0 || !p.tgt || !p.tgt.alive) { p.tgtT = 1; p.tgt = nearestFoe(p, p.warUntil > game.elapsed ? 80 : 45); } q = p.tgt; if (q) tp = q.pos; }
+    if (!tp) { p.calmT = (p.calmT || 0) + dt; if (p.calmT > 12) { p.aggro = false; p.state = 'hang'; p.calmT = 0; p.h.gun.visible = false; } p.civAIwalk(dt); return false; }
+    p.calmT = 0;
+    const sees = p.canSee(tp.x, tp.y + 1.2, tp.z, dt, 50), d = Math.hypot(tp.x - p.pos.x, tp.z - p.pos.z);
+    if (sees && d < 30) { if (q) shootPed(p, dt, q); else p.shootAt(dt, tp, !!player.car, 1.0, 0.5, 7); if (d > 10) p.moveToward(tp.x, tp.z, 1.5, dt); return true; }
+    let a = Math.atan2(tp.x - p.pos.x, tp.z - p.pos.z); if (p.stuckT > 0.6) { p.sideT = 1; p.side = Math.random() < 0.5 ? -1.3 : 1.3; p.stuckT = 0; } if (p.sideT > 0) { p.sideT -= dt; a += p.side; }
+    p.moveToward(p.pos.x + Math.sin(a) * 5, p.pos.z + Math.cos(a) * 5, 5.2, dt);
+    return false;
+  }
+  // provoked by the player pointing a gun at the crew, or a rival walking up
+  if (p.state === 'hang') {
+    const c = p.hangAt; if (!c) { p.state = 'walk'; return false; }
+    const d = p.moveToward(c.x, c.z, 1.4, dt);
+    if (d < 0.3) { p.heading = lerpAngle(p.heading, Math.atan2(c.cx - p.pos.x, c.cz - p.pos.z), 1 - Math.exp(-4 * dt)); p.speedNow = 0; }
+    p.rivalT = (p.rivalT || 0) - dt;
+    if (p.rivalT <= 0) { p.rivalT = 0.8; const r = nearestFoe(p, 28); if (r && r.kind === 'gang' && lineClear(p.pos.x, 1.6, p.pos.z, r.pos.x, 1.6, r.pos.z)) gangAlert(p.gang, p.pos, 25, false); }
+    return false;
+  }
+  if (p.state === 'tagwalk') {
+    const t = p.tagTarget; if (!t) { p.state = 'hang'; return false; }
+    p.walkT = (p.walkT || 0) + dt;
+    if (p.stuckT > 0.6) { p.stuckT = 0; p.sideT = 1.1; p.side = Math.random() < 0.5 ? -1.4 : 1.4; }
+    const dd = Math.hypot(t.standX - p.pos.x, t.standZ - p.pos.z); let a = Math.atan2(t.standX - p.pos.x, t.standZ - p.pos.z);
+    if (p.sideT > 0) { p.sideT -= dt; a += p.side; }
+    const d = p.sideT > 0 ? (p.moveToward(p.pos.x + Math.sin(a) * 3, p.pos.z + Math.cos(a) * 3, 1.8, dt), dd) : p.moveToward(t.standX, t.standZ, 1.8, dt);
+    if (p.walkT > 45) { p.state = 'hang'; p.tagTarget = null; p.walkT = 0; return false; }
+    if (d < 0.6) { p.state = 'tagging'; p.t = 0; p.walkT = 0; if (t.owner === 'player') { t.mat.opacity = 1; } }
+    return false;
+  }
+  if (p.state === 'tagging') {
+    const t = p.tagTarget; p.t += dt; p.heading = Math.atan2(-t.nx, -t.nz);
+    if (p.t > 0.25 && p.t - dt <= 0.25) sprayHiss(p.pos);
+    sprayMist(p.pos.x + Math.sin(p.heading) * 0.6, CURB + 1.6 + Math.sin(p.t * 5) * 0.4, p.pos.z + Math.cos(p.heading) * 0.6, -t.nx, -t.nz, GANGS[p.gang].color);
+    if (p.t > 1.5 && !p.flipped) { p.flipped = true; const was = t.owner; setTagOwner(t, p.gang, true); if (was === 'player' && dist2(f.x, f.z, t.x, t.z) < 160 * 160) toast(`<b style="color:${GANGS[p.gang].css}">${GANGS[p.gang].name}</b> re-tagged a wall on your turf!`, 3); }
+    if (p.flipped) t.fade = Math.min(1, (p.t - 1.5) / 2.5);
+    if (p.t > 4.2) { p.flipped = false; p.tagTarget = null; p.state = p.hangAt ? 'hang' : 'walk'; }
+    return false;
+  }
+  p.civAIwalk(dt);
+  return false;
+}
+function gangAfterAnimate(p) {
+  if (p.state === 'tagging') { const s = Math.sin(p.t * 9); p.h.armR.rotation.set(-1.6 + s * 0.25, 0, Math.cos(p.t * 7) * 0.3); }
+  else if (p.state === 'hang' && p.speedNow < 0.1) { const k = Math.sin(game.elapsed * 1.3 + p.pos.x); if (k > 0.6) p.h.armR.rotation.set(-0.9 - (k - 0.6) * 1.5, 0, -0.3); p.h.armL.rotation.set(-0.2, 0, 0.35); }
+}
+// keep crews on the corners of gang turf near the player; tagging, wars and raids
+function manageGangs(dt) {
+  if (game.state !== 'play' && game.state !== 'menu') return;
+  for (const id of GANG_IDS) GANGSTATE.hostile[id] = Math.max(0, (GANGSTATE.hostile[id] || 0) - dt);
+  for (const t of TAGS) if (t.fade < 1 && !SPRAY.tag) { t.fade = Math.min(1, t.fade + dt * 0.5); t.mat.opacity = t.fade; }
+  GANGSTATE.spawnT -= dt; if (GANGSTATE.spawnT > 0) return; GANGSTATE.spawnT = 0.5;
+  const f = focusPos(), G = GANGSTATE.groups;
+  let calm = 0; for (const p of peds) if (p.kind === 'gang' && p.alive && !p.aggro) calm++;
+  for (const gid of GANG_IDS) {
+    if (turfHeld(gid)) continue;
+    const [i0, i1, j0, j1] = GANGS[gid].area;
+    for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) {
+      const b = blocks[i][j], key = i * 100 + j, d2 = dist2(b.cx, b.cz, f.x, f.z), grp = G.get(key);
+      if (!grp && calm < 12 && d2 < 125 * 125 && d2 > 40 * 40 && !b.special && b.type !== 'park') {
+        const k = (i * 3 + j) % 4, [cx0, cz0] = cornerPos(i, j, k), cx = cx0 + (k === 1 || k === 2 ? -3 : 3), cz = cz0 + (k >= 2 ? -2 : 2);
+        if (dist2(cx, cz, f.x, f.z) < 40 * 40) continue;
+        const n = randi(2, 4), members = [];
+        for (let m = 0; m < n; m++) { const a = m / n * Math.PI * 2, x = cx + Math.sin(a) * 1.3, z = cz + Math.cos(a) * 1.3, p = spawnGangster(gid, x, z, 'hang'); p.hangAt = { x, z, cx, cz }; members.push(p); }
+        G.set(key, { gid, members, b, tagT: rand(20, 60) }); calm += n;
+      } else if (grp) {
+        grp.members = grp.members.filter(p => peds.includes(p));
+        if (d2 > 190 * 190 || !grp.members.length) { for (const p of grp.members) if (p.alive && !p.aggro) p.dispose(); G.delete(key); continue; }
+        // send a crew member to (re)tag a nearby wall now and then
+        grp.tagT -= 0.5;
+        if (grp.tagT <= 0) {
+          grp.tagT = rand(40, 90);
+          const idle = grp.members.find(p => p.alive && p.state === 'hang'); if (!idle) continue;
+          const cands = TAGS.filter(t => t.gang === gid && dist2(t.x, t.z, idle.pos.x, idle.pos.z) < 70 * 70);
+          const t = cands.find(q => q.owner === 'player') || (Math.random() < 0.4 ? pick(cands) : null);
+          if (t && !peds.some(q => q.tagTarget === t)) { idle.state = 'tagwalk'; idle.tagTarget = t; }
+        }
+      }
+    }
+  }
+  // drive-bys: gang cars cruising their turf
+  let gc = 0; for (const v of vehicles) if (v.gang && !v.dead) gc++;
+  if (gc < 2 && Math.random() < 0.15) {
+    const gid = gangOf(f.x, f.z) || pick(GANG_IDS), [i0, i1, j0, j1] = GANGS[gid].area;
+    if (!turfHeld(gid)) for (let tries = 0; tries < 8; tries++) {
+      const i = randi(i0, i1 + 1), j = randi(j0, j1 + 1), d = randi(0, 3); if (!validDir(i, j, d)) continue;
+      const s = laneSeg(i, j, d), tt = rand(4, s.len - 4), x = s.ax + s.dx * tt, z = s.az + s.dz * tt, dd = dist2(x, z, f.x, f.z);
+      if (dd < 80 * 80 || dd > 200 * 200 || vehicles.some(o => dist2(o.pos.x, o.pos.z, x, z) < 100)) continue;
+      const v = new Vehicle(Math.random() < 0.6 ? 'muscle' : 'sedan', x, z, Math.atan2(s.dx, s.dz), GANGS[gid].car);
+      v.driver = 'ai'; v.ai = { mode: 'traffic', seg: s, cruise: rand(9, 12) }; v.gang = gid; v.crew = 2; break;
+    }
+  }
+  // turf wars: a rival crew rolls up on a group near you
+  GANGSTATE.warT -= 0.5;
+  if (GANGSTATE.warT <= 0 && game.state === 'play') {
+    GANGSTATE.warT = 10;
+    const groups = [...G.values()].filter(g => g.members.some(p => p.alive) && dist2(g.b.cx, g.b.cz, f.x, f.z) < 140 * 140);
+    if (groups.length) {
+      const g = pick(groups), rival = pick(GANG_IDS.filter(x => x !== g.gid)), m0 = g.members[0].pos;
+      let sx = 0, sz = 0, bd = -1;
+      for (let k = 0; k < 8; k++) { const a = k / 8 * 6.28, x = m0.x + Math.sin(a) * 34, z = m0.z + Math.cos(a) * 34, d = dist2(x, z, f.x, f.z); if (Math.abs(x) < HALF && Math.abs(z) < HALF && d > bd) { bd = d; sx = x; sz = z; } }
+      if (bd > 28 * 28) {
+        GANGSTATE.warT = rand(150, 300);
+        for (let k = 0; k < 3; k++) { const p = spawnGangster(rival, sx + rand(-2, 2), sz + rand(-2, 2), 'fight'); p.aggro = true; p.h.gun.visible = true; p.tgt = g.members[k % g.members.length]; p.tgtT = 3; p.warUntil = game.elapsed + 90; p.runTo = null; }
+        toast(`<b style="color:${GANGS[rival].css}">${GANGS[rival].name}</b> are hitting <b style="color:${GANGS[g.gid].css}">${GANGS[g.gid].name}</b> turf!`, 3.5);
+      }
+    }
+  }
+  // raids on turf you've taken
+  GANGSTATE.raidT -= 0.5;
+  if (GANGSTATE.raidT <= 0 && game.state === 'play') {
+    GANGSTATE.raidT = rand(200, 360);
+    const mine = TAGS.filter(t => t.owner === 'player' && dist2(t.x, t.z, f.x, f.z) < 180 * 180 && dist2(t.x, t.z, f.x, f.z) > 35 * 35);
+    if (mine.length) {
+      const t = pick(mine), a = rand(0, 6.28);
+      for (let k = 0; k < 3; k++) { const p = spawnGangster(t.gang, t.standX + Math.sin(a) * 30 + rand(-2, 2), t.standZ + Math.cos(a) * 30 + rand(-2, 2), k === 0 ? 'tagwalk' : 'walk'); if (k === 0) p.tagTarget = t; }
+      textMsg('rosa', `${GANGS[t.gang].name} crew spotted heading for one of your tags. Defend your turf.`);
+    }
+  }
+}
+// gang members in a car get out and fight if you shoot at or ram it
+function gangCarHit(v) {
+  if (!v.gang || !v.crew || v.dead) return;
+  const [fx, fz] = v.fwd();
+  for (let k = 0; k < v.crew; k++) { const s = k ? 1 : -1, p = spawnGangster(v.gang, v.pos.x - fz * s * (v.t.W / 2 + 0.8), v.pos.z + fx * s * (v.t.W / 2 + 0.8), 'fight'); p.aggro = true; p.foe = 'player'; p.h.gun.visible = true; }
+  v.crew = 0; v.driver = null; v.ai = { mode: 'parked' }; GANGSTATE.hostile[v.gang] = 45;
+}
+
+// ---------------------------------------------------------------- reactions to the player
+const REACT = { t: 0 };
+function updateReactions(dt) {
+  REACT.t -= dt; if (REACT.t > 0 || game.state !== 'play' || player.dead) return; REACT.t = 0.2;
+  const p = player;
+  // pointing a gun at people
+  if (!p.car && p.weapon !== 'fist' && I.aim) {
+    const t = aimTarget(0.22, 28);
+    if (t && !t.mission) {
+      if (t.kind === 'civ' && t.state !== 'handsup' && t.state !== 'flee' && t.state !== 'calling' && t.state !== 'board') { t.state = 'handsup'; t.t = rand(2, 3.5); }
+      else if (t.kind === 'gang') { gangAlert(t.gang, t.pos, 30, true); }
+      else if (t.kind === 'cop' && wanted.stars === 0 && dist2(t.pos.x, t.pos.z, p.pos.x, p.pos.z) < 20 * 20) { crime('assaultCop', t.pos); t.aggro = true; }
+    }
+    // drivers of stopped cars you aim at bail out
+    camera.getWorldDirection(_ad2);
+    for (const v of vehicles) {
+      if (v.driver !== 'ai' || !v.ai || v.ai.mode !== 'traffic' || v.speed > 4 || v.t.police) continue;
+      const dx = v.pos.x - p.pos.x, dz = v.pos.z - p.pos.z, d = Math.hypot(dx, dz); if (d > 12 || d < 1) continue;
+      if ((dx * _ad2.x + dz * _ad2.z) / d > 0.93) { if (v.gang) gangCarHit(v); else bailOut(v); }
+    }
+  }
+}
+const _ad2 = new V3();
+function bailOut(v) {
+  if (v.driver !== 'ai' || !v.ai || v.ai.mode !== 'traffic') return;
+  const [fx, fz] = v.fwd(), c = new Ped('civ', v.pos.x - fz * (v.t.W / 2 + 0.7), v.pos.z + fx * (v.t.W / 2 + 0.7));
+  c.flee(player.pos, 12); v.driver = null; v.ai = null; v.throttle = 0; v.brake = 0; v.handbrake = true;
+}
+// gunfire near traffic: everyone floors it; stopped drivers may run for it
+function trafficPanic(pos, byPlayer) {
+  for (const v of vehicles) {
+    if (v.driver !== 'ai' || !v.ai || v.ai.mode !== 'traffic' || v.t.police) continue;
+    const d2 = dist2(v.pos.x, v.pos.z, pos.x, pos.z); if (d2 > 55 * 55) continue;
+    if (v.gang) { if (byPlayer && d2 < 30 * 30) gangCarHit(v); continue; }
+    if (d2 < 16 * 16 && v.speed < 3 && Math.random() < 0.45) bailOut(v); else v.ai.panicT = 6;
+  }
+}
+
+// ---------------------------------------------------------------- police: searching, roadblocks, gangs
+const SEARCH = { off: new Map() };
+function copTarget(o) {
+  const f = focusPos();
+  if (wanted.seen || wanted.stars === 0 || !wanted.lastSeen) return f;
+  // search around where you were last seen
+  let s = SEARCH.off.get(o); if (!s || game.elapsed > s.until) { const a = rand(0, 6.28), r = rand(0, searchRadius() * 0.7); s = { x: Math.sin(a) * r, z: Math.cos(a) * r, until: game.elapsed + rand(5, 9) }; SEARCH.off.set(o, s); }
+  _cpt.set(wanted.lastSeen.x + s.x, 0, wanted.lastSeen.z + s.z); return _cpt;
+}
+const _cpt = new V3();
+const searchRadius = () => 50 + wanted.stars * 22;
+function updatePoliceExtra(dt) {
+  const f = focusPos();
+  if (!wanted.lastSeen) wanted.lastSeen = new V3();
+  if (wanted.stars > 0 && (wanted.seen || wanted.lastSeenFresh)) { wanted.lastSeen.copy(f); wanted.lastSeenFresh = false; }
+  if (wanted.stars === 0) wanted.lastSeenFresh = true;
+  // outside the search zone the cops lose you twice as fast
+  if (wanted.stars > 0 && !wanted.seen && dist2(f.x, f.z, wanted.lastSeen.x, wanted.lastSeen.z) > searchRadius() ** 2) wanted.escapeT += dt;
+  $('stars').classList.toggle('search', wanted.stars > 0 && !wanted.seen);
+  // roadblocks ahead of you at 3+ stars
+  wanted.rbT = (wanted.rbT || 25) - dt;
+  if (wanted.stars >= 3 && player.car && player.car.speed > 12 && wanted.rbT <= 0) { wanted.rbT = rand(35, 55); spawnRoadblock(); }
+  if (wanted.stars === 0 && ROADBLOCKS.length) clearRoadblocks();
+  for (let k = ROADBLOCKS.length - 1; k >= 0; k--) { const r = ROADBLOCKS[k]; if (dist2(r.x, r.z, f.x, f.z) > 260 * 260) { for (const v of r.cars) v.dispose(); ROADBLOCKS.splice(k, 1); } }
+  // patrol cars respond to gang shootouts
+  REACT.respT = (REACT.respT || 0) - dt;
+  if (REACT.respT <= 0) {
+    REACT.respT = 1.5;
+    const fighter = peds.find(p => p.alive && p.kind === 'gang' && p.state === 'fight' && p.aggro && dist2(p.pos.x, p.pos.z, f.x, f.z) < 150 * 150);
+    if (fighter) {
+      for (const p of peds) if (p.kind === 'cop' && p.alive && !p.aggro && dist2(p.pos.x, p.pos.z, fighter.pos.x, fighter.pos.z) < 45 * 45) p.gangFoe = fighter.gang;
+      const responding = vehicles.filter(v => v.ai && v.ai.respond).length;
+      if (responding < 1) {
+        const car = vehicles.find(v => v.t.police && v.ai && v.ai.mode === 'traffic' && v.copsInside > 0 && dist2(v.pos.x, v.pos.z, fighter.pos.x, fighter.pos.z) < 140 * 140);
+        if (car) { const tx = fighter.pos.x, tz = fighter.pos.z, gid = fighter.gang; car.siren = true; car.ai = { mode: 'scripted', respond: true, drive: (v, dt2) => { navTo(v, tx, tz, dt2, 18); if (dist2(v.pos.x, v.pos.z, tx, tz) < 22 * 22) { v.throttle = 0; v.brake = 1; if (Math.abs(v.vF) < 2) { const before = peds.length; deployCops(v); for (let k = before; k < peds.length; k++) peds[k].gangFoe = gid; } } } }; }
+      }
+    }
+  }
+}
+// cops fight gang members who are shooting when you're not wanted
+function copVsGang(p, dt) {
+  if (!p.gangFoe) return null;
+  p.tgtT = (p.tgtT || 0) - dt;
+  if (p.tgtT <= 0 || !p.tgt || !p.tgt.alive) { p.tgtT = 1; let best = null, bd = 50 * 50; for (const q of peds) if (q.alive && q.kind === 'gang' && q.gang === p.gangFoe && q.aggro) { const d = dist2(q.pos.x, q.pos.z, p.pos.x, p.pos.z); if (d < bd) { bd = d; best = q; } } p.tgt = best; if (!best) p.gangFoe = null; }
+  const q = p.tgt; if (!q) return null;
+  const sees = p.canSee(q.pos.x, q.pos.y + 1.2, q.pos.z, dt, 50), d = Math.hypot(q.pos.x - p.pos.x, q.pos.z - p.pos.z);
+  if (sees && d < 30) { shootPed(p, dt, q, 1.1, 0.5, 16); return true; }
+  p.moveToward(q.pos.x, q.pos.z, 5, dt); return false;
+}
+const ROADBLOCKS = [];
+function spawnRoadblock() {
+  const v = player.car, fx = Math.sin(v.heading), fz = Math.cos(v.heading);
+  // the junction ~2 blocks ahead in the direction you're heading
+  const ax = Math.abs(fx) > Math.abs(fz), dir = ax ? [Math.sign(fx), 0] : [0, Math.sign(fz)];
+  let i = nodeOf(v.pos.x), j = nodeOf(v.pos.z);
+  if (ax) i = clamp(Math.round((v.pos.x + HALF) / CELL) + dir[0] * 2, 1, N - 1); else j = clamp(Math.round((v.pos.z + HALF) / CELL) + dir[1] * 2, 1, N - 1);
+  if (ax) j = clamp(Math.round((v.pos.z + HALF) / CELL), 0, N); else i = clamp(Math.round((v.pos.x + HALF) / CELL), 0, N);
+  const nx = nodeX(i), nz = nodeX(j), bx = nx - dir[0] * (ROAD / 2 + 6), bz = nz - dir[1] * (ROAD / 2 + 6);
+  const f = focusPos(); if (dist2(bx, bz, f.x, f.z) < 70 * 70 || dist2(bx, bz, f.x, f.z) > 200 * 200) return;
+  const cars = [];
+  for (const s of [-1, 1]) {
+    const x = bx + (ax ? 0 : s * 3.6), z = bz + (ax ? s * 3.6 : 0), h = Math.atan2(dir[0], dir[1]) + Math.PI / 2 + s * 0.25;
+    if (vehicles.some(o => dist2(o.pos.x, o.pos.z, x, z) < 16)) continue;
+    const c = new Vehicle('police', x, z, h); c.driver = 'ai'; c.ai = { mode: 'parked' }; c.siren = true; c.persistent = true; c.roadblock = true; cars.push(c);
+    for (let k = 0; k < 2; k++) { const cp = new Ped('cop', x - dir[0] * 3 + (ax ? 0 : s * 1.2) + (ax ? (k - 0.5) * 2 : 0), z - dir[1] * 3 + (ax ? s * 1.2 : 0) + (ax ? 0 : (k - 0.5) * 2)); cp.state = 'chase'; cp.aggro = wanted.stars >= 2; }
+  }
+  if (cars.length) { ROADBLOCKS.push({ x: bx, z: bz, cars }); toast('<b>Roadblock</b> ahead!', 2); }
+}
+function clearRoadblocks() { for (const r of ROADBLOCKS) for (const c of r.cars) { c.persistent = false; c.siren = false; } ROADBLOCKS.length = 0; }
+
+// ---------------------------------------------------------------- map overlays
+function drawTurfOverlay(g, toXY, scale, big) {
+  for (const gid of GANG_IDS) {
+    const [i0, i1, j0, j1] = GANGS[gid].area, held = turfHeld(gid);
+    const x0 = blockC(i0) - CELL / 2, x1 = blockC(i1) + CELL / 2, z0 = blockC(j0) - CELL / 2, z1 = blockC(j1) + CELL / 2;
+    const pts = [[x0, z0], [x1, z0], [x1, z1], [x0, z1]].map(([x, z]) => toXY(x, z));
+    g.beginPath(); pts.forEach(([x, y], k) => k ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath();
+    g.fillStyle = held ? 'rgba(34,228,255,.13)' : hexA(GANGS[gid].color, big ? 0.16 : 0.12); g.fill();
+    g.strokeStyle = held ? 'rgba(34,228,255,.6)' : hexA(GANGS[gid].color, 0.55); g.lineWidth = big ? Math.max(1.5, scale * 2.5) : 1.5; g.setLineDash(big ? [scale * 8, scale * 6] : [5, 4]); g.stroke(); g.setLineDash([]);
+    if (big) {
+      const [cx, cy] = toXY((x0 + x1) / 2, (z0 + z1) / 2);
+      g.font = `800 ${Math.max(11, scale * 22)}px Inter, sans-serif`; g.textAlign = 'center'; g.fillStyle = held ? '#22e4ff' : GANGS[gid].css; g.globalAlpha = 0.85;
+      g.fillText(held ? 'EON CREW' : GANGS[gid].name.toUpperCase(), cx, cy); g.globalAlpha = 1;
+    }
+  }
+}
+const hexA = (c, a) => `rgba(${c >> 16 & 255},${c >> 8 & 255},${c & 255},${a})`;
+function drawSearchZone(g, toXY, ppm) {
+  if (!(wanted.stars > 0 && !wanted.seen && wanted.lastSeen)) return;
+  const [x, y] = toXY(wanted.lastSeen.x, wanted.lastSeen.z), r = searchRadius() * ppm, ph = Math.floor(game.elapsed * 2) % 2;
+  g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fillStyle = ph ? 'rgba(255,60,60,.16)' : 'rgba(60,110,255,.16)'; g.fill();
+  g.strokeStyle = ph ? 'rgba(255,80,80,.6)' : 'rgba(80,130,255,.6)'; g.lineWidth = 2; g.stroke();
+}
+
+// ---------------------------------------------------------------- glue
+function buildStreetLife() { buildSignals(); buildTags(); }
+function updateStreetLife(dt) { updateSignals(dt); updateReactions(dt); updateSpray(dt); manageGangs(dt); if (game.state === 'play') updatePoliceExtra(dt); }
+function resetStreetLife(save) {
+  for (const t of TAGS) setTagOwner(t, t.gang, false);
+  if (save && Array.isArray(save.tags)) for (const id of save.tags) { const t = TAGS[id]; if (t) setTagOwner(t, 'player', false); }
+  for (const g of GANGSTATE.groups.values()) for (const p of g.members) if (peds.includes(p)) p.dispose();
+  GANGSTATE.groups.clear(); for (const id of GANG_IDS) GANGSTATE.hostile[id] = 0;
+  GANGSTATE.warT = rand(120, 240); GANGSTATE.raidT = rand(200, 300); SPRAY.tag = null; clearRoadblocks();
+  if (wanted.lastSeen) wanted.lastSeen.set(0, 0, 0);
+}
 
 </script>
 </body>
