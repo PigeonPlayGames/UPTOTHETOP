@@ -366,6 +366,7 @@ body.touch #saveIcon{bottom:auto;top:44px;right:50%;transform:translateX(50%)}
     <b style="color:#ff9a3d">EON 24/7</b><span>A walk-in store (7 on the map). Buy snacks for health, or aim a gun at the cashier to empty the till.</span>
     <b style="color:#2ee06a">GANGS</b><span>The Serpents, Westside Kings and Crows hold turf (shaded on the map). Leave them alone and they leave you alone. Point a gun at them and it's war. Walk up to a gang tag and press E to spray over it. Spray every tag in a turf to take it for the Eon crew. Expect them to come back and re-tag it.</span>
     <b style="color:#ff5c5c">POLICE</b><span>When the cops lose sight of you, the stars flash and they search the area where you were last seen (circle on the map). Get out of the circle and stay hidden to escape. At 3 stars they set up roadblocks. Witnesses will phone the police.</span>
+    <b style="color:#ffcf6b">SUNSET ISLE</b><span>Take the Eon Bay Bridge east out of the city to a hilly island with a harbour village, villas, beaches, a marina and a lighthouse. Try the Hill Climb time trial (H on the map) and the Lighthouse Lookout telescope.</span>
     <b style="color:#2f8bff">METRO</b><span>Elevated railway around the seafront. Walk up to a station (T on the map) and pay $5 to ride to another station. While riding, press E to fast-forward or Esc to skip.</span>
     <b style="color:#5cff8a">$</b><span>Businesses for sale. Buy them to earn money every hour, plus a perk. Collect your earnings in person.</span>
     <b style="color:var(--cyan)">M</b><span>Eon Motors, next to the safehouse — buy any car, including the Badlander.</span>
@@ -806,6 +807,7 @@ function setRadio(on) { if (on && !radio.on && AC) { radio.next = AC.currentTime
 // =====================================================================
 const N = 9, BLOCK = 64, ROAD = 16, CELL = BLOCK + ROAD, HALF = N * CELL / 2, CURB = 0.22, SIDEW = 4, LANE = 3.8;
 const LIMIT = HALF + 34;
+const BRIDGE_Z = -40;   // the Eon Bay Bridge leaves the city along this road (east side)
 const roadC = i => -HALF + i * CELL;
 const blockC = i => -HALF + i * CELL + CELL / 2;
 const cellOf = x => Math.floor((x + HALF) / CELL);
@@ -1209,10 +1211,11 @@ function generateCity() {
   for (let k = 0; k < 64; k++) {
     const side = k % 4, t = sr(-HALF, HALF), off = 387 + (sr(14, 26) - 14) * 0.4; // seaward of the metro viaduct (381 ± 2.3)
     const x = side === 0 ? t : side === 1 ? t : side === 2 ? off : -off, z = side === 0 ? off : side === 1 ? -off : t;
-    const h = sr(7, 11); bPalmT.add(x, 0, z, 1, h, 1, 0); bPalmL.add(x, h, z, 1, 1, 1, sr(0, 6));
+    const h = sr(7, 11), rot = sr(0, 6); if (x > HALF && Math.abs(z - BRIDGE_Z) < 11) continue; bPalmT.add(x, 0, z, 1, h, 1, 0); bPalmL.add(x, h, z, 1, 1, 1, rot);
   }
   const W2 = (LIMIT + 1) * 2;
-  [[0, LIMIT + 0.5, W2, 1], [0, -LIMIT - 0.5, W2, 1], [LIMIT + 0.5, 0, 1, W2], [-LIMIT - 0.5, 0, 1, W2]].forEach(([x, z, w, d]) => bProps.add(x, 0, z, w, 1.1, d, 0, 0xcfc8b8));
+  const gN = (LIMIT + 1) - (BRIDGE_Z + 8), gS = (BRIDGE_Z - 8) + (LIMIT + 1);  // gap in the east seawall for the bridge road
+  [[0, LIMIT + 0.5, W2, 1], [0, -LIMIT - 0.5, W2, 1], [LIMIT + 0.5, BRIDGE_Z + 8 + gN / 2, 1, gN], [LIMIT + 0.5, BRIDGE_Z - 8 - gS / 2, 1, gS], [-LIMIT - 0.5, 0, 1, W2]].forEach(([x, z, w, d]) => bProps.add(x, 0, z, w, 1.1, d, 0, 0xcfc8b8));
 
   decorateBuildings();
   [bBuildings, bSidewalk, bGrass, bPath, bLotTop, bProps, bDash, bWhite, bNeon, bTrunk, bFoliage, bPalmT, bPalmL, bTank, bDeco].forEach(b => b.build());
@@ -1273,7 +1276,7 @@ function knockLamp(L) {
 
 // ---------------------------------------------------------------- queries
 function blockAt(x, z) { const i = cellOf(x), j = cellOf(z); return (i < 0 || j < 0 || i >= N || j >= N) ? null : blocks[i][j]; }
-function groundAt(x, z) { const b = blockAt(x, z); return (b && Math.abs(x - b.cx) < BLOCK / 2 && Math.abs(z - b.cz) < BLOCK / 2) ? CURB : 0; }
+function groundAt(x, z) { if (x > HALF + 8 && (x > LIMIT || Math.abs(z - BRIDGE_Z) < 6.5)) return groundOuter(x, z); const b = blockAt(x, z); return (b && Math.abs(x - b.cx) < BLOCK / 2 && Math.abs(z - b.cz) < BLOCK / 2) ? CURB : 0; }
 function onRoad(x, z) { return groundAt(x, z) === 0 && Math.abs(x) < HALF + ROAD / 2 && Math.abs(z) < HALF + ROAD / 2; }
 const _hit = { nx: 0, nz: 0, depth: 0 };
 // push a circle (p.x, p.z, radius r) out of static geometry. Returns hit info or null.
@@ -1306,6 +1309,7 @@ function collideCircle(p, r, y = 0, withLamps = true) {
     }
   }
   { const oh = collideOuter(p, r, y); if (oh) hit = oh; }
+  { const ih = collideIsland(p, r, y); if (ih) hit = ih; if (ISL.handled) return hit; }
   if (p.x > LIMIT - r) { p.x = LIMIT - r; hit = _hit; _hit.nx = -1; _hit.nz = 0; _hit.depth = 0.5; }
   if (p.x < -LIMIT + r) { p.x = -LIMIT + r; hit = _hit; _hit.nx = 1; _hit.nz = 0; _hit.depth = 0.5; }
   if (p.z > LIMIT - r) { p.z = LIMIT - r; hit = _hit; _hit.nx = 0; _hit.nz = -1; _hit.depth = 0.5; }
@@ -1378,7 +1382,7 @@ function updateSky(focus) {
   _c2.copy(SKY.nightHor).lerp(SKY.dayHor, day).lerp(SKY.duskHor, dusk * 0.8);
   skyUniforms.top.value.copy(_c1); skyUniforms.hor.value.copy(_c2);
   scene.fog.color.copy(_c2).lerp(_c1, 0.15);
-  scene.fog.near = lerp(70, 140, day); scene.fog.far = lerp(340, 560, day);
+  scene.fog.near = lerp(80, 170, day); scene.fog.far = lerp(380, 760, day);
   const up = el > -0.05;
   sun.intensity = up ? lerp(0.2, 2.6, day) * (1 - dusk * 0.35) : 0.32;
   sun.color.setRGB(1, lerp(0.62, 0.97, day), lerp(0.42, 0.92, day));
@@ -1914,7 +1918,7 @@ class Vehicle {
     const ox = fx * this.cOff, oz = fz * this.cOff;
     const rF = rampHeight(this.pos.x + ox, this.pos.z + oz), hitF = _rampHit, rR = rampHeight(this.pos.x - ox, this.pos.z - oz), hitR = _rampHit;
     const gF = Math.max(groundAt(this.pos.x + ox, this.pos.z + oz), rF), gR = Math.max(groundAt(this.pos.x - ox, this.pos.z - oz), rR);
-    const ramp = hitF || hitR, gy = ramp ? (gF + gR) / 2 : Math.max(gF, gR);
+    const ramp = hitF || hitR, slope = ramp || this.pos.x > HALF + 8, gy = slope ? (gF + gR) / 2 : Math.max(gF, gR);
     if (this.air) {
       this.vy -= 18 * dt; this.pos.y += this.vy * dt; this.airT += dt;
       this.pitch = lerp(this.pitch, clamp(Math.atan2(this.vy, Math.max(6, Math.abs(this.vF))) * 0.8, -0.4, 0.35), clamp(dt * 1.6, 0, 1));
@@ -1941,8 +1945,8 @@ class Vehicle {
       this.air = true; this.airT = 0; this.vy = Math.max(0, this.gvy); this.airHit = false;
       if (this === player.car && this.rampRef) stuntStart(this, this.rampRef);
     } else {
-      this.pos.y = ramp ? gy : lerp(this.pos.y, gy, clamp(dt * 12, 0, 1));
-      this.pitch = lerp(this.pitch, ramp ? Math.atan2(gF - gR, this.cOff * 2) : 0, clamp(dt * 16, 0, 1));
+      this.pos.y = slope ? gy : lerp(this.pos.y, gy, clamp(dt * 12, 0, 1));
+      this.pitch = lerp(this.pitch, slope ? Math.atan2(gF - gR, this.cOff * 2) : 0, clamp(dt * 16, 0, 1));
       this.gvy = (this.pos.y - prevY) / Math.max(dt, 1e-4);
     }
     this.rampRef = ramp || null;
@@ -2512,6 +2516,7 @@ function trafficDrive(v, dt) {
 function honkAt(v) { if (!AC) return; const d = camera.position.distanceTo(v.pos); const t = AC.currentTime; const g = att(d, 0.12); tone('square', 370, t, 0.35, g, null, 1300); tone('square', 466, t, 0.35, g, null, 1300); }
 function navTo(v, tx, tz, dt, maxSpeed) {
   const ai = v.ai;
+  const orr = outerRoute(v, tx, tz); if (orr) { tx = orr.x; tz = orr.z; if (orr.direct) { ai.navT = 1; ai.direct = true; ai.node = null; } }
   if (ai.revT > 0) { ai.revT -= dt; v.throttle = 0; v.brake = 1; v.rev = true; v.steer = -ai.revSteer; return; }
   v.rev = false;
   ai.navT = (ai.navT || 0) - dt;
@@ -2743,6 +2748,7 @@ function clearWanted(silent) {
   for (const p of peds) if (p.kind === 'cop') { p.aggro = false; p.state = 'walk'; p.path = null; }
 }
 function spawnPoliceCar() {
+  if (focusPos().x > HALF + 40) { spawnIslandPolice(); return; }
   const type = wanted.stars >= 4 && Math.random() < 0.4 ? 'swat' : 'police';
   const r = spawnRoadCar(type, 100, 175, true);
   if (!r) return;
@@ -3261,7 +3267,7 @@ function newGame(save) {
   const h = player.human; h.fall = 0; h.body.rotation.set(0, 0, 0); h.body.position.y = 0; h.g.visible = true;
   const safe = POI.find(o => o.type === 'safe').pos;
   const spawn = new V3(safe.x, 0, safe.z - 3.5); let yaw = Math.PI;
-  if (save && Array.isArray(save.pos)) { _cp.set(clamp(+save.pos[0] || 0, -LIMIT + 2, LIMIT - 2), 0, clamp(+save.pos[1] || 0, -LIMIT + 2, LIMIT - 2)); collideCircle(_cp, 1.2, 0.5); spawn.set(_cp.x, 0, _cp.z); yaw = +save.heading || 0; }
+  if (save && Array.isArray(save.pos)) { const sx = +save.pos[0] || 0, sz = +save.pos[1] || 0; if (isLand(sx, sz)) _cp.set(sx, 0, sz); else _cp.set(clamp(sx, -LIMIT + 2, LIMIT - 2), 0, clamp(sz, -LIMIT + 2, LIMIT - 2)); collideCircle(_cp, 1.2, 0.5); spawn.set(_cp.x, 0, _cp.z); yaw = +save.heading || 0; }
   spawn.y = groundAt(spawn.x, spawn.z);
   player.pos.copy(spawn); player.heading = yaw; cam.yaw = yaw; cam.pitch = -0.15; cam.lock = null;
   clearWanted(true);
@@ -3339,11 +3345,13 @@ function wireMenus() {
 }
 
 // ---------------------------------------------------------------- minimap
-const MAPW = (LIMIT + 50) * 2, MAPPX = 1024, MS = MAPPX / MAPW;
+const MAPCX = 360, MAPW = 1640, MAPPX = 2048, MS = MAPPX / MAPW;
+const BIGZ = 520;   // the big map shows z in [-BIGZ, BIGZ] (a wide crop of the square map canvas)
+const mapX = x => (x - MAPCX + MAPW / 2) * MS, mapZ = z => (z + MAPW / 2) * MS;
 const mapCanvas = document.createElement('canvas'); mapCanvas.width = mapCanvas.height = MAPPX;
 function buildMapCanvas() {
   const g = mapCanvas.getContext('2d'), w = x => (x + MAPW / 2) * MS;
-  g.fillStyle = '#1b4660'; g.fillRect(0, 0, MAPPX, MAPPX);
+  g.fillStyle = '#1b4660'; g.fillRect(0, 0, MAPPX, MAPPX); g.save(); g.translate(-MAPCX * MS, 0);
   g.fillStyle = '#c9b27a'; g.fillRect(w(-LIMIT - 10), w(-LIMIT - 10), (LIMIT + 10) * 2 * MS, (LIMIT + 10) * 2 * MS);
   g.fillStyle = '#8d929b'; g.fillRect(w(-HALF - 8), w(-HALF - 8), (HALF * 2 + 16) * MS, (HALF * 2 + 16) * MS);
   for (const col of blocks) for (const b of col) {
@@ -3354,6 +3362,7 @@ function buildMapCanvas() {
     if (b.special === 'hospital') { g.fillStyle = '#ff4d4d'; g.fillRect(w(b.cx) - 6, w(b.cz) - 2, 12, 4); g.fillRect(w(b.cx) - 2, w(b.cz) - 6, 4, 12); }
     if (b.special === 'police') { g.fillStyle = '#4d8bff'; g.beginPath(); g.arc(w(b.cx), w(b.cz), 5, 0, 7); g.fill(); }
   }
+  g.restore();
 }
 function drawMinimap() {
   const c = $('minimap'), g = c.getContext('2d'), S = c.width, R = S / 2, f = focusPos();
@@ -3363,7 +3372,7 @@ function drawMinimap() {
   g.clearRect(0, 0, S, S); g.save();
   g.beginPath(); g.arc(R, R, R, 0, Math.PI * 2); g.clip();
   g.fillStyle = '#1b4660'; g.fillRect(0, 0, S, S);
-  g.save(); g.translate(R, R); g.rotate(th); g.scale(ppm / MS, ppm / MS); g.translate(-(f.x + MAPW / 2) * MS, -(f.z + MAPW / 2) * MS);
+  g.save(); g.translate(R, R); g.rotate(th); g.scale(ppm / MS, ppm / MS); g.translate(-(f.x - MAPCX + MAPW / 2) * MS, -(f.z + MAPW / 2) * MS);
   g.drawImage(mapCanvas, 0, 0); g.restore();
   const toS = (x, z) => { const dx = (x - f.x) * ppm, dz = (z - f.z) * ppm; return [R + dx * co - dz * si, R + dx * si + dz * co]; };
   drawTurfOverlay(g, toS, 1, false); drawSearchZone(g, toS, ppm);
@@ -3506,7 +3515,7 @@ function simulate(dt) {
   updatePickups(dt);
   for (const o of POI) animMarker(o.marker, game.elapsed);
   updateClub(dt);
-  updateWeather(dt); updateHeli(dt); updateCityLife(dt); updateMetro(dt); updateInteriors(dt); updateStreetLife(dt); updateAudio2(dt);
+  updateWeather(dt); updateHeli(dt); updateCityLife(dt); updateMetro(dt); updateInteriors(dt); updateStreetLife(dt); updateAudio2(dt); updateIslandLife(dt);
   if (mission) { for (const mk of mission.markers) animMarker(mk, game.elapsed); }
   smoke.update(dt); glow.update(dt); updateTracers(dt);
   flash.intensity *= Math.exp(-dt * 9);
@@ -3590,10 +3599,11 @@ function boot() {
   buildMetro();
   buildInteriors();
   buildStreetLife();
+  buildIsland();
   loadGlbCars();
   migrateLegacy();
   placeWorldPickups();
-  buildMapCanvas(); drawMetroOnMap();
+  buildMapCanvas(); drawMetroOnMap(); drawIslandOnMap();
   wireMenus();
   wireSettings();
   applyQuality();
@@ -3604,7 +3614,7 @@ function boot() {
   showMenu();
   requestAnimationFrame(frame);
 }
-window.__eon = { game, player, vehicles, peds, wanted, POI, blocks, startMission, newGame, setStars, crime, I, get mission() { return mission; }, endMission, enterVehicle, exitVehicle, cam, settings, renderer, camera, mouse, get glbParts() { return glbParts; }, playerFire, switchWeapon, simulate, openShop, closeShop, pickups, updateVehicles, keys, get chips() { return chips; }, openMap, closeMap, startSide, saveTo, readSlot, get gps() { return gps; }, setWaypoint, get menuMusic() { return menuMusic; }, storeCar, openGarage, touch, buildSave, get STORY() { return STORY; }, get meet() { return meet; }, openPhone, closePhone, spotOf, get SPOTS() { return SPOTS; }, get CLUB() { return CLUB; }, get heli() { return heli; }, get weather() { return weather; }, get dynRes() { return dynRes; }, get navEl() { return navEl; }, get mapCursor() { return mapCursor; }, updateSky, heliSees, lineClear, get RAMPS() { return RAMPS; }, Vehicle, get BIZ() { return BIZ; }, get DEALER() { return DEALER; }, get stunt() { return stunt; }, get METRO() { return METRO; }, get AC() { return AC; }, get A2() { return A2; }, SFX, get radio() { return radio; }, STATIONS, Human, randomCivLook, get CAST() { return CAST; }, get PLAYER_LOOK() { return PLAYER_LOOK; }, get GANGS() { return GANGS; }, get TAGS() { return TAGS; }, get GANGSTATE() { return GANGSTATE; }, get ROADBLOCKS() { return ROADBLOCKS; }, get SIG() { return SIG; }, sigState, spawnGangster, gangAlert, spawnRoadblock, get witness() { return witness; }, copTarget, get REACT() { return REACT; }, get TOWER() { return TOWER; }, get STORE() { return STORE; }, rideLift, useScope, surfaceAt, get glbParts() { return glbParts; }, startRide, metroAt, owns: id => owns(id), buildSave, saveTo, readSlot, get POIs() { return POI; }, tick(n, dt = 1 / 60) { for (let i = 0; i < n; i++) { if (game.state === 'play') { readInput(dt, !!player.car); playStep(dt); } else if (game.state === 'down') { simulate(dt); updateDown(dt); } } } };
+window.__eon = { game, player, vehicles, peds, wanted, POI, blocks, startMission, newGame, setStars, crime, I, get mission() { return mission; }, endMission, enterVehicle, exitVehicle, cam, settings, renderer, camera, mouse, get glbParts() { return glbParts; }, playerFire, switchWeapon, simulate, openShop, closeShop, pickups, updateVehicles, keys, get chips() { return chips; }, openMap, closeMap, startSide, saveTo, readSlot, get gps() { return gps; }, setWaypoint, get menuMusic() { return menuMusic; }, storeCar, openGarage, touch, buildSave, get STORY() { return STORY; }, get meet() { return meet; }, openPhone, closePhone, spotOf, get SPOTS() { return SPOTS; }, get CLUB() { return CLUB; }, get heli() { return heli; }, get weather() { return weather; }, get dynRes() { return dynRes; }, get navEl() { return navEl; }, get mapCursor() { return mapCursor; }, updateSky, heliSees, lineClear, get RAMPS() { return RAMPS; }, Vehicle, get BIZ() { return BIZ; }, get DEALER() { return DEALER; }, get stunt() { return stunt; }, get METRO() { return METRO; }, get ISL() { return ISL; }, scene, get V3() { return V3; }, islandH, isLand, startHillClimb, groundAt, setWaypoint, clearWaypoint, get gps() { return gps; }, get mission() { return mission; }, get AC() { return AC; }, get A2() { return A2; }, SFX, get radio() { return radio; }, STATIONS, Human, randomCivLook, get CAST() { return CAST; }, get PLAYER_LOOK() { return PLAYER_LOOK; }, get GANGS() { return GANGS; }, get TAGS() { return TAGS; }, get GANGSTATE() { return GANGSTATE; }, get ROADBLOCKS() { return ROADBLOCKS; }, get SIG() { return SIG; }, sigState, spawnGangster, gangAlert, spawnRoadblock, get witness() { return witness; }, copTarget, get REACT() { return REACT; }, get TOWER() { return TOWER; }, get STORE() { return STORE; }, rideLift, useScope, surfaceAt, get glbParts() { return glbParts; }, startRide, metroAt, owns: id => owns(id), buildSave, saveTo, readSlot, get POIs() { return POI; }, tick(n, dt = 1 / 60) { for (let i = 0; i < n; i++) { if (game.state === 'play') { readInput(dt, !!player.car); playStep(dt); } else if (game.state === 'down') { simulate(dt); updateDown(dt); } } } };
 requestAnimationFrame(() => setTimeout(() => {
   try { boot(); }
   catch (e) { console.error(e); $('loading').innerHTML = '<div style="max-width:80vw;text-align:center;line-height:1.4">Eon City could not start on this device.<br><small style="font-family:var(--ui);letter-spacing:0">' + (e && e.message || e) + '</small></div>'; }
@@ -3774,6 +3784,12 @@ function updateGPS(dt) {
   const tg = gpsTarget(); if (!tg) { gps.path = []; return; }
   gps.color = tg.color;
   if (dist2(f.x, f.z, tg.x, tg.z) < 45 * 45) { gps.path = [[f.x, f.z], [tg.x, tg.z]]; return; }
+  const go = gpsOuter(f, tg);
+  if (go && !go.from && go.to === tg) { gps.path = [[f.x, f.z], [tg.x, tg.z]]; return; }
+  if (go) { const sub = gpsGrid(go.from || f, go.to); gps.path = go.pre.concat(sub).concat(go.post); return; }
+  gps.path = gpsGrid(f, tg);
+}
+function gpsGrid(f, tg) {
   const F = bfsField(nodeOf(tg.x), nodeOf(tg.z)), idx = (i, j) => F[i * (N + 1) + j];
   const ci = clamp(cellOf(f.x), 0, N - 1), cj = clamp(cellOf(f.z), 0, N - 1);
   const h = player.car ? player.car.heading : cam.yaw, hx = Math.sin(h), hz = Math.cos(h);
@@ -3791,8 +3807,9 @@ function updateGPS(dt) {
   }
   // skip the last junction if the target is closer to the one before it
   if (path.length > 3) { const a = path[path.length - 2], b = path[path.length - 1]; if (dist2(a[0], a[1], tg.x, tg.z) < dist2(b[0], b[1], tg.x, tg.z) && (a[0] === tg.x || a[1] === tg.z || Math.abs(a[0] - tg.x) < 12 || Math.abs(a[1] - tg.z) < 12)) path.pop(); }
-  path.push([tg.x, tg.z]); gps.path = path;
+  path.push([tg.x, tg.z]); return path;
 }
+
 function openMap() {
   if (game.state !== 'play') return;
   game.state = 'map'; if (isLocked()) { game.ignoreUnlock = true; document.exitPointerLock(); }
@@ -3803,20 +3820,21 @@ function openMap() {
 }
 function closeMap() { $('bigmap').classList.add('hidden'); if (game.state === 'map') { game.state = 'play'; setVis('touchUI', touchMode); lockPointer(); } }
 function sizeBigMap() {
-  const c = $('bigmapC'), sz = Math.max(200, Math.floor(Math.min(innerWidth * 0.94, innerHeight - 140))), dpr = Math.min(2, devicePixelRatio || 1);
-  c.style.width = c.style.height = sz + 'px'; c.width = c.height = Math.floor(sz * dpr);
+  const c = $('bigmapC'), ar = MAPW / (BIGZ * 2), dpr = Math.min(2, devicePixelRatio || 1);
+  let w = Math.floor(innerWidth * 0.94), h = Math.floor(w / ar); if (h > innerHeight - 140) { h = Math.max(150, innerHeight - 140); w = Math.floor(h * ar); }
+  c.style.width = w + 'px'; c.style.height = h + 'px'; c.width = Math.floor(w * dpr); c.height = Math.floor(h * dpr);
 }
 function mapInput() { const gp = pollGamepad(); if (pressed.KeyM || pressed.Escape || (gp && (gpPressed[1] || gpPressed[8]))) closeMap(); for (const k in pressed) delete pressed[k]; }
 $('bigmapC').addEventListener('pointerdown', e => {
   const r = e.currentTarget.getBoundingClientRect();
-  const x = (e.clientX - r.left) / r.width * MAPW - MAPW / 2, z = (e.clientY - r.top) / r.height * MAPW - MAPW / 2;
-  if (Math.abs(x) > LIMIT || Math.abs(z) > LIMIT) return;
+  const x = (e.clientX - r.left) / r.width * MAPW - MAPW / 2 + MAPCX, z = (e.clientY - r.top) / r.height * BIGZ * 2 - BIGZ;
+  if ((Math.abs(x) > LIMIT || Math.abs(z) > LIMIT) && !isLand(x, z)) return;
   if (waypoint && dist2(x, z, waypoint.x, waypoint.z) < 28 * 28) { clearWaypoint(); SFX.ui(); }
   else { setWaypoint(x, z); SFX.beep(true); gps.t = 0; updateGPS(0); }
 });
 function drawBigMap() {
   const c = $('bigmapC'), g = c.getContext('2d'), S = c.width, k = S / MAPW, W = x => (x + MAPW / 2) * k;
-  g.drawImage(mapCanvas, 0, 0, S, S);
+  g.drawImage(mapCanvas, 0, mapZ(-BIGZ), MAPPX, BIGZ * 2 * MS, 0, 0, c.width, c.height); g.save(); g.translate(-MAPCX * k, -(MAPW / 2 - BIGZ) * k);
   drawTurfOverlay(g, (x, z) => [W(x), W(z)], S / 1000, true); drawSearchZone(g, (x, z) => [W(x), W(z)], k);
   if (gps.path.length > 1) { g.save(); g.strokeStyle = gps.color; g.globalAlpha = 0.9; g.lineWidth = Math.max(3, S / 170); g.lineCap = g.lineJoin = 'round'; g.beginPath(); gps.path.forEach(([x, z], i) => i ? g.lineTo(W(x), W(z)) : g.moveTo(W(x), W(z))); g.stroke(); g.restore(); }
   const r = Math.max(7, S / 85);
@@ -3830,6 +3848,7 @@ function drawBigMap() {
   const f = focusPos(), h = player.car ? player.car.heading : player.heading, ax = Math.sin(h), ay = Math.cos(h), px = -ay, py = ax, X = W(f.x), Y = W(f.z), s2 = r * 1.7;
   g.fillStyle = '#fff'; g.strokeStyle = '#000'; g.lineWidth = 2;
   g.beginPath(); g.moveTo(X + ax * s2, Y + ay * s2); g.lineTo(X - ax * s2 * 0.6 + px * s2 * 0.6, Y - ay * s2 * 0.6 + py * s2 * 0.6); g.lineTo(X - ax * s2 * 0.3, Y - ay * s2 * 0.3); g.lineTo(X - ax * s2 * 0.6 - px * s2 * 0.6, Y - ay * s2 * 0.6 - py * s2 * 0.6); g.closePath(); g.fill(); g.stroke();
+  g.restore();
   g.fillStyle = 'rgba(255,255,255,.85)'; g.font = `bold ${Math.round(r * 1.4)}px Anton, Impact, sans-serif`; g.textAlign = 'left'; g.textBaseline = 'top';
   g.fillText(`EON CITY  ·  ${completion()}% COMPLETE  ·  CHIPS ${chipsGot()}/${CHIP_TOTAL}`, r, r);
 }
@@ -5262,7 +5281,7 @@ function mapPadInput(dt) {
   const gp = pollGamepad(); if (!gp) return;
   const x = dz(gp.axes[0] || 0), y = dz(gp.axes[1] || 0);
   if (x || y || !mapCursor.on) { if (!mapCursor.on) { const f = focusPos(); mapCursor.x = f.x; mapCursor.z = f.z; } mapCursor.on = true; }
-  mapCursor.x = clamp(mapCursor.x + x * dt * 260, -LIMIT, LIMIT); mapCursor.z = clamp(mapCursor.z + y * dt * 260, -LIMIT, LIMIT);
+  mapCursor.x = clamp(mapCursor.x + x * dt * 260, MAPCX - MAPW / 2, MAPCX + MAPW / 2); mapCursor.z = clamp(mapCursor.z + y * dt * 260, -BIGZ, BIGZ);
   if (gpPressed[0]) {
     if (waypoint && dist2(mapCursor.x, mapCursor.z, waypoint.x, waypoint.z) < 28 * 28) { clearWaypoint(); SFX.ui(); }
     else { setWaypoint(mapCursor.x, mapCursor.z); SFX.beep(true); gps.t = 0; updateGPS(0); }
@@ -5271,7 +5290,7 @@ function mapPadInput(dt) {
 }
 function drawMapCursor() {
   if (!mapCursor.on || !gamepadActive) return;
-  const c = $('bigmapC'), g = c.getContext('2d'), S = c.width, k = S / MAPW, X = (mapCursor.x + MAPW / 2) * k, Y = (mapCursor.z + MAPW / 2) * k, r = S / 40;
+  const c = $('bigmapC'), g = c.getContext('2d'), S = c.width, k = S / MAPW, X = (mapCursor.x - MAPCX + MAPW / 2) * k, Y = (mapCursor.z + BIGZ) * k, r = S / 40;
   g.strokeStyle = '#fff'; g.lineWidth = Math.max(2, S / 300);
   g.beginPath(); g.arc(X, Y, r, 0, Math.PI * 2); g.moveTo(X - r * 1.6, Y); g.lineTo(X - r * 0.5, Y); g.moveTo(X + r * 0.5, Y); g.lineTo(X + r * 1.6, Y); g.moveTo(X, Y - r * 1.6); g.lineTo(X, Y - r * 0.5); g.moveTo(X, Y + r * 0.5); g.lineTo(X, Y + r * 1.6); g.stroke();
 }
@@ -5344,7 +5363,8 @@ function updateWeather(dt) {
 function weatherSky() {
   updateEnvironment(); uSkyTopB.value.copy(skyUniforms.top.value); uSkyHorB.value.copy(skyUniforms.hor.value);
   // clearer view from the top of the Eon Tower
-  if (camera.position.y > 40) { const k = 1 + Math.min(2.2, (camera.position.y - 40) / 50); scene.fog.near *= k; scene.fog.far = Math.min(scene.fog.far * k, camera.far * 0.95); }
+  if (game.state === 'scope') { scene.fog.near *= 3; scene.fog.far = Math.min(scene.fog.far * 2.4, camera.far * 0.95); }
+  else if (camera.position.y > 40) { const k = 1 + Math.min(2.2, (camera.position.y - 40) / 50); scene.fog.near *= k; scene.fog.far = Math.min(scene.fog.far * k, camera.far * 0.95); }
   const r = weather.rain; if (r <= 0.001 && weather.flash <= 0) return;
   const grey = _wc.setRGB(0.36, 0.4, 0.45).multiplyScalar(lerp(0.12, 1, 1 - NIGHT));
   skyUniforms.top.value.lerp(grey, r * 0.75); skyUniforms.hor.value.lerp(grey, r * 0.7);
@@ -5848,7 +5868,7 @@ function buildMetro() {
   for (let k = 0; k < 4; k++) METRO.stations.push(buildStation(k));
   // pillars (skipping the station stairs) — solid
   const spots = [];
-  for (let s = 0; s < L; s += 24) if (!METRO.stations.some(st => Math.abs(wrapS(s - st.s + L / 2) - L / 2) < 6)) spots.push(s);
+  for (let s = 0; s < L; s += 24) { const q = metroAt(s, _mp); if (q.x > HALF && Math.abs(q.z - BRIDGE_Z) < 12) continue; if (!METRO.stations.some(st => Math.abs(wrapS(s - st.s + L / 2) - L / 2) < 6)) spots.push(s); }
   const pil = new THREE.InstancedMesh(unit, concrete, spots.length * 2); pil.castShadow = HQ(); pil.receiveShadow = true;
   spots.forEach((s, n) => {
     const p = metroAt(s, _mp), yaw = Math.atan2(p.tx, p.tz);
@@ -5868,9 +5888,10 @@ function buildMetro() {
 }
 function drawMetroOnMap() {
   const { L } = METRO, g = mapCanvas.getContext('2d'), w = x => (x + MAPW / 2) * MS;
+  g.save(); g.translate(-MAPCX * MS, 0);
   g.strokeStyle = '#4f5763'; g.lineWidth = Math.max(3, 6 * MS); g.beginPath();
   for (let s = 0; s <= L; s += 6) { const p = metroAt(s, _mp); s ? g.lineTo(w(p.x), w(p.z)) : g.moveTo(w(p.x), w(p.z)); }
-  g.closePath(); g.stroke();
+  g.closePath(); g.stroke(); g.restore();
 }
 function buildStation(k) {
   const s = k * (METRO.Ls + METRO.La) + METRO.Ls / 2, p = metroAt(s, { x: 0, z: 0, tx: 0, tz: 0 }), D = [p.tx, p.tz], n = [-D[1], D[0]]; // n points into the city
@@ -6198,8 +6219,8 @@ function liftStep(dt) {
 const SCOPE = { yaw: 0, pitch: 0, fov: 28, pos: new V3(), t: 0 };
 function useScope(t) {
   game.state = 'scope';
-  SCOPE.pos.set(t.x + Math.sin(t.yaw) * 0.6, TOWER.roofY + 1.5, t.z + Math.cos(t.yaw) * 0.6); SCOPE.cur = t; t.g.visible = false; for (const g of TOWER.glass) g.visible = false;
-  SCOPE.yaw = t.yaw; SCOPE.pitch = -0.42; SCOPE.fov = 28; SCOPE.t = 0;
+  SCOPE.pos.set(t.x + Math.sin(t.yaw) * 0.6, (t.y !== undefined ? t.y : TOWER.roofY) + 1.5, t.z + Math.cos(t.yaw) * 0.6); SCOPE.cur = t; t.g.visible = false; if (t.y === undefined) for (const g of TOWER.glass) g.visible = false;
+  SCOPE.yaw = t.yaw; SCOPE.pitch = t.pitch !== undefined ? t.pitch : -0.42; SCOPE.fov = 28; SCOPE.t = 0;
   player.human.g.visible = false; $('scopeUI').classList.remove('hidden'); setPrompt(null); SFX.click();
 }
 function scopeStep(dt) {
@@ -6469,6 +6490,7 @@ function reportCrime(type, pos) {
   return true;
 }
 function civExtra(p, dt) {
+  if (p.island && islandPedAI(p, dt)) return true;
   // returns true when this handled the ped's AI for the frame
   if (p.state === 'handsup') {
     p.t -= dt; const f = focusPos(); p.heading = lerpAngle(p.heading, Math.atan2(f.x - p.pos.x, f.z - p.pos.z), 1 - Math.exp(-6 * dt));
@@ -7400,6 +7422,533 @@ STATIONS.splice(3, 0, { name: 'LATIN HEAT 97.7', bpm: 96, play(step, t, spb, out
   if (s % 4 === 2) I2.keys(t, ch[1].map(k => ch[0] + 12 + k), spb * 1.2, 0.014, out);
   if (bar >= 2 && (s === 0 || s === 3 || s === 6 || s === 10)) I2.pluck(t, ch[0] + 24 + ch[1][(s / 3 | 0) % 3], spb * 1.5, 0.022, out, 2600);
 } });
+
+// =====================================================================
+//  SUNSET ISLE — a hilly island east of the city reached by the
+//  Eon Bay suspension bridge: coastal ring road, hill road up to a
+//  lighthouse lookout, a harbour village, villas, beaches and a marina
+// =====================================================================
+const ISL = { cx: 880, cz: BRIDGE_Z, zb: BRIDGE_Z, xa: 396, size: 600, res: 2, roads: [], boxes: [], peds: [], cars: [], lamps: [], built: false };
+ISL.R = th => 232 + 20 * Math.sin(3 * th + 0.7) + 12 * Math.sin(5 * th + 2.1) + 6 * Math.sin(9 * th + 0.3);
+ISL.shoreX = ISL.cx - ISL.R(Math.PI); ISL.xb = Math.round(ISL.shoreX + 25);
+ISL.P1 = { x: ISL.cx + 150, z: ISL.cz - 60 };                 // lighthouse hill
+ISL.P2 = { x: ISL.cx - 10, z: ISL.cz + 110 };                 // second hill
+ISL.V = { x: ISL.xb + 50, z: ISL.zb };                        // harbour village
+ISL.gx0 = ISL.cx - ISL.size / 2; ISL.gz0 = ISL.cz - ISL.size / 2; ISL.n = ISL.size / ISL.res + 1;
+const isl = { landY: 2.0 };
+function islRawH(x, z) {
+  const dx = x - ISL.cx, dz = z - ISL.cz, d = Math.hypot(dx, dz), th = Math.atan2(dz, dx), r = d / ISL.R(th);
+  const coast = smooth(1.06, 0.9, r);
+  const g = (p, s, h) => h * Math.exp(-((x - p.x) ** 2 + (z - p.z) ** 2) / (2 * s * s));
+  let hills = g(ISL.P1, 70, 34) + g(ISL.P2, 65, 16) + 2.2 * Math.sin(x * 0.045) * Math.cos(z * 0.05) + 1.4 * Math.sin((x + z) * 0.08);
+  let h = lerp(-3.5, 1.6 + Math.max(0, hills) * smooth(0.99, 0.72, r), coast);
+  // flat zones: village & bridge landing, the summit plateau
+  h = lerp(h, isl.landY, smooth(80, 50, Math.hypot(x - ISL.V.x, z - ISL.V.z)) * (coast > 0.5 ? 1 : coast * 2));
+  if (x < ISL.xb + 30 && Math.abs(z - ISL.zb) < 14) h = lerp(h, isl.landY, smooth(ISL.shoreX - 6, ISL.shoreX + 10, x));
+  const sd = Math.hypot(x - ISL.P1.x, z - ISL.P1.z); if (sd < 34) h = lerp(h, isl.peakY || h, smooth(34, 20, sd));
+  return h;
+}
+// ---------------------------------------------------------------- roads (centre lines)
+function islRingRadius(th) {
+  const dp = Math.atan2(ISL.P1.z - ISL.cz, ISL.P1.x - ISL.cx), da = angDiff(th, dp);
+  return ISL.R(th) * (0.78 + 0.12 * Math.exp(-(da * da) / (2 * 0.25 * 0.25)));
+}
+function buildIslandRoads() {
+  isl.peakY = islRawH(ISL.P1.x, ISL.P1.z);
+  const ring = [];
+  for (let k = 0; k < 90; k++) { const th = Math.PI - k / 90 * Math.PI * 2, rr = islRingRadius(th); ring.push(new V3(ISL.cx + Math.cos(th) * rr, 0, ISL.cz + Math.sin(th) * rr)); }
+  const ringStart = ring[0];
+  const link = [new V3(ISL.xa - 28, 0, ISL.zb), new V3(ISL.xb, 0, ISL.zb), new V3(ringStart.x, 0, ringStart.z)];
+  const dp = Math.atan2(ISL.P1.z - ISL.cz, ISL.P1.x - ISL.cx), st = dp + 0.42, sr0 = islRingRadius(st);
+  const P = ISL.P1, hillCtl = [[ISL.cx + Math.cos(st) * sr0, ISL.cz + Math.sin(st) * sr0], [P.x + 25, P.z + 78], [P.x - 20, P.z + 70], [P.x - 52, P.z + 38], [P.x - 30, P.z + 12], [P.x + 2, P.z + 30], [P.x + 22, P.z + 10], [P.x + 6, P.z - 4]];
+  const hill = new THREE.CatmullRomCurve3(hillCtl.map(([x, z]) => new V3(x, 0, z))).getSpacedPoints(70);
+  const mth = Math.PI / 2 + 0.25, mr0 = islRingRadius(mth), mS = ISL.R(mth);
+  const marina = [new V3(ISL.cx + Math.cos(mth) * mr0, 0, ISL.cz + Math.sin(mth) * mr0), new V3(ISL.cx + Math.cos(mth) * (mS - 12), 0, ISL.cz + Math.sin(mth) * (mS - 12))];
+  const dense = (pts, loop, step = 2) => { const c = new THREE.CatmullRomCurve3(pts, loop, 'centripetal'); return c.getSpacedPoints(Math.ceil(c.getLength() / step)); };
+  ISL.roads = [
+    { id: 'ring', pts: dense(ring, true), loop: true, w: 9 },
+    { id: 'link', pts: dense(link, false), loop: false, w: 9, bridge: true },
+    { id: 'hill', pts: dense(hill, false), loop: false, w: 8 },
+    { id: 'marina', pts: dense(marina, false), loop: false, w: 7 },
+  ];
+  // road heights: terrain under the line, smoothed so the grade stays drivable
+  for (const R of ISL.roads) {
+    const n = R.pts.length;
+    for (const p of R.pts) p.y = R.bridge && p.x < ISL.xb ? deckY(p.x) : islRawH(p.x, p.z);
+    for (let pass = 0; pass < 6; pass++) {
+      const ys = R.pts.map(p => p.y);
+      for (let i = 0; i < n; i++) {
+        if (R.bridge && R.pts[i].x < ISL.xb + 2) continue;
+        let s = 0, c = 0; for (let k = -10; k <= 10; k++) { let j = i + k; if (R.loop) j = (j + n) % n; else if (j < 0 || j >= n) continue; s += ys[j]; c++; }
+        R.pts[i].y = Math.max(s / c, 0.6);
+      }
+    }
+    // junction heights follow the ring
+    R.len = 0; for (let i = 1; i < n; i++) R.len += R.pts[i].distanceTo(R.pts[i - 1]);
+  }
+  const ringR = ISL.roads[0];
+  for (const R of ISL.roads.slice(2)) { const s = R.pts[0]; let best = null, bd = 1e9; for (const q of ringR.pts) { const d = dist2(q.x, q.z, s.x, s.z); if (d < bd) { bd = d; best = q; } } for (let i = 0; i < 12 && i < R.pts.length; i++) R.pts[i].y = lerp(best.y, R.pts[i].y, i / 12); }
+}
+// ---------------------------------------------------------------- bridge profile
+const deckY = x => { if (x < ISL.xa) return 0; const t = clamp((x - ISL.xa) / (ISL.xb - ISL.xa), 0, 1); return lerp(0, isl.landY, t) + 18 * Math.sin(Math.PI * t); };
+// ---------------------------------------------------------------- height grid (terrain blended into the roads)
+let islGrid = null;
+function buildIslandGrid() {
+  const n = ISL.n, G = new Float32Array(n * n), W = new Float32Array(n * n), RY = new Float32Array(n * n);
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) G[j * n + i] = islRawH(ISL.gx0 + i * ISL.res, ISL.gz0 + j * ISL.res);
+  for (const R of ISL.roads) {
+    const half = R.w / 2;
+    for (let k = 0; k < R.pts.length; k++) {
+      const p = R.pts[k]; if (R.bridge && p.x < ISL.xb - 1) continue;
+      const ci = Math.round((p.x - ISL.gx0) / ISL.res), cj = Math.round((p.z - ISL.gz0) / ISL.res), rad = Math.ceil((half + 7) / ISL.res);
+      for (let dj = -rad; dj <= rad; dj++) for (let di = -rad; di <= rad; di++) {
+        const i = ci + di, j = cj + dj; if (i < 0 || j < 0 || i >= n || j >= n) continue;
+        const d = Math.hypot(ISL.gx0 + i * ISL.res - p.x, ISL.gz0 + j * ISL.res - p.z), w = smooth(half + 7, half + 0.6, d);
+        const idx = j * n + i; if (w > W[idx]) { W[idx] = w; RY[idx] = p.y; }
+      }
+    }
+  }
+  for (let k = 0; k < n * n; k++) if (W[k] > 0) G[k] = lerp(G[k], RY[k], W[k]);
+  islGrid = { G, W };
+}
+function islandH(x, z) {
+  const fx = (x - ISL.gx0) / ISL.res, fz = (z - ISL.gz0) / ISL.res, n = ISL.n;
+  if (fx < 0 || fz < 0 || fx >= n - 1 || fz >= n - 1) return -3.5;
+  const i = Math.floor(fx), j = Math.floor(fz), u = fx - i, v = fz - j, G = islGrid.G;
+  return lerp(lerp(G[j * n + i], G[j * n + i + 1], u), lerp(G[(j + 1) * n + i], G[(j + 1) * n + i + 1], u), v);
+}
+const onBridge = (x, z) => x >= HALF + 8 && x <= ISL.xb + 6 && Math.abs(z - ISL.zb) < 6.2;
+// ground height for everything outside the city grid (called from groundAt)
+function groundOuter(x, z) {
+  if (!islGrid) return 0;
+  if (x < ISL.xb && Math.abs(z - ISL.zb) < 6.5 && x > HALF + 8) return deckY(x);
+  return islandH(x, z);
+}
+const inIslandZone = (x, z) => x > ISL.shoreX - 40;
+function isLand(x, z) { return onBridge(x, z) || (inIslandZone(x, z) && islandH(x, z) > -0.3); }
+// collision for the bridge & island (returns hit or null; sets ISL.handled when the point is out there)
+function collideIsland(p, r, y) {
+  ISL.handled = false; if (!islGrid) return null;
+  let hit = null;
+  if (p.x > LIMIT - r - 0.6 && p.x < ISL.xb + 8 && Math.abs(p.z - ISL.zb) < 8) {
+    ISL.handled = true; const lim = 5.8 - r;
+    if (p.z > ISL.zb + lim) { p.z = ISL.zb + lim; hit = _hit; _hit.nx = 0; _hit.nz = -1; _hit.depth = 0.3; }
+    if (p.z < ISL.zb - lim) { p.z = ISL.zb - lim; hit = _hit; _hit.nx = 0; _hit.nz = 1; _hit.depth = 0.3; }
+    if (p.x < ISL.xb - 2) return hit;
+  }
+  if (p.x > ISL.shoreX - 30) {
+    ISL.handled = true;
+    const dx = p.x - ISL.cx, dz = p.z - ISL.cz, d = Math.hypot(dx, dz), th = Math.atan2(dz, dx), R = ISL.R(th) * 0.985 - r;
+    if (d > R && !(Math.abs(p.z - ISL.zb) < 8 && p.x < ISL.xb + 8)) { p.x = ISL.cx + dx / d * R; p.z = ISL.cz + dz / d * R; hit = _hit; _hit.nx = -dx / d; _hit.nz = -dz / d; _hit.depth = 0.4; }
+    for (const a of ISL.boxes) {
+      if (y > a.top || (a.bottom !== undefined && y + 1.9 < a.bottom) || p.x < a.minX - r || p.x > a.maxX + r || p.z < a.minZ - r || p.z > a.maxZ + r) continue;
+      const cx = clamp(p.x, a.minX, a.maxX), cz = clamp(p.z, a.minZ, a.maxZ); let ex = p.x - cx, ez = p.z - cz; const d2 = ex * ex + ez * ez;
+      if (d2 >= r * r) continue;
+      if (d2 > 1e-8) { const dd = Math.sqrt(d2); ex /= dd; ez /= dd; p.x += ex * (r - dd); p.z += ez * (r - dd); _hit.nx = ex; _hit.nz = ez; _hit.depth = r - dd; }
+      else { const ox = p.x - (a.minX + a.maxX) / 2, oz = p.z - (a.minZ + a.maxZ) / 2; if (Math.abs(ox) > Math.abs(oz)) { p.x = ox > 0 ? a.maxX + r : a.minX - r; _hit.nx = Math.sign(ox); _hit.nz = 0; } else { p.z = oz > 0 ? a.maxZ + r : a.minZ - r; _hit.nx = 0; _hit.nz = Math.sign(oz); } _hit.depth = r; }
+      hit = _hit;
+    }
+  }
+  return hit;
+}
+function islSolid(minX, maxX, minZ, maxZ, top, bottom) { const b = { minX, maxX, minZ, maxZ, top }; if (bottom !== undefined) b.bottom = bottom; ISL.boxes.push(b); allBoxes.push(b); return b; }
+
+// ---------------------------------------------------------------- visuals
+const islRoadTex = canvasTex(128, 256, (g, w, h) => {
+  g.fillStyle = '#3a3d42'; g.fillRect(0, 0, w, h);
+  for (let k = 0; k < 900; k++) { const v = 50 + Math.random() * 30 | 0; g.fillStyle = `rgb(${v},${v},${v + 3})`; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
+  g.fillStyle = '#e8e4d8'; g.fillRect(6, 0, 4, h); g.fillRect(w - 10, 0, 4, h);
+  g.fillStyle = '#f2c230'; g.fillRect(w / 2 - 5, 0, 3, h * 0.55); g.fillRect(w / 2 + 2, 0, 3, h * 0.55);
+});
+islRoadTex.wrapT = THREE.RepeatWrapping; islRoadTex.anisotropy = 4;
+function ribbon(pts, width, yOff, mat, loop, yFn) {
+  const n = pts.length, pos = [], uv = [], idx = []; let s = 0;
+  for (let i = 0; i < n; i++) {
+    const a = pts[Math.max(0, i - 1)], b = pts[Math.min(n - 1, i + 1)], p = pts[i];
+    let tx = b.x - a.x, tz = b.z - a.z; const L = Math.hypot(tx, tz) || 1; tx /= L; tz /= L;
+    if (i > 0) s += p.distanceTo(pts[i - 1]);
+    const y = (yFn ? yFn(p) : p.y) + yOff;
+    pos.push(p.x - tz * width / 2, y, p.z + tx * width / 2, p.x + tz * width / 2, y, p.z - tx * width / 2);
+    uv.push(0, s / 18, 1, s / 18);
+    if (i < n - 1) { const k = i * 2; idx.push(k, k + 2, k + 1, k + 1, k + 2, k + 3); }
+  }
+  if (loop) { const k = (n - 1) * 2; idx.push(k, 0, k + 1, k + 1, 0, 1); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
+  const m = new THREE.Mesh(g, mat); m.receiveShadow = true; worldGroup.add(m); return m;
+}
+function buildIslandTerrain() {
+  const seg = 200, geo = new THREE.PlaneGeometry(ISL.size, ISL.size, seg, seg).rotateX(-Math.PI / 2);
+  const pos = geo.attributes.position, col = new Float32Array(pos.count * 3), c = new THREE.Color(), R = mulberry32(77);
+  for (let k = 0; k < pos.count; k++) {
+    const x = pos.getX(k) + ISL.cx, z = pos.getZ(k) + ISL.cz, h = islandH(x, z);
+    pos.setY(k, h);
+    const sl = Math.hypot(islandH(x + 2, z) - islandH(x - 2, z), islandH(x, z + 2) - islandH(x, z - 2)) / 4;
+    const n1 = Math.sin(x * 0.11) * Math.cos(z * 0.13) * 0.5 + 0.5, rw = islGrid ? 0 : 0;
+    const S = THREE.SRGBColorSpace;
+    if (h < -0.5) c.setRGB(0.55, 0.5, 0.36, S);
+    else if (h < 2.4 && Math.hypot(x - ISL.V.x, z - ISL.V.z) > 75) c.setRGB(0.84, 0.75, 0.52, S);
+    else if (sl > 0.55) c.setRGB(0.47, 0.45, 0.41, S).multiplyScalar(0.9 + n1 * 0.2);
+    else c.setRGB(lerp(0.3, 0.4, n1), lerp(0.5, 0.58, n1), lerp(0.22, 0.26, n1), S).multiplyScalar(0.92 + R() * 0.12);
+    col[k * 3] = c.r; col[k * 3 + 1] = c.g; col[k * 3 + 2] = c.b;
+  }
+  pos.translate ? 0 : 0;
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.computeVertexNormals();
+  const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 })); m.position.set(ISL.cx, 0, ISL.cz); m.receiveShadow = true; worldGroup.add(m);
+  const roadMat = new THREE.MeshStandardMaterial({ map: islRoadTex, roughness: 0.85, polygonOffset: true, polygonOffsetFactor: -2 });
+  for (const Rd of ISL.roads) ribbon(Rd.pts, Rd.w, 0.06, roadMat, Rd.loop, Rd.bridge ? (p => p.x < ISL.xb ? deckY(p.x) : islandH(p.x, p.z)) : (p => islandH(p.x, p.z)));
+}
+function buildBridge() {
+  const zb = ISL.zb, xa = ISL.xa, xb = ISL.xb, L = xb - xa, red = new THREE.MeshStandardMaterial({ color: 0xc4432c, roughness: 0.55, metalness: 0.35 });
+  const conc = new THREE.MeshStandardMaterial({ color: 0x9a9da2, roughness: 0.9 }), dark = new THREE.MeshStandardMaterial({ color: 0x3a3d42, roughness: 0.7, metalness: 0.4 });
+  // deck (girder) + railings, segmented along the arch
+  const deck = [], rails = [], walk = [], seg = 6;
+  for (let x = xa - 2; x < xb; x += seg) {
+    const x2 = Math.min(xb, x + seg), y1 = deckY(x), y2 = deckY(x2), mx = (x + x2) / 2, len = Math.hypot(x2 - x, y2 - y1) + 0.05, pitch = Math.atan2(y2 - y1, x2 - x);
+    const add = (arr, w, h, d, ox, oy, oz) => { const g = new THREE.BoxGeometry(len * w, h, d); g.translate(0, oy, oz); g.rotateZ(pitch); g.translate(mx + ox, (y1 + y2) / 2, zb); arr.push(g); };
+    add(deck, 1, 1.4, 13.2, 0, -0.72, 0); add(walk, 1, 0.1, 12.4, 0, 0.02, 0);
+    add(deck, 1, 0.5, 1.1, 0, -1.5, -5.6); add(deck, 1, 0.5, 1.1, 0, -1.5, 5.6);
+    for (const s of [-1, 1]) { add(rails, 1, 0.08, 0.1, 0, 1.05, s * 6.25); add(rails, 1, 0.08, 0.1, 0, 0.6, s * 6.25); add(rails, 1, 0.3, 0.35, 0, 0.1, s * 6.4); }
+  }
+  for (let x = xa; x < xb; x += 3) for (const s of [-1, 1]) { const g = new THREE.BoxGeometry(0.08, 1.1, 0.08); g.translate(x, deckY(x) + 0.55, zb + s * 6.25); rails.push(g); }
+  const dm = new THREE.Mesh(mergeGeos(deck), red); dm.castShadow = true; dm.receiveShadow = true; worldGroup.add(dm);
+  worldGroup.add(new THREE.Mesh(mergeGeos(rails), dark));
+  const wm = new THREE.Mesh(mergeGeos(walk), new THREE.MeshStandardMaterial({ color: 0x8e9096, roughness: 0.9 })); wm.receiveShadow = true; worldGroup.add(wm);
+  // two towers
+  const tops = [];
+  for (const t of [0.22, 0.78]) {
+    const x = xa + L * t, base = -6, top = 78, parts = [];
+    for (const s of [-1, 1]) { const g = new THREE.BoxGeometry(3, top - base, 3); g.translate(x, (top + base) / 2, zb + s * 8.2); parts.push(g); }
+    for (const y of [deckY(x) - 3.5, 40, 60, 76]) { const g = new THREE.BoxGeometry(2.4, y > 70 ? 3 : 2, 16.4); g.translate(x, y, zb); parts.push(g); }
+    const tm = new THREE.Mesh(mergeGeos(parts), red); tm.castShadow = true; worldGroup.add(tm);
+    const pier = new THREE.Mesh(new THREE.BoxGeometry(9, 8, 24), conc); pier.position.set(x, -4, zb); worldGroup.add(pier);
+    tops.push({ x, y: top - 1 });
+    const warn = new THREE.Mesh(new THREE.SphereGeometry(0.5, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff2020, toneMapped: false })); warn.position.set(x, top + 1, zb); worldGroup.add(warn); ISL.warn = (ISL.warn || []).concat(warn);
+  }
+  // main cables (anchorage → tower → sag → tower → anchorage) + hangers
+  const cableY = x => {
+    const [A, B] = tops;
+    if (x <= A.x) return lerp(deckY(xa) + 2, A.y, (x - xa) / (A.x - xa)) - 4 * Math.sin(Math.PI * (x - xa) / (A.x - xa));
+    if (x >= B.x) return lerp(B.y, deckY(xb) + 2, (x - B.x) / (xb - B.x)) - 4 * Math.sin(Math.PI * (x - B.x) / (xb - B.x));
+    const u = (x - A.x) / (B.x - A.x); return A.y - (A.y - (deckY((A.x + B.x) / 2) + 3)) * (1 - Math.pow(2 * u - 1, 2));
+  };
+  for (const s of [-1, 1]) {
+    const pts = []; for (let x = xa; x <= xb; x += 4) pts.push(new V3(x, cableY(x), zb + s * 8.2));
+    const tube = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 160, 0.35, 6), red); worldGroup.add(tube);
+  }
+  const hang = [];
+  for (let x = xa + 4; x < xb - 2; x += 5) { const y0 = deckY(x) + 0.2, y1 = cableY(x); if (y1 - y0 < 1) continue; for (const s of [-1, 1]) hang.push([x, (y0 + y1) / 2, zb + s * 8.0, y1 - y0]); }
+  const hm = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.05, 0.05, 1, 4), red, hang.length), d = new THREE.Object3D();
+  hang.forEach(([x, y, z, h], k) => { d.position.set(x, y, z); d.scale.set(1, h, 1); d.updateMatrix(); hm.setMatrixAt(k, d.matrix); });
+  worldGroup.add(hm);
+  // lamps along the deck
+  const lampM = new THREE.MeshBasicMaterial({ color: 0xffe2a8, toneMapped: false }); ISL.lampMat = lampM;
+  const posts = [], heads = [];
+  for (let x = xa + 10; x < xb; x += 30) for (const s of [-1, 1]) {
+    const y = deckY(x); posts.push(new THREE.BoxGeometry(0.15, 6, 0.15).translate(x, y + 3, zb + s * 6.6), new THREE.BoxGeometry(0.1, 0.1, 0.7).translate(x, y + 6, zb + s * 6.3));
+    heads.push(new THREE.BoxGeometry(0.9, 0.18, 0.4).translate(x, y + 5.95, zb + s * 6.0));
+  }
+  worldGroup.add(new THREE.Mesh(mergeGeos(posts), dark), new THREE.Mesh(mergeGeos(heads), lampM));
+  // anchorage blocks at each end
+  for (const x of [xa - 4, xb + 2]) { const a = new THREE.Mesh(new THREE.BoxGeometry(8, 4, 22), conc); a.position.set(x, deckY(x) - 1.6, zb); worldGroup.add(a); }
+  // welcome sign at the island end
+  const sm = new THREE.MeshBasicMaterial({ map: signTex('WELCOME TO SUNSET ISLE', '#1b3a52', '#ffcf6b', 1024, 128), toneMapped: false }); signMats.push(sm);
+  const gate = new THREE.Group(); gate.position.set(xb + 14, isl.landY, zb);
+  for (const s of [-1, 1]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.5, 7.5, 0.5), dark); p.position.set(0, 3.75, s * 6.6); gate.add(p); }
+  const pl = new THREE.Mesh(new THREE.PlaneGeometry(12.5, 1.6), sm); pl.position.set(-0.3, 6.6, 0); pl.rotation.y = -Math.PI / 2; gate.add(pl);
+  const pb = pl.clone(); pb.rotation.y = Math.PI / 2; pb.position.x = 0.3; gate.add(pb);
+  worldGroup.add(gate);
+  ISL.cableY = cableY;
+}
+// island buildings use the city's building shader (instanced)
+const bIsland = new Batch(unitBox, buildingMat, { cast: true, receive: true });
+function islBuilding(x, z, w, d, h, color, y0) {
+  const y = y0 !== undefined ? y0 : Math.min(islandH(x - w / 2, z - d / 2), islandH(x + w / 2, z - d / 2), islandH(x - w / 2, z + d / 2), islandH(x + w / 2, z + d / 2)) - 0.3;
+  bIsland.add(x, y, z, w, h + 0.3, d, 0, color); islSolid(x - w / 2, x + w / 2, z - d / 2, z + d / 2, y + h + 0.3); return y + h + 0.3;
+}
+function roadDist(x, z) { let bd = 1e9; for (const R of ISL.roads) for (let i = 0; i < R.pts.length; i += 2) { const p = R.pts[i]; const d = dist2(p.x, p.z, x, z); if (d < bd) bd = d; } return Math.sqrt(bd); }
+function buildIslandTown() {
+  const R = mulberry32(4242), rr = (a, b) => a + (b - a) * R(), V = ISL.V;
+  const pal = [0xf2ead8, 0xe8d3b0, 0xd98c62, 0xa9c8d8, 0xf0f0ea, 0xe7c28c, 0xc96a4a];
+  // harbour village: a loose grid of 2–3 storey buildings around the square
+  const placed = [];
+  for (let k = 0; k < 40 && placed.length < 14; k++) {
+    const x = V.x + rr(-60, 70), z = V.z + rr(-65, 65), w = rr(10, 18), d = rr(10, 16);
+    if (roadDist(x, z) < Math.max(w, d) / 2 + 6) continue;
+    if (placed.some(q => Math.abs(q.x - x) < (q.w + w) / 2 + 4 && Math.abs(q.z - z) < (q.d + d) / 2 + 4)) continue;
+    if (islandH(x, z) < 1.2) continue;
+    placed.push({ x, z, w, d }); islBuilding(x, z, w, d, rr(6, 11), pal[Math.floor(R() * pal.length)]);
+  }
+  ISL.village = placed;
+  // awnings for the village shops
+  const aw = [0x2a8a8a, 0xc4432c, 0x1f3f75, 0xe0a020];
+  for (const q of placed) { const m = new THREE.Mesh(new THREE.BoxGeometry(q.w * 0.8, 0.15, 1.6), lambert(aw[Math.floor(R() * aw.length)])); m.position.set(q.x, islandH(q.x, q.z) + 3, q.z - q.d / 2 - 0.8); worldGroup.add(m); }
+  // villas on the hillsides: white boxes, glass band, a pool
+  const villaM = lambert(0xf4f2ec), glassV = new THREE.MeshStandardMaterial({ color: 0x1c2f3c, roughness: 0.08, metalness: 0.8 }), poolM = new THREE.MeshStandardMaterial({ color: 0x3fb8d8, roughness: 0.08, metalness: 0.2 });
+  let villas = 0;
+  for (let k = 0; k < 120 && villas < 9; k++) {
+    const th = rr(-Math.PI, Math.PI), rad = rr(0.3, 0.7) * ISL.R(th), x = ISL.cx + Math.cos(th) * rad, z = ISL.cz + Math.sin(th) * rad, h0 = islandH(x, z);
+    if (h0 < 6 || roadDist(x, z) < 14 || roadDist(x, z) > 40 || Math.hypot(x - ISL.P1.x, z - ISL.P1.z) < 45 || Math.hypot(x - V.x, z - V.z) < 85) continue;
+    if (ISL.boxes.some(b => x > b.minX - 20 && x < b.maxX + 20 && z > b.minZ - 20 && z < b.maxZ + 20)) continue;
+    const yb = Math.min(islandH(x - 8, z - 6), islandH(x + 8, z - 6), islandH(x - 8, z + 6), islandH(x + 8, z + 6));
+    const g = new THREE.Group(); g.position.set(x, yb, z); g.rotation.y = rr(0, 6.28);
+    const lower = new THREE.Mesh(new THREE.BoxGeometry(16, 3.6 + h0 - yb, 11), villaM); lower.position.y = (3.6 + h0 - yb) / 2; lower.castShadow = true; g.add(lower);
+    const upper = new THREE.Mesh(new THREE.BoxGeometry(11, 3.2, 9), villaM); upper.position.set(2, 3.6 + h0 - yb + 1.6, -1); upper.castShadow = true; g.add(upper);
+    const gl1 = new THREE.Mesh(new THREE.BoxGeometry(14, 2, 0.1), glassV); gl1.position.set(0, h0 - yb + 1.6, 5.52); g.add(gl1);
+    const gl2 = new THREE.Mesh(new THREE.BoxGeometry(9, 1.9, 0.1), glassV); gl2.position.set(2, 3.6 + h0 - yb + 1.6, 3.52); g.add(gl2);
+    const pool = new THREE.Mesh(new THREE.BoxGeometry(7, 0.1, 3.6), poolM); pool.position.set(-2, 3.62 + h0 - yb, 9.5); g.add(pool);
+    const deckM = new THREE.Mesh(new THREE.BoxGeometry(10, 0.4, 6), lambert(0x8a6a4a)); deckM.position.set(-2, 3.4 + h0 - yb, 9.5); g.add(deckM);
+    worldGroup.add(g);
+    // collision: rotated footprint → generous AABB
+    const c = Math.abs(Math.cos(g.rotation.y)), s = Math.abs(Math.sin(g.rotation.y)), hx = (16 * c + 11 * s) / 2, hz = (16 * s + 11 * c) / 2;
+    islSolid(x - hx, x + hx, z - hz, z + hz, yb + 3.6 + h0 - yb + 3.2); villas++;
+  }
+  bIsland.build();
+}
+function buildLighthouse() {
+  const P = ISL.P1, y = isl.peakY, g = new THREE.Group(); g.position.set(P.x, y, P.z); worldGroup.add(g);
+  const stripes = canvasTex(64, 256, (c, w, h) => { for (let k = 0; k < 8; k++) { c.fillStyle = k % 2 ? '#c0392b' : '#f4f2ec'; c.fillRect(0, k * h / 8, w, h / 8); } });
+  const tower = new THREE.Mesh(new THREE.CylinderGeometry(2.0, 3.0, 24, 20, 1), new THREE.MeshStandardMaterial({ map: stripes, roughness: 0.6 })); tower.position.y = 12; tower.castShadow = true; g.add(tower);
+  const gal = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.2, 0.4, 20), lambert(0x2a2d33)); gal.position.y = 24.2; g.add(gal);
+  ISL.lantern = new THREE.MeshStandardMaterial({ color: 0xfff2c0, emissive: 0xffd070, emissiveIntensity: 0.4, transparent: true, opacity: 0.85 });
+  const lan = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.6, 2.6, 14), ISL.lantern); lan.position.y = 25.7; g.add(lan);
+  const cap = new THREE.Mesh(new THREE.ConeGeometry(2.2, 2, 14), lambert(0xc0392b)); cap.position.y = 28; g.add(cap);
+  // rotating beams for the night
+  const beamM = new THREE.MeshBasicMaterial({ color: 0xfff0b0, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
+  ISL.beam = new THREE.Group(); ISL.beam.position.y = 25.7; g.add(ISL.beam); ISL.beamMat = beamM;
+  for (const s of [-1, 1]) { const c = new THREE.Mesh(new THREE.ConeGeometry(9, 140, 20, 1, true).translate(0, -70, 0).rotateZ(s * Math.PI / 2), beamM); ISL.beam.add(c); }
+  const cottage = new THREE.Mesh(new THREE.BoxGeometry(8, 4, 6), lambert(0xf2ead8)); cottage.position.set(-8, 2, 6); cottage.castShadow = true; g.add(cottage);
+  const roof = new THREE.Mesh(new THREE.ConeGeometry(5.6, 2.4, 4).rotateY(Math.PI / 4), lambert(0x7a3a2a)); roof.position.set(-8, 5.2, 6); roof.scale.set(1, 1, 0.78); g.add(roof);
+  islSolid(P.x - 3.2, P.x + 3.2, P.z - 3.2, P.z + 3.2, y + 30); islSolid(P.x - 12, P.x - 4, P.z + 3, P.z + 9, y + 6);
+  // lookout with a coin telescope facing the city
+  const lx = P.x - 14, lz = P.z - 16, ly = islandH(lx, lz), yaw = Math.atan2(-1, 0.12);
+  const tg = new THREE.Group(); tg.position.set(lx, ly, lz); tg.rotation.y = yaw; worldGroup.add(tg);
+  const post = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.14, 1.15, 10), lambert(0x2a2e35)); post.position.y = 0.58; tg.add(post);
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.12, 0.75, 14).rotateX(Math.PI / 2), lambert(0x2f8bff)); body.position.set(0, 1.28, 0.05); tg.add(body);
+  const scope = { x: lx, z: lz, yaw, g: tg, y: ly, pitch: -0.03 };
+  const o = addCustomPOI('scope', new V3(lx - Math.sin(yaw) * 0.9, ly, lz - Math.cos(yaw) * 0.9), 1.4, 0x2f8bff, '◎', () => player.car ? null : { prompt: `Press <kbd>${keyName('use')}</kbd> to look back at the city`, act: () => useScope(scope) });
+  o.name = 'Lighthouse Lookout';
+}
+function buildIslandNature() {
+  const R = mulberry32(1234), d = new THREE.Object3D();
+  const palms = [], trees = [], rocks = [];
+  for (let k = 0; k < 2600; k++) {
+    const x = ISL.gx0 + R() * ISL.size, z = ISL.gz0 + R() * ISL.size, h = islandH(x, z); if (h < -0.6) continue;
+    const dr = roadDist(x, z); if (dr < 7) continue;
+    if (ISL.boxes.some(b => x > b.minX - 3 && x < b.maxX + 3 && z > b.minZ - 3 && z < b.maxZ + 3)) continue;
+    const sl = Math.abs(islandH(x + 2, z) - islandH(x - 2, z)) / 4 + Math.abs(islandH(x, z + 2) - islandH(x, z - 2)) / 4;
+    if (h < 2.6 && h > 0.6 && palms.length < 70 && R() < 0.25) palms.push([x, h, z, rr2(R, 7, 11)]);
+    else if (h >= 3 && sl < 0.45 && trees.length < 260 && R() < 0.4) trees.push([x, h, z, rr2(R, 0.8, 1.4)]);
+    else if ((h < 1.2 || sl > 0.55) && rocks.length < 120 && R() < 0.3) rocks.push([x, h, z, rr2(R, 0.8, 2.4)]);
+  }
+  const mk = (geo, mat, list, fn) => { const m = new THREE.InstancedMesh(geo, mat, Math.max(1, list.length)); list.forEach((it, i) => { fn(d, it, i); d.updateMatrix(); m.setMatrixAt(i, d.matrix); }); m.castShadow = true; worldGroup.add(m); return m; };
+  mk(palmTrunkGeo, stdMat(0x8a6a48), palms, (o, [x, h, z, s]) => { o.position.set(x, h, z); o.scale.set(1, s, 1); o.rotation.set(0, 0, 0); });
+  mk(palmLeafGeo, stdMat(0x3c8a3a, { flatShading: true }), palms, (o, [x, h, z, s], i) => { o.position.set(x, h + s, z); o.scale.set(1, 1, 1); o.rotation.set(0, i, 0); });
+  mk(new THREE.CylinderGeometry(0.22, 0.32, 1, 6).translate(0, 0.5, 0), stdMat(0x5a4030), trees, (o, [x, h, z, s]) => { o.position.set(x, h - 0.2, z); o.scale.set(s, 3 * s, s); o.rotation.set(0, 0, 0); });
+  mk(new THREE.ConeGeometry(1.9, 5.5, 8).translate(0, 2.75, 0), stdMat(0x2f6a34, { flatShading: true }), trees, (o, [x, h, z, s], i) => { o.position.set(x, h + 2.2 * s, z); o.scale.set(s, s * (0.9 + (i % 5) * 0.08), s); o.rotation.set(0, i, 0); });
+  mk(new THREE.DodecahedronGeometry(1, 0), stdMat(0x7a746a, { flatShading: true }), rocks, (o, [x, h, z, s], i) => { o.position.set(x, h - s * 0.3, z); o.scale.set(s, s * 0.7, s * 1.1); o.rotation.set(i, i * 2, 0); });
+  ISL.trees = trees;
+}
+const rr2 = (R, a, b) => a + (b - a) * R();
+function buildMarina() {
+  const mth = Math.PI / 2 + 0.25, S = ISL.R(mth), x0 = ISL.cx + Math.cos(mth) * (S - 6), z0 = ISL.cz + Math.sin(mth) * (S - 6), dx = Math.cos(mth), dz = Math.sin(mth);
+  const wood = lambert(0x8a6a4a), g = new THREE.Group(); worldGroup.add(g);
+  for (let k = 0; k < 14; k++) { const p = new THREE.Mesh(new THREE.BoxGeometry(4, 0.3, 3.2), wood); p.position.set(x0 + dx * k * 3, 0.6, z0 + dz * k * 3); p.rotation.y = Math.atan2(dx, dz); g.add(p); }
+  ISL.pier = { x0, z0, dx, dz, len: 42 };
+  ISL.boats = [];
+  const hullM = [lambert(0xf2f2ee), lambert(0x1f3f75), lambert(0xc4432c)];
+  for (let k = 0; k < 3; k++) {
+    const b = new THREE.Group(), side = k % 2 ? 1 : -1, t = 12 + k * 10;
+    const hull = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.2, 8), hullM[k]); hull.position.y = 0.2; b.add(hull);
+    const bow = new THREE.Mesh(new THREE.ConeGeometry(1.3, 2.4, 4).rotateX(Math.PI / 2).rotateZ(Math.PI / 4), hullM[k]); bow.position.set(0, 0.2, 5.1); bow.scale.set(1.4, 0.65, 1); b.add(bow);
+    const cab = new THREE.Mesh(new THREE.BoxGeometry(2, 1.3, 3), lambert(0xe8e8e8)); cab.position.set(0, 1.3, -0.8); b.add(cab);
+    if (k === 1) { const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 9), lambert(0xdddddd)); mast.position.set(0, 5, 0.5); b.add(mast); }
+    b.position.set(x0 + dx * t - dz * side * 4.5, -0.5, z0 + dz * t + dx * side * 4.5); b.rotation.y = Math.atan2(dx, dz); g.add(b); ISL.boats.push(b);
+  }
+}
+// ---------------------------------------------------------------- map
+function drawIslandOnMap() {
+  if (!islGrid) return;
+  const g = mapCanvas.getContext('2d'), w = mapX, h = mapZ;
+  const step = 4;
+  for (let z = ISL.gz0; z < ISL.gz0 + ISL.size; z += step) for (let x = ISL.gx0; x < ISL.gx0 + ISL.size; x += step) {
+    const y = islandH(x, z); if (y < -0.4) continue;
+    g.fillStyle = y < 2.4 && Math.hypot(x - ISL.V.x, z - ISL.V.z) > 75 ? '#c9b27a' : y > 18 ? '#5b7a4a' : '#4a6e3c'; g.fillRect(w(x), h(z), step * MS + 0.6, step * MS + 0.6);
+  }
+  g.lineCap = g.lineJoin = 'round';
+  for (const R of ISL.roads) { g.strokeStyle = R.bridge ? '#c4432c' : '#8d929b'; g.lineWidth = Math.max(2, R.w * MS); g.beginPath(); R.pts.forEach((p, i) => i ? g.lineTo(w(p.x), h(p.z)) : g.moveTo(w(p.x), h(p.z))); if (R.loop) g.closePath(); g.stroke(); }
+  g.fillStyle = '#2a2d34'; for (const b of ISL.boxes) g.fillRect(w(b.minX), h(b.minZ), (b.maxX - b.minX) * MS, (b.maxZ - b.minZ) * MS);
+  g.fillStyle = 'rgba(255,255,255,.75)'; g.font = `bold ${Math.round(18 * MS * 2)}px Inter, sans-serif`; g.textAlign = 'center'; g.fillText('SUNSET ISLE', w(ISL.cx), h(ISL.cz - 120));
+}
+
+// ---------------------------------------------------------------- island life: traffic & people
+function pathFollow(v, dt) {
+  const ai = v.ai, P = ai.path, n = P.length; if (!P) return;
+  // advance the waypoint index along the path
+  for (let guard = 0; guard < 6; guard++) {
+    const p = P[ai.i % n], q = P[(ai.i + 1) % n]; if (!q || (!ai.loop && ai.i + 1 >= n)) break;
+    const tx = q.x - p.x, tz = q.z - p.z, L = Math.hypot(tx, tz) || 1;
+    if (((v.pos.x - p.x) * tx + (v.pos.z - p.z) * tz) / L > L) ai.i++; else break;
+  }
+  if (!ai.loop && ai.i >= n - 3) { if (ai.onEnd) ai.onEnd(v); else { v.throttle = 0; v.brake = 1; } return; }
+  const look = ai.i + 4, a = P[look % n], b = P[(look + 1) % n] || a;
+  const tx = b.x - a.x, tz = b.z - a.z, L = Math.hypot(tx, tz) || 1, side = ai.lane * (ai.dir || 1);
+  const ax = a.x - tz / L * side, az = a.z + tx / L * side;
+  const ang = steerToward(v, ax, az, 2.4);
+  let target = ai.cruise; if (Math.abs(ang) > 0.25) target = Math.min(target, 9);
+  const ob = obstacleAhead(v); if (ob < 6) target = 0; else if (ob < 16) target = Math.min(target, (ob - 6) * 1.1);
+  speedControl(v, target);
+}
+function islandRoute(fromBridge) {
+  // bridge → link → ring (loop)
+  const link = ISL.roads[1].pts, ring = ISL.roads[0].pts;
+  return { link, ring };
+}
+function spawnIslandCar(onRing) {
+  const f = focusPos(), ring = ISL.roads[0];
+  for (let tries = 0; tries < 10; tries++) {
+    const i = randi(0, ring.pts.length - 1), p = ring.pts[i], d = dist2(p.x, p.z, f.x, f.z);
+    if (d < 70 * 70 || d > 240 * 240 || vehicles.some(o => dist2(o.pos.x, o.pos.z, p.x, p.z) < 100)) continue;
+    const dir = Math.random() < 0.5 ? 1 : -1, pts = dir > 0 ? ring.pts : ring.pts.slice().reverse(), ii = dir > 0 ? i : ring.pts.length - 1 - i;
+    const q = pts[(ii + 1) % pts.length], h = Math.atan2(q.x - pts[ii].x, q.z - pts[ii].z);
+    const v = new Vehicle(pick(TRAFFIC_TYPES), p.x, p.z, h); v.pos.y = islandH(p.x, p.z);
+    v.driver = 'ai'; v.ai = { mode: 'scripted', island: true, path: pts, i: ii, loop: true, lane: 2.2, cruise: rand(9, 13), drive: pathFollow };
+    ISL.cars.push(v); return v;
+  }
+  return null;
+}
+function spawnBridgeCar() {
+  const f = focusPos(), link = ISL.roads[1].pts, east = Math.random() < 0.5;
+  const pts = east ? link : link.slice().reverse(), i = Math.floor(pts.length * rand(0.05, 0.4)), p = pts[i];
+  if (dist2(p.x, p.z, f.x, f.z) < 60 * 60 || vehicles.some(o => dist2(o.pos.x, o.pos.z, p.x, p.z) < 120)) return;
+  const q = pts[i + 1], v = new Vehicle(pick(TRAFFIC_TYPES), p.x, p.z, Math.atan2(q.x - p.x, q.z - p.z)); v.pos.y = groundAt(p.x, p.z);
+  v.driver = 'ai'; ISL.cars.push(v);
+  v.ai = { mode: 'scripted', island: true, path: pts, i, loop: false, lane: 2.2, cruise: rand(14, 18), drive: pathFollow, onEnd: car => {
+    if (east) { const ring = ISL.roads[0].pts; car.ai.path = ring; car.ai.loop = true; car.ai.i = 0; car.ai.cruise = rand(9, 13); }
+    else { car.ai = { mode: 'traffic', seg: laneSeg(N, nodeOf(ISL.zb), 2), cruise: rand(10, 14) }; }
+  } };
+}
+function updateIslandLife(dt) {
+  if (!islGrid) return;
+  const f = focusPos(), near = f.x > HALF - 60;
+  // animate: boats bob, lighthouse beam, bridge warning lights, lamps
+  const t = game.elapsed;
+  if (ISL.boats) ISL.boats.forEach((b, k) => { b.position.y = -0.5 + Math.sin(t * 1.1 + k) * 0.12; b.rotation.z = Math.sin(t * 0.8 + k * 2) * 0.04; });
+  if (ISL.beam) { ISL.beam.rotation.y = t * 0.9; ISL.beamMat.opacity = 0.18 * NIGHT; ISL.lantern.emissiveIntensity = lerp(0.4, 3, NIGHT); }
+  if (ISL.warn) { const on = Math.floor(t * 1.2) % 2 === 0; ISL.warn.forEach(w => w.visible = on); }
+  if (ISL.lampMat) ISL.lampMat.color.setScalar(lerp(0.55, 1, NIGHT));
+  seaRescue();
+  ISL.manT = (ISL.manT || 0) - dt; if (ISL.manT > 0) return; ISL.manT = 0.5;
+  ISL.cars = ISL.cars.filter(v => vehicles.includes(v));
+  if (near && game.state !== 'menu') {
+    const onIsle = f.x > ISL.shoreX - 80;
+    const ringCars = ISL.cars.filter(v => v.ai && v.ai.island && v.ai.loop).length;
+    if (onIsle && ringCars < 5 && Math.random() < 0.5) spawnIslandCar(true);
+    if (ISL.cars.filter(v => v.ai && v.ai.island && !v.ai.loop).length < 2 && Math.random() < 0.15) spawnBridgeCar();
+    // people in the village and on the beaches
+    ISL.peds = ISL.peds.filter(p => peds.includes(p));
+    if (onIsle && ISL.peds.length < 12) {
+      const spots = [ISL.V, { x: ISL.cx - 40, z: ISL.cz - ISL.R(-Math.PI / 2) * 0.9 }, ISL.P1, { x: ISL.pier ? ISL.pier.x0 : ISL.cx, z: ISL.pier ? ISL.pier.z0 : ISL.cz }];
+      const s = pick(spots), x = s.x + rand(-30, 30), z = s.z + rand(-30, 30), d = dist2(x, z, f.x, f.z);
+      if (d > 35 * 35 && d < 160 * 160 && islandH(x, z) > 0.5) { const p = new Ped('civ', x, z); p.island = { x: s.x, z: s.z, r: 34 }; p.state = 'isle'; if (Math.random() < 0.3) giveUmbrella(p); ISL.peds.push(p); }
+    }
+  }
+  for (const v of ISL.cars) if (dist2(v.pos.x, v.pos.z, f.x, f.z) > 330 * 330 && v !== player.car && !v.persistent) v.dispose();
+}
+// island pedestrians wander around their spot
+function islandPedAI(p, dt) {
+  if (!p.island || (p.state !== 'isle' && p.state !== 'walk')) return false;
+  p.state = 'isle';
+  if (!p.wT || p.wT <= 0 || !p.wTo) {
+    if (p.idleT > 0) { p.idleT -= dt; return true; }
+    const a = rand(0, 6.28), r = rand(4, p.island.r); p.wTo = { x: p.island.x + Math.cos(a) * r, z: p.island.z + Math.sin(a) * r }; p.wT = 25;
+  }
+  p.wT -= dt;
+  const d = p.moveToward(p.wTo.x, p.wTo.z, p.walkSpeed, dt);
+  if (d < 0.8 || p.stuckT > 1.2) { p.wTo = null; p.wT = 0; p.idleT = rand(2, 8); p.stuckT = 0; }
+  return true;
+}
+
+// ---------------------------------------------------------------- hill climb time trial
+const HILL = { best: 0 };
+function startHillClimb() {
+  if (mission) { toast('Finish what you\'re doing first.'); return; }
+  if (!player.car) { toast('You need a car for the hill climb.'); return; }
+  const ring = ISL.roads[0].pts, hill = ISL.roads[2].pts, f = player.car.pos;
+  // checkpoints: along the coastal ring to the hill road, then up to the lighthouse
+  let si = 0, bd = 1e9; ring.forEach((p, i) => { const d = dist2(p.x, p.z, f.x, f.z); if (d < bd) { bd = d; si = i; } });
+  let ei = 0; bd = 1e9; ring.forEach((p, i) => { const d = dist2(p.x, p.z, hill[0].x, hill[0].z); if (d < bd) { bd = d; ei = i; } });
+  const cps = []; const n = ring.length, fwd = ((ei - si + n) % n) < n / 2 ? 1 : -1;
+  for (let k = si; k !== ei; k = (k + fwd + n) % n) if (Math.abs(((k - si) * fwd + n) % n) % 22 === 11) cps.push(ring[k]);
+  for (let k = 14; k < hill.length; k += 14) cps.push(hill[k]); cps.push(hill[hill.length - 1]);
+  const mk = makeMarker(0xffcf6b, 6, 4); const limit = Math.round(20 + cps.length * 2.4);
+  const m = {
+    kind: 'hillclimb', side: true, title: 'Hill Climb', subtitle: 'Beat the clock to the lighthouse', cps, i: 0, t: 0, limit, markers: [mk], blips: [],
+    update(dt) {
+      if (!player.car) { endMission(false, 'You left your car.'); return; }
+      this.t += dt; const c = this.cps[this.i], f2 = focusPos();
+      mk.position.set(c.x, c.y, c.z);
+      this.blips = [{ x: c.x, z: c.z, color: '#ffcf6b', edge: true }];
+      this.obj = `Hill Climb · checkpoint <b>${this.i + 1}/${this.cps.length}</b> · <b>${Math.max(0, this.limit - this.t).toFixed(1)}s</b>`;
+      if (dist2(f2.x, f2.z, c.x, c.z) < 11 * 11) { this.i++; SFX.beep(true); if (this.i >= this.cps.length) { this.finish(); return; } }
+      if (this.t > this.limit) endMission(false, 'Out of time.');
+    },
+    finish() {
+      const t = this.t, first = !player.stats.hillBest, pb = !player.stats.hillBest || t < player.stats.hillBest;
+      if (pb) player.stats.hillBest = +t.toFixed(2);
+      const pay = first ? 1500 : pb ? 800 : 300; addMoney(pay, true); SFX.pass();
+      bigText(pb ? 'NEW RECORD!' : 'HILL CLIMB DONE', `${t.toFixed(2)}s · +${fmtMoney(pay)}`, '#ffcf6b', 4);
+      endMission(false, '', 0, true);
+    },
+  };
+  mission = m; SFX.ui(); bigText('HILL CLIMB', `Reach the lighthouse in ${limit}s`, '#ffcf6b', 2.6);
+}
+
+// ---------------------------------------------------------------- glue
+function buildIsland() {
+  buildIslandRoads(); buildIslandGrid(); buildIslandTerrain(); buildBridge(); buildIslandTown(); buildLighthouse(); buildIslandNature(); buildMarina();
+  const hp = addCustomPOI('hill', new V3(ISL.V.x + 6, isl.landY, ISL.zb + 9), 3, 0xffcf6b, 'H', () => player.car ? { prompt: `Press <kbd>${keyName('use')}</kbd> to start the <b>Hill Climb</b> time trial${player.stats.hillBest ? ` · best ${player.stats.hillBest}s` : ''}`, act: startHillClimb } : { prompt: '<b>Hill Climb</b> — bring a car.' });
+  hp.name = 'Hill Climb';
+  ISL.built = true;
+}
+
+// ---------------------------------------------------------------- police / GPS routing across the bridge
+const B0 = () => ({ x: HALF + 6, z: ISL.zb }), B1 = () => ({ x: ISL.xb + 14, z: ISL.zb });
+function outerRoute(v, tx, tz) {
+  if (!ISL.built) return null;
+  const vOut = v.pos.x > HALF + 12, tOut = tx > HALF + 12;
+  if (!vOut && !tOut) return null;
+  const b0 = B0(), b1 = B1();
+  if (!vOut && tOut) return dist2(v.pos.x, v.pos.z, b0.x, b0.z) < 30 * 30 ? { x: b1.x, z: b1.z, direct: true } : { x: nodeX(N), z: ISL.zb, direct: false };
+  const onB = Math.abs(v.pos.z - ISL.zb) < 8 && v.pos.x < ISL.xb + 4;
+  if (vOut && !tOut) return v.pos.x > b0.x + 6 ? (onB || v.pos.x < ISL.xb + 20 ? { x: b0.x - 12, z: ISL.zb, direct: true } : { x: b1.x, z: b1.z, direct: true }) : null;
+  if (onB) return { x: tx > v.pos.x ? b1.x : b0.x - 12, z: ISL.zb, direct: true };
+  return { x: tx, z: tz, direct: true };
+}
+function spawnIslandPolice() {
+  const f = focusPos(), type = wanted.stars >= 4 && Math.random() < 0.4 ? 'swat' : 'police';
+  let x, z, h;
+  const ring = ISL.roads[0].pts;
+  if (f.x > ISL.shoreX - 20) { for (let k = 0; k < 12; k++) { const p = pick(ring), d = dist2(p.x, p.z, f.x, f.z); if (d > 90 * 90 && d < 190 * 190 && !vehicles.some(o => dist2(o.pos.x, o.pos.z, p.x, p.z) < 64)) { x = p.x; z = p.z; h = Math.atan2(f.x - p.x, f.z - p.z); break; } } }
+  if (x === undefined) { x = B0().x + 2; z = ISL.zb + 2.2; h = Math.PI / 2; if (dist2(x, z, f.x, f.z) < 80 * 80) return; }
+  const v = new Vehicle(type, x, z, h); v.pos.y = groundAt(x, z); v.driver = 'ai'; v.ai = { mode: 'chase', navT: 0 }; v.copsInside = type === 'swat' ? 4 : 2; v.siren = true;
+}
+// GPS: when the route crosses the bridge, go via the bridge end in the city
+function gpsOuter(f, tg) {
+  if (!ISL.built) return null;
+  const fOut = f.x > HALF + 12, tOut = tg.x > HALF + 12; if (!fOut && !tOut) return null;
+  const b0 = B0(), b1 = B1();
+  if (fOut && tOut) return { pre: [], to: tg, post: [] };
+  if (!fOut && tOut) return { pre: [], to: { x: nodeX(N), z: ISL.zb }, post: [[b0.x, b0.z], [b1.x, b1.z], [tg.x, tg.z]] };
+  return { pre: [[f.x, f.z], [b1.x, b1.z], [b0.x, b0.z]], from: { x: nodeX(N), z: ISL.zb }, to: tg, post: [] };
+}
+// anyone who ends up in the sea washes up at the bridge end
+function seaRescue() {
+  const p = player, f = p.car ? p.car.pos : p.pos;
+  if (f.y > -0.9 || game.state !== 'play') return;
+  const b1 = B1(); toast('You washed up on the shore of Sunset Isle.', 3);
+  if (p.car) { p.car.pos.set(b1.x, groundAt(b1.x, b1.z), b1.z); p.car.vel.set(0, 0); p.car.heading = Math.PI / 2; p.car.vy = 0; p.car.air = false; }
+  else { p.pos.set(b1.x, groundAt(b1.x, b1.z), b1.z); p.vel.set(0, 0, 0); }
+}
 
 </script>
 </body>
