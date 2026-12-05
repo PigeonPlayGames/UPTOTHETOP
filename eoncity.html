@@ -367,6 +367,7 @@ body.touch #saveIcon{bottom:auto;top:44px;right:50%;transform:translateX(50%)}
     <b style="color:#2ee06a">GANGS</b><span>The Serpents, Westside Kings and Crows hold turf (shaded on the map). Leave them alone and they leave you alone. Point a gun at them and it's war. Walk up to a gang tag and press E to spray over it. Spray every tag in a turf to take it for the Eon crew. Expect them to come back and re-tag it.</span>
     <b style="color:#ff5c5c">POLICE</b><span>When the cops lose sight of you, the stars flash and they search the area where you were last seen (circle on the map). Get out of the circle and stay hidden to escape. At 3 stars they set up roadblocks. Witnesses will phone the police.</span>
     <b style="color:#ffcf6b">SUNSET ISLE</b><span>Take the Eon Bay Bridge east out of the city to a hilly island with a harbour village, villas, beaches, a marina and a lighthouse. Try the Hill Climb time trial (H on the map) and the Lighthouse Lookout telescope.</span>
+    <b style="color:#9fd8ff">EON INTERNATIONAL</b><span>The airport is on the mainland north of the city (✈ on the map). Walk up to a parked plane and press F / CAR / Y to steal it (2★). <b>W/S</b> throttle · <b>A/D</b> bank &amp; steer · <b>↓ or Space</b> climb · <b>↑ or Shift</b> dive · <b>Q/E</b> rudder. Pads: RT/LT throttle, left stick. Touch: GAS/BRAKE + stick. Press F in the air to bail out with a parachute.</span>
     <b style="color:#2f8bff">METRO</b><span>Elevated railway around the seafront. Walk up to a station (T on the map) and pay $5 to ride to another station. While riding, press E to fast-forward or Esc to skip.</span>
     <b style="color:#5cff8a">$</b><span>Businesses for sale. Buy them to earn money every hour, plus a perk. Collect your earnings in person.</span>
     <b style="color:var(--cyan)">M</b><span>Eon Motors, next to the safehouse — buy any car, including the Badlander.</span>
@@ -418,7 +419,7 @@ body.touch #saveIcon{bottom:auto;top:44px;right:50%;transform:translateX(50%)}
 <div id="slots" class="screen hidden" style="background:rgba(5,6,10,.6);z-index:12"><div class="panel" id="slotsPanel"></div></div>
 
 <div id="bigmap" class="screen hidden"><canvas id="bigmapC"></canvas>
-  <div class="legend"><span><i style="background:#ff2e88"></i>Jobs</span><span><i style="background:#5cff8a"></i>Armory</span><span><i style="background:#b06cff"></i>Spray shop</span><span><i style="background:#22e4ff"></i>Safehouse / garage</span><span><i style="background:#2f8bff"></i>T Metro</span><span><i style="background:#ffd23d"></i>J Jump</span><span><i style="background:#c9ced6"></i>$ Business</span><span><i style="background:#c38bff"></i>Waypoint</span><span><i style="background:#ffd23d"></i>Objective</span></div>
+  <div class="legend"><span><i style="background:#ff2e88"></i>Jobs</span><span><i style="background:#5cff8a"></i>Armory</span><span><i style="background:#b06cff"></i>Spray shop</span><span><i style="background:#22e4ff"></i>Safehouse / garage</span><span><i style="background:#2f8bff"></i>T Metro</span><span><i style="background:#9fd8ff"></i>✈ Airport</span><span><i style="background:#ffd23d"></i>J Jump</span><span><i style="background:#c9ced6"></i>$ Business</span><span><i style="background:#c38bff"></i>Waypoint</span><span><i style="background:#ffd23d"></i>Objective</span></div>
   <div class="hint" id="mapHint">Click the map to set a waypoint · click it again to clear · M / Esc to close</div>
   <button class="btn alt" id="bMapClose" style="max-width:200px;text-align:center">CLOSE</button>
 </div>
@@ -636,7 +637,7 @@ function readInput(dt, inCar) {
     lt = gp.buttons[6] ? gp.buttons[6].value : 0; rt = gp.buttons[7] ? gp.buttons[7].value : 0;
   }
   const l = Math.hypot(mx, my); if (l > 1) { mx /= l; my /= l; }
-  I.mx = mx; I.my = my;
+  I.gp = gp; I.mx = mx; I.my = my;
   const s = settings.sens, tAim = (!inCar && (touch.aimToggle || (touchMode && I.aim))) ? 0.55 : 1;
   I.lookX = mouse.dx * 0.0024 * s + touch.lookDX * 0.0062 * s * tAim + (gp ? dz(gp.axes[2] || 0) * dt * 3.4 * s : 0);
   I.lookY = (mouse.dy * 0.0024 * s + touch.lookDY * 0.0052 * s * tAim + (gp ? dz(gp.axes[3] || 0) * dt * 2.4 * s : 0)) * (settings.invertY ? -1 : 1);
@@ -1025,7 +1026,7 @@ function addLamp(b, x, z, ry) {
 }
 function addTree(b, x, z, s) {
   bTrunk.add(x, CURB, z, s, 2.6 * s, s);
-  bFoliage.add(x, CURB + 3.6 * s, z, 2.2 * s, 2.0 * s, 2.2 * s, sr(0, 6));
+  bFoliage.add(x, CURB + 3.6 * s, z, 2.2 * s, 2.0 * s, 2.2 * s, sr(0, 6), treeTint(x, z));
   b.trees.push({ x, z, r: 0.5 * s });
 }
 
@@ -1212,7 +1213,7 @@ function generateCity() {
   for (let k = 0; k < 64; k++) {
     const side = k % 4, t = sr(-HALF, HALF), off = 387 + (sr(14, 26) - 14) * 0.4; // seaward of the metro viaduct (381 ± 2.3)
     const x = side === 0 ? t : side === 1 ? t : side === 2 ? off : -off, z = side === 0 ? off : side === 1 ? -off : t;
-    const h = sr(7, 11), rot = sr(0, 6); if (x > HALF && Math.abs(z - BRIDGE_Z) < 11) continue; if ((x < -HALF && LINK_Z.some(c => Math.abs(z - c) < 9)) || (Math.abs(z) > HALF && LINK_X.some(c => Math.abs(x - c) < 9))) continue; bPalmT.add(x, 0, z, 1, h, 1, 0); bPalmL.add(x, h, z, 1, 1, 1, rot);
+    const h = sr(7, 11), rot = sr(0, 6); if (x > HALF && Math.abs(z - BRIDGE_Z) < 11) continue; if ((x < -HALF && LINK_Z.some(c => Math.abs(z - c) < 9)) || (Math.abs(z) > HALF && LINK_X.some(c => Math.abs(x - c) < 9))) continue; bPalmT.add(x, 0, z, 1, h, 1, 0); bPalmL.add(x, h, z, 1, 1, 1, rot, treeTint(x, z, 'palm'));
   }
 
   decorateBuildings();
@@ -1304,7 +1305,7 @@ function collideCircle(p, r, y = 0, withLamps = true) {
   }
   { const oh = collideOuter(p, r, y); if (oh) hit = oh; }
   { const ih = collideIsland(p, r, y); if (ih) hit = ih; if (ISL.handled) return hit; }
-  { const mh = collideMainland(p, r); if (mh) hit = mh; }
+  { const mh = collideMainland(p, r, y); if (mh) hit = mh; }
   return hit;
 }
 // ray vs building boxes; returns distance (or maxT)
@@ -2046,8 +2047,11 @@ function updatePlayer(dt) {
   const p = player;
   p.fireT -= dt; p.aimT -= dt; p.hurtFlash = Math.max(0, p.hurtFlash - dt * 1.6);
   if (p.reloadT > 0) { p.reloadT -= dt; if (p.reloadT <= 0) finishReload(); }
-  if (I.radio && p.car) { radio.station = (radio.station + 1) % STATIONS.length; setRadio(true); radio.step = 0; showRadio(); }
+  if (I.radio && (p.car || p.plane)) { radio.station = (radio.station + 1) % STATIONS.length; setRadio(true); radio.step = 0; showRadio(); }
   if (I.cam) cam.far = !cam.far;
+  if (p.plane) { updatePlayerPlane(dt); return; }
+  if (p.para) { updateParachute(dt); return; }
+  if (!p.car && I.enter && !p.dead && tryEnterPlane()) return;
   if (p.car) updatePlayerCar(dt); else updatePlayerFoot(dt);
   if (!p.car && I.aimPressed && (touchMode || gamepadActive) && p.weapon !== 'fist') cam.lock = aimTarget(0.6);
   if (!I.aim || (cam.lock && !cam.lock.alive)) cam.lock = null;
@@ -2831,6 +2835,7 @@ function checkInteractions() {
   const p = player, f = focusPos(); let prompt = null, ctxUse = false;
   for (const o of POI) {
     o.marker.visible = !o.noMarker && !(o.type === 'job' && mission);
+    if (p.plane || p.para) continue;
     if (dist2(f.x, f.z, o.pos.x, o.pos.z) > o.r * o.r || Math.abs((o.pos.y || 0) - f.y) > 4) continue;
     if (o.custom) { const r = o.check(); if (!r) continue; prompt = r.prompt; if (r.act) { ctxUse = true; if (I.use) { game.usedThisFrame = true; r.act(); } } continue; }
     if (o.type === 'job') {
@@ -2858,8 +2863,10 @@ function checkInteractions() {
   }
   if (!prompt && mission && mission.prompt) prompt = mission.prompt;
   if (!prompt && game.meetPrompt) prompt = game.meetPrompt;
-  let ctxCar = !!p.car;
-  if (!p.car && !p.dead) {
+  let ctxCar = !!p.car || !!p.plane;
+  if (p.plane && !prompt) prompt = planePrompt();
+  if (!p.car && !p.plane && !p.para && !p.dead) { const pn = planeNearPrompt(); if (pn) { ctxCar = true; if (!prompt) prompt = pn.prompt; } }
+  if (!p.car && !p.plane && !p.para && !p.dead) {
     let best = null, bd = 4.2 * 4.2;
     for (const v of vehicles) { if (v.dead) continue; const d = dist2(v.pos.x, v.pos.z, p.pos.x, p.pos.z); if (d < bd) { bd = d; best = v; } }
     if (best && !(best.ai && best.ai.mode === 'race')) { ctxCar = true; if (!prompt) prompt = `Press <kbd>${keyName('enter')}</kbd> to ${best.driver === 'ai' || best.copsInside ? 'steal' : 'get in'} the ${best.t.name}`; }
@@ -3188,6 +3195,8 @@ function playerDown(kind) {
   if (player.dead) return;
   player.dead = true; game.state = 'down'; game.downKind = kind; game.downT = 0;
   setHorn(false); setRadio(false); setEngine(false);
+  if (player.plane) planeDetach(player.plane);
+  if (player.para) { player.para = null; if (chute) chute.visible = false; }
   if (player.car) { const v = player.car; v.driver = null; v.throttle = 0; player.car = null; player.human.g.visible = true; player.pos.set(v.pos.x - Math.cos(v.heading) * 2.2, groundAt(v.pos.x, v.pos.z), v.pos.z + Math.sin(v.heading) * 2.2); player.human.g.position.copy(player.pos); }
   if (mission) endMission(false, '', 0, true);
   if (kind === 'dead') { player.stats.deaths++; bigText('FLATLINED', '', '#ff3b3b', 4); }
@@ -3244,6 +3253,9 @@ function newGame(save) {
   initAudio(); stopMenuMusic(); goFullscreen();
   if (mission) endMission(false, '', 0, true);
   if (player.car) { const v = player.car; player.car = null; v.driver = null; }
+  if (player.plane) planeDetach(player.plane);
+  player.para = null; if (chute) chute.visible = false;
+  if (AP.built) AP.planes.forEach(resetPlane);
   setRadio(false); setSiren(0); heliRemove(); resetWeather();
   player.inv = save && save.inv ? save.inv : freshInventory();
   player.money = save ? save.money : 500; player.stats = Object.assign(freshStats(), save && save.stats || {});
@@ -3358,7 +3370,7 @@ function buildMapCanvas() {
 function drawMinimap() {
   const c = $('minimap'), g = c.getContext('2d'), S = c.width, R = S / 2, f = focusPos();
   const sp = player.car ? player.car.speed : 0;
-  const ppm = player.car ? lerp(2.4, 1.25, clamp(sp / 45, 0, 1)) : 2.7;
+  const ppm = player.plane ? lerp(1.5, 0.55, clamp(player.plane.speed / 80, 0, 1)) : player.car ? lerp(2.4, 1.25, clamp(sp / 45, 0, 1)) : 2.7;
   const th = -Math.PI / 2 - Math.atan2(Math.cos(cam.yaw), Math.sin(cam.yaw)), co = Math.cos(th), si = Math.sin(th);
   g.clearRect(0, 0, S, S); g.save();
   g.beginPath(); g.arc(R, R, R, 0, Math.PI * 2); g.clip();
@@ -3412,11 +3424,12 @@ function updateHUD() {
   setText('wAmmo', w.melee ? '' : p.reloadT > 0 ? 'RELOAD' : `${inv.mag} / ${inv.ammo}`);
   const hp = Math.round(clamp(p.health, 0, 100)); if (hc.hp !== hp) { hc.hp = hp; $('hpBar').style.width = hp + '%'; $('hpWrap').classList.toggle('low', hp < 25); }
   const ar = Math.round(p.armor); if (hc.ar !== ar) { hc.ar = ar; $('arBar').style.width = ar + '%'; }
-  setVis('carHud', !!p.car);
+  setVis('carHud', !!(p.car || p.plane));
+  if (p.plane) planeHUD();
   if (p.car) { setText('speed', String(Math.round(Math.abs(p.car.vF) * 3.6))); const ch = Math.round(clamp(p.car.health / p.car.t.hp, 0, 1) * 100); if (hc.ch !== ch) { hc.ch = ch; $('carHp').style.width = ch + '%'; } }
   const aiming = !p.car && I.aim && p.weapon !== 'fist';
   if (hc.cross !== aiming) { hc.cross = aiming; $('crosshair').className = aiming ? '' : 'small'; }
-  setVis('crosshair', game.state === 'play' && !(p.car && !I.fire));
+  setVis('crosshair', game.state === 'play' && !p.plane && !(p.car && !I.fire));
   if (touchMode) updateTouchUI();
   setVis('mission', !!mission);
   const un = unreadCount(); setVis('phoneBadge', un > 0); if (un) { setText('phoneN', String(un)); setText('phoneKey', touchMode ? '' : 'TAB'); }
@@ -3437,6 +3450,7 @@ function updateHUD() {
 const _ct = new V3(), _cd = new V3(), _cf = new V3();
 function updateCamera(dt) {
   if (stuntCamera()) return;
+  if (player.plane && !player.dead) { planeCamera(dt); return; }
   const p = player;
   let dist, target = _ct, fovT = 65;
   if (p.car && !p.dead) {
@@ -3506,7 +3520,7 @@ function simulate(dt) {
   updatePickups(dt);
   for (const o of POI) animMarker(o.marker, game.elapsed);
   updateClub(dt);
-  updateWeather(dt); updateHeli(dt); updateCityLife(dt); updateMetro(dt); updateInteriors(dt); updateStreetLife(dt); updateAudio2(dt); updateIslandLife(dt); updateMainland(dt);
+  updateWeather(dt); updateHeli(dt); updateCityLife(dt); updateMetro(dt); updateInteriors(dt); updateStreetLife(dt); updateAudio2(dt); updateIslandLife(dt); updateMainland(dt); updateTrees(); updateAirport(dt);
   if (mission) { for (const mk of mission.markers) animMarker(mk, game.elapsed); }
   smoke.update(dt); glow.update(dt); updateTracers(dt);
   flash.intensity *= Math.exp(-dt * 9);
@@ -3539,7 +3553,7 @@ function frame(now) {
   fpsAcc += rdt; fpsN++; if (fpsAcc > 1) { game.fps = fpsN / fpsAcc; fpsAcc = 0; fpsN = 0; }
   const st = game.state;
   if (st === 'play') {
-    readInput(dt, !!player.car);
+    readInput(dt, !!(player.car || player.plane));
     if (I.pause) { pauseGame(); }
     else { updateStunt(dt); playStep(dt * (game.slow || 1)); }
     updateHUD();
@@ -3590,7 +3604,7 @@ function boot() {
   buildMetro();
   buildInteriors();
   buildStreetLife();
-  buildIsland(); buildMainland();
+  buildIsland(); buildMainland(); buildAirport();
   loadGlbCars();
   migrateLegacy();
   placeWorldPickups();
@@ -3605,7 +3619,7 @@ function boot() {
   showMenu();
   requestAnimationFrame(frame);
 }
-window.__eon = { game, player, vehicles, peds, wanted, POI, blocks, startMission, newGame, setStars, crime, I, get mission() { return mission; }, endMission, enterVehicle, exitVehicle, cam, settings, renderer, camera, mouse, get glbParts() { return glbParts; }, playerFire, switchWeapon, simulate, openShop, closeShop, pickups, updateVehicles, keys, get chips() { return chips; }, openMap, closeMap, startSide, saveTo, readSlot, get gps() { return gps; }, setWaypoint, get menuMusic() { return menuMusic; }, storeCar, openGarage, touch, buildSave, get STORY() { return STORY; }, get meet() { return meet; }, openPhone, closePhone, spotOf, get SPOTS() { return SPOTS; }, get CLUB() { return CLUB; }, get heli() { return heli; }, get weather() { return weather; }, get dynRes() { return dynRes; }, get navEl() { return navEl; }, get mapCursor() { return mapCursor; }, updateSky, heliSees, lineClear, get RAMPS() { return RAMPS; }, Vehicle, get BIZ() { return BIZ; }, get DEALER() { return DEALER; }, get stunt() { return stunt; }, get METRO() { return METRO; }, get ISL() { return ISL; }, scene, get V3() { return V3; }, islandH, isLand, startHillClimb, groundAt, setWaypoint, clearWaypoint, get gps() { return gps; }, get mission() { return mission; }, get AC() { return AC; }, get A2() { return A2; }, SFX, get radio() { return radio; }, STATIONS, Human, randomCivLook, get CAST() { return CAST; }, get PLAYER_LOOK() { return PLAYER_LOOK; }, get GANGS() { return GANGS; }, get TAGS() { return TAGS; }, get GANGSTATE() { return GANGSTATE; }, get ROADBLOCKS() { return ROADBLOCKS; }, get SIG() { return SIG; }, sigState, spawnGangster, gangAlert, spawnRoadblock, get witness() { return witness; }, copTarget, get REACT() { return REACT; }, get TOWER() { return TOWER; }, get STORE() { return STORE; }, rideLift, useScope, surfaceAt, get glbParts() { return glbParts; }, startRide, metroAt, owns: id => owns(id), buildSave, saveTo, readSlot, get POIs() { return POI; }, tick(n, dt = 1 / 60) { for (let i = 0; i < n; i++) { if (game.state === 'play') { readInput(dt, !!player.car); playStep(dt); } else if (game.state === 'down') { simulate(dt); updateDown(dt); } } } };
+window.__eon = { get AP() { return AP; }, planeHitsSolid, get allBoxes() { return allBoxes; }, enterPlane, exitPlane, planeInput, get TREEKIT() { return TREEKIT; }, game, player, vehicles, peds, wanted, POI, blocks, startMission, newGame, setStars, crime, I, get mission() { return mission; }, endMission, enterVehicle, exitVehicle, cam, settings, renderer, camera, mouse, get glbParts() { return glbParts; }, playerFire, switchWeapon, simulate, openShop, closeShop, pickups, updateVehicles, keys, get chips() { return chips; }, openMap, closeMap, startSide, saveTo, readSlot, get gps() { return gps; }, setWaypoint, get menuMusic() { return menuMusic; }, storeCar, openGarage, touch, buildSave, get STORY() { return STORY; }, get meet() { return meet; }, openPhone, closePhone, spotOf, get SPOTS() { return SPOTS; }, get CLUB() { return CLUB; }, get heli() { return heli; }, get weather() { return weather; }, get dynRes() { return dynRes; }, get navEl() { return navEl; }, get mapCursor() { return mapCursor; }, updateSky, heliSees, lineClear, get RAMPS() { return RAMPS; }, Vehicle, get BIZ() { return BIZ; }, get DEALER() { return DEALER; }, get stunt() { return stunt; }, get METRO() { return METRO; }, get ISL() { return ISL; }, scene, get V3() { return V3; }, islandH, isLand, startHillClimb, groundAt, setWaypoint, clearWaypoint, get gps() { return gps; }, get mission() { return mission; }, get AC() { return AC; }, get A2() { return A2; }, SFX, get radio() { return radio; }, STATIONS, Human, randomCivLook, get CAST() { return CAST; }, get PLAYER_LOOK() { return PLAYER_LOOK; }, get GANGS() { return GANGS; }, get TAGS() { return TAGS; }, get GANGSTATE() { return GANGSTATE; }, get ROADBLOCKS() { return ROADBLOCKS; }, get SIG() { return SIG; }, sigState, spawnGangster, gangAlert, spawnRoadblock, get witness() { return witness; }, copTarget, get REACT() { return REACT; }, get TOWER() { return TOWER; }, get STORE() { return STORE; }, rideLift, useScope, surfaceAt, get glbParts() { return glbParts; }, startRide, metroAt, owns: id => owns(id), buildSave, saveTo, readSlot, get POIs() { return POI; }, tick(n, dt = 1 / 60) { for (let i = 0; i < n; i++) { if (game.state === 'play') { readInput(dt, !!player.car); playStep(dt); } else if (game.state === 'down') { simulate(dt); updateDown(dt); } } } };
 requestAnimationFrame(() => setTimeout(() => {
   try { boot(); }
   catch (e) { console.error(e); $('loading').innerHTML = '<div style="max-width:80vw;text-align:center;line-height:1.4">Eon City could not start on this device.<br><small style="font-family:var(--ui);letter-spacing:0">' + (e && e.message || e) + '</small></div>'; }
@@ -3972,7 +3986,7 @@ function takeOutCar(i) {
 // ---------------------------------------------------------------- touch UI state
 let tuiKey = '', weapT = 0;
 function updateTouchUI() {
-  const p = player, inCar = !!p.car, ui = $('touchUI');
+  const p = player, inCar = !!(p.car || p.plane), ui = $('touchUI');
   const un = unreadCount();
   const key = [inCar, game.ctxCar, game.ctxUse, game.ctxJob, touch.aimToggle, p.weapon, un].join('|');
   if (key !== tuiKey) {
@@ -7759,10 +7773,7 @@ function buildIslandNature() {
     else if ((h < 1.2 || sl > 0.55) && rocks.length < 120 && R() < 0.3) rocks.push([x, h, z, rr2(R, 0.8, 2.4)]);
   }
   const mk = (geo, mat, list, fn) => { const m = new THREE.InstancedMesh(geo, mat, Math.max(1, list.length)); list.forEach((it, i) => { fn(d, it, i); d.updateMatrix(); m.setMatrixAt(i, d.matrix); }); m.castShadow = true; worldGroup.add(m); return m; };
-  mk(palmTrunkGeo, stdMat(0x8a6a48), palms, (o, [x, h, z, s]) => { o.position.set(x, h, z); o.scale.set(1, s, 1); o.rotation.set(0, 0, 0); });
-  mk(palmLeafGeo, stdMat(0x3c8a3a, { flatShading: true }), palms, (o, [x, h, z, s], i) => { o.position.set(x, h + s, z); o.scale.set(1, 1, 1); o.rotation.set(0, i, 0); });
-  mk(new THREE.CylinderGeometry(0.22, 0.32, 1, 6).translate(0, 0.5, 0), stdMat(0x5a4030), trees, (o, [x, h, z, s]) => { o.position.set(x, h - 0.2, z); o.scale.set(s, 3 * s, s); o.rotation.set(0, 0, 0); });
-  mk(new THREE.ConeGeometry(1.9, 5.5, 8).translate(0, 2.75, 0), stdMat(0x2f6a34, { flatShading: true }), trees, (o, [x, h, z, s], i) => { o.position.set(x, h + 2.2 * s, z); o.scale.set(s, s * (0.9 + (i % 5) * 0.08), s); o.rotation.set(0, i, 0); });
+  plantTrees(palms.map(([x, h, z, s]) => ({ kind: 'palm', x, y: h - 0.1, z, h: s })).concat(trees.map(([x, h, z, s]) => ({ kind: 'broad', x, y: h, z, s }))), 'isle');
   mk(new THREE.DodecahedronGeometry(1, 0), stdMat(0x7a746a, { flatShading: true }), rocks, (o, [x, h, z, s], i) => { o.position.set(x, h - s * 0.3, z); o.scale.set(s, s * 0.7, s * 1.1); o.rotation.set(i, i * 2, 0); });
   ISL.trees = trees;
 }
@@ -7993,6 +8004,7 @@ function mlRawH(x, z) {
   // coastline: beach then sea floor
   const cx = cst;
   // the bridge approach runs flat across the shore
+  { const ad = apDist(x, z); if (ad < 75) h = lerp(h, 0, smooth(75, 4, ad)); }
   const bz = Math.abs(z - BRIDGE_Z); if (bz < 40 && x > HALF && x < ISL.xa + 2) h = lerp(h, 0, smooth(40, 14, bz));
   if (x > cx - 60) { h = lerp(h, 0.4, smooth(cx - 60, cx - 18, x)); h = lerp(h, -3.2, smooth(cx - 8, cx + 12, x)); }
   return h;
@@ -8045,6 +8057,8 @@ function buildMainlandRoads() {
   const con = (a, b) => { const c = new THREE.LineCurve3(a, b); ML.roads.push({ id: 'con', pts: c.getSpacedPoints(Math.ceil(a.distanceTo(b) / 3)), loop: false, w: 9 }); };
   for (const z of LINK_Z) con(new V3(-HALF - 6, 0, z), new V3(X0 + 2, 0, z));
   for (const x of LINK_X) { con(new V3(x, 0, HALF + 6), new V3(x, 0, Z1 - 2)); con(new V3(x, 0, -HALF - 6), new V3(x, 0, Z0 + 2)); }
+  // the airport access road
+  con(new V3(40, 0, Z0 + 2), new V3(40, 0, AP.park.z1 + 1));
   // the bridge approach (flat, crosses the highway at grade and meets the bridge deck)
   { const a = new V3(HALF + 6, 0, BRIDGE_Z), b = new V3(ISL.xa - 4, 0, BRIDGE_Z); ML.roads.push({ id: 'approach', pts: new THREE.LineCurve3(a, b).getSpacedPoints(Math.ceil((b.x - a.x) / 3)), loop: false, w: 9, flat: true }); }
   // heights: follow the land, smoothed
@@ -8070,6 +8084,8 @@ function mlColor(x, z, h, c) {
   const S = THREE.SRGBColorSpace, cxz = coastX(z);
   const sl = Math.hypot(mainlandH(x + 4, z) - mainlandH(x - 4, z), mainlandH(x, z + 4) - mainlandH(x, z - 4)) / 8;
   const n1 = 0.5 + 0.5 * Math.sin(x * 0.09) * Math.cos(z * 0.07), d = sqd(x, z);
+  const ad = apDist(x, z);
+  if (ad < 2) { const st = (Math.floor(x / 14) % 2) * 0.035; c.setRGB(0.42 + st, 0.6 + st, 0.32, S); return c; }
   if (h < -0.4) c.setRGB(0.52, 0.47, 0.34, S);
   else if (x > cxz - 34) c.setRGB(0.85, 0.76, 0.53, S);                                              // bay beaches
   else if (d < ML.belt + 6) c.setRGB(lerp(0.36, 0.42, n1), lerp(0.55, 0.6, n1), lerp(0.28, 0.3, n1), S);  // city green belt
@@ -8110,7 +8126,7 @@ function buildMainlandTerrain() {
 function buildMainlandNature() {
   const R = mulberry32(8080), d = new THREE.Object3D(), trees = [], rocks = [];
   for (let k = 0; k < 9000 && trees.length < 900; k++) {
-    const x = (R() * 2 - 1) * ML.edge, z = (R() * 2 - 1) * ML.edge; if (inCity(x, z) || sqd(x, z) < ML.belt + 25 || x > coastX(z) - 40) continue;
+    const x = (R() * 2 - 1) * ML.edge, z = (R() * 2 - 1) * ML.edge; if (inCity(x, z) || sqd(x, z) < ML.belt + 25 || x > coastX(z) - 40 || apDist(x, z) < 45) continue;
     const h = mainlandH(x, z); if (h > 68 || mainlandRoadW(x, z) > 0.05) continue;
     const sl = Math.hypot(mainlandH(x + 4, z) - mainlandH(x - 4, z), mainlandH(x, z + 4) - mainlandH(x, z - 4)) / 8;
     const forest = 0.5 + 0.5 * Math.sin(x * 0.017 + 2) * Math.cos(z * 0.021 + 1);
@@ -8118,8 +8134,7 @@ function buildMainlandNature() {
     else if (sl > 0.5 && rocks.length < 200 && R() < 0.3) rocks.push([x, h, z, 1 + R() * 3]);
   }
   const mk = (geo, mat, list, fn, cast = true) => { const m = new THREE.InstancedMesh(geo, mat, Math.max(1, list.length)); list.forEach((it, i) => { fn(d, it, i); d.updateMatrix(); m.setMatrixAt(i, d.matrix); }); m.castShadow = cast; worldGroup.add(m); return m; };
-  mk(new THREE.CylinderGeometry(0.22, 0.32, 1, 6).translate(0, 0.5, 0), stdMat(0x5a4030), trees, (o, [x, h, z, s]) => { o.position.set(x, h - 0.2, z); o.scale.set(s, 3 * s, s); o.rotation.set(0, 0, 0); });
-  mk(new THREE.ConeGeometry(2.1, 6.5, 7).translate(0, 3.25, 0), stdMat(0x2c5f33, { flatShading: true }), trees, (o, [x, h, z, s], i) => { o.position.set(x, h + 2.2 * s, z); o.scale.set(s, s * (0.9 + (i % 5) * 0.09), s); o.rotation.set(0, i, 0); });
+  plantTrees(trees.map(([x, h, z, s]) => ({ kind: h > 20 || thash(x, 7, z) < 0.45 ? 'pine' : 'broad', x, y: h, z, s })), 'city');
   mk(new THREE.DodecahedronGeometry(1, 0), stdMat(0x77716a, { flatShading: true }), rocks, (o, [x, h, z, s], i) => { o.position.set(x, h - s * 0.3, z); o.scale.set(s, s * 0.6, s * 1.2); o.rotation.set(i, i * 2, 0); });
   // wind farm on the northern ridge
   ML.turbines = [];
@@ -8151,6 +8166,7 @@ function drawMainlandOnMap(g, w) {
   og.putImageData(img, 0, 0); g.imageSmoothingEnabled = true; g.drawImage(off, w(-ML.ext), w(-ML.ext), ML.ext * 2 * MS, ML.ext * 2 * MS);
   g.lineCap = g.lineJoin = 'round';
   for (const R of ML.roads) { g.strokeStyle = '#8d929b'; g.lineWidth = Math.max(2, R.w * MS); g.beginPath(); R.pts.forEach((p, i) => i ? g.lineTo(w(p.x), w(p.z)) : g.moveTo(w(p.x), w(p.z))); if (R.loop) g.closePath(); g.stroke(); }
+  drawAirportOnMap(g, w);
 }
 
 // ---------------------------------------------------------------- highway traffic
@@ -8176,14 +8192,784 @@ function updateMainland(dt) {
   for (const v of ML.cars) if (dist2(v.pos.x, v.pos.z, f.x, f.z) > 236 * 236 && v !== player.car) v.dispose();
 }
 // keep everyone on land: mountains at the edge, the bay to the east
-function collideMainland(p, r) {
-  let hit = null; const d = sqd(p.x, p.z);
+function collideMainland(p, r, y = 0) {
+  let hit = collideAirport(p, r, y); const d = sqd(p.x, p.z);
   if (d > ML.edge - r) { const k = (ML.edge - r) / d; p.x *= k; p.z *= k; hit = _hit; _hit.nx = -Math.sign(p.x); _hit.nz = -Math.sign(p.z); _hit.depth = 0.5; }
   const cx = coastX(p.z) - 2 - r;
   if (p.x > cx) { p.x = cx; hit = _hit; _hit.nx = -1; _hit.nz = 0; _hit.depth = 0.4; }
   return hit;
 }
 function buildMainland() { buildMainlandRoads(); buildMainlandGrid(); buildMainlandTerrain(); buildMainlandNature(); ML.built = true; }
+
+// =====================================================================
+//  TREES — layered low-poly canopies, tiered pines and proper palms,
+//  vertex-shaded (darker inside, lighter on top), tinted per instance
+//  and swaying gently in the wind (vertex shader)
+// =====================================================================
+const TREE_U = { uTime: { value: 0 }, uWind: { value: 1 } };
+const thash = (x, y, z) => { const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return s - Math.floor(s); };
+function swayMat(expr, opts = {}) {
+  const m = new THREE.MeshStandardMaterial(Object.assign({ color: 0xffffff, vertexColors: true, roughness: 0.82, metalness: 0 }, opts));
+  m.onBeforeCompile = sh => {
+    sh.uniforms.uTime = TREE_U.uTime; sh.uniforms.uWind = TREE_U.uWind;
+    sh.vertexShader = 'uniform float uTime;\nuniform float uWind;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      #ifdef USE_INSTANCING
+        vec2 _ip = vec2(instanceMatrix[3][0], instanceMatrix[3][2]);
+      #else
+        vec2 _ip = vec2(0.0);
+      #endif
+      float _ph = _ip.x * 0.11 + _ip.y * 0.073;
+      float _a = (${expr}) * uWind;
+      transformed.x += (sin(uTime * 1.5 + _ph) + 0.3 * sin(uTime * 3.9 + _ph * 2.1 + position.z * 3.0)) * _a;
+      transformed.z += (cos(uTime * 1.2 + _ph * 1.3) + 0.3 * sin(uTime * 4.3 + position.x * 3.0)) * _a * 0.7;
+      transformed.y += sin(uTime * 2.7 + _ph + position.x * 2.0) * _a * 0.25;`);
+  };
+  m.customProgramCacheKey = () => 'sway:' + expr;
+  return m;
+}
+function shadeGeo(geo, fn) {
+  const g = geo.index ? geo.toNonIndexed() : geo, p = g.attributes.position, nr = g.attributes.normal, n = p.count, c = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { const r = fn(p.getX(i), p.getY(i), p.getZ(i), nr ? nr.getY(i) : 0); c[i * 3] = r[0]; c[i * 3 + 1] = r[1]; c[i * 3 + 2] = r[2]; }
+  g.setAttribute('color', new THREE.BufferAttribute(c, 3)); return g;
+}
+// displace vertices by a hash of their position (shared corners move together → no cracks)
+function jitterGeo(geo, amt, seed = 0) {
+  const p = geo.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = Math.round(x * 97) + Math.round(y * 89) * 7 + Math.round(z * 83) * 13 + seed;
+    p.setXYZ(i, x + (thash(k, 1, 2) - 0.5) * amt, y + (thash(k, 3, 4) - 0.5) * amt, z + (thash(k, 5, 6) - 0.5) * amt);
+  }
+  geo.computeVertexNormals(); return geo;
+}
+const TREEKIT = (() => {
+  // broadleaf canopy: a big blob and several smaller ones, centred on the origin, radius ≈ 1
+  const blobs = [[0, 0.12, 0, 0.66, 1], [0.48, -0.08, 0.12, 0.46, 0], [-0.44, 0.0, 0.2, 0.48, 0], [0.06, -0.12, -0.48, 0.46, 0], [0.12, 0.5, 0.06, 0.44, 0], [-0.2, -0.28, 0.4, 0.4, 0], [0.32, 0.26, -0.34, 0.4, 0], [-0.34, 0.3, -0.26, 0.38, 0]];
+  const parts = blobs.map(([x, y, z, r, d], i) => jitterGeo(new THREE.IcosahedronGeometry(r, d), r * 0.22, i * 31).translate(x, y, z));
+  const broad = shadeGeo(mergeGeos(parts), (x, y, z) => {
+    const t = clamp((y + 0.75) / 1.5, 0, 1), rim = clamp(Math.hypot(x, y * 0.8, z) - 0.35, 0, 1), v = (0.5 + 0.55 * t) * (0.75 + 0.35 * rim) * (0.92 + thash(x, y, z) * 0.16);
+    return [v * 1.02, v, v * 0.9];
+  });
+  // trunk with two branch stubs, unit height
+  const tr = [new THREE.CylinderGeometry(0.13, 0.22, 1, 7, 3).translate(0, 0.5, 0)];
+  for (const [a, h] of [[0.6, 0.62], [3.4, 0.74]]) { const b = new THREE.CylinderGeometry(0.035, 0.07, 0.42, 5).translate(0, 0.21, 0).rotateZ(0.8).rotateY(a).translate(0, h, 0); tr.push(b); }
+  const trunk = shadeGeo(mergeGeos(tr.map(g => jitterGeo(g, 0.03))), (x, y) => { const v = 0.55 + 0.45 * clamp(y, 0, 1); return [0.16 * v, 0.095 * v, 0.05 * v]; });
+  // tiered pine, base at y = 0, ~7 high
+  const tiers = [[2.3, 0.0, 3.2], [1.9, 1.6, 3.0], [1.45, 3.15, 2.7], [0.95, 4.6, 2.4]].map(([r, y, h], i) => {
+    const g = new THREE.ConeGeometry(r, h, 9, 2).translate(0, y + h / 2, 0), p = g.attributes.position;
+    for (let k = 0; k < p.count; k++) { const yy = p.getY(k); if (yy < y + 0.05) { const a = Math.atan2(p.getZ(k), p.getX(k)), w = 1 + 0.16 * Math.sin(a * 5 + i * 2); p.setXYZ(k, p.getX(k) * w, yy - 0.32, p.getZ(k) * w); } }
+    return jitterGeo(g, 0.12, i * 17);
+  });
+  const pine = shadeGeo(mergeGeos(tiers), (x, y, z, ny) => { const v = (0.45 + 0.6 * clamp(y / 7, 0, 1)) * (ny < -0.4 ? 0.55 : 1) * (0.9 + thash(x, y, z) * 0.2); return [v * 0.95, v, v * 0.98]; });
+  // palm trunk: bowed, ringed, unit height (scaled by the palm's height)
+  const pt = new THREE.CylinderGeometry(0.17, 0.3, 1, 8, 28, true).translate(0, 0.5, 0), pp = pt.attributes.position;
+  for (let k = 0; k < pp.count; k++) { const y = pp.getY(k), ring = 0.92 + 0.12 * Math.abs(Math.sin(y * Math.PI * 16)); pp.setXYZ(k, pp.getX(k) * ring + 0.55 * Math.sin(Math.PI * y), y, pp.getZ(k) * ring); }
+  pt.computeVertexNormals();
+  const palmTrunk = shadeGeo(pt, (x, y) => { const r = 0.85 + 0.15 * Math.abs(Math.sin(y * Math.PI * 16)); return [0.3 * r, 0.19 * r, 0.1 * r]; });
+  // palm crown: drooping fronds with a folded mid-rib + coconuts; origin = top of trunk
+  const fr = [], nF = 9;
+  for (let f = 0; f < nF; f++) {
+    const a = f / nF * Math.PI * 2 + (f % 2) * 0.2, L = 3.4 + (f % 3) * 0.35, pos = [], idx = [], S = 7;
+    for (let s = 0; s <= S; s++) {
+      const u = s / S, w = 0.62 * Math.sin(Math.PI * Math.min(1, u * 1.08)) + 0.05, r = u * L, y = 0.9 * u - 2.1 * u * u + (f % 2) * 0.15;
+      const cx = Math.cos(a) * r, cz = Math.sin(a) * r, nx = -Math.sin(a), nz = Math.cos(a);
+      pos.push(cx + nx * w, y - 0.12 * w, cz + nz * w, cx, y + 0.1 * w, cz, cx - nx * w, y - 0.12 * w, cz - nz * w);
+      if (s < S) { const k = s * 3; idx.push(k, k + 3, k + 1, k + 1, k + 3, k + 4, k + 1, k + 4, k + 2, k + 2, k + 4, k + 5); }
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); fr.push(g);
+  }
+  for (let k = 0; k < 3; k++) fr.push(new THREE.IcosahedronGeometry(0.2, 0).translate(Math.cos(k * 2.1) * 0.25, -0.25, Math.sin(k * 2.1) * 0.25));
+  const palmCrown = shadeGeo(mergeGeos(fr), (x, y, z) => { const r = Math.hypot(x, z); if (r < 0.5 && y < -0.1) return [0.11, 0.05, 0.02]; const v = 0.6 + 0.45 * clamp(r / 3.6, 0, 1); return [v, v, v]; });
+  return {
+    broad, trunk, pine, palmTrunk, palmCrown,
+    leafMat: swayMat('0.045 * max(0.0, position.y + 1.2)', { flatShading: true }),
+    pineMat: swayMat('0.022 * max(0.0, position.y - 0.5)', { flatShading: true }),
+    palmMat: swayMat('0.05 * length(position.xz)', { side: THREE.DoubleSide, roughness: 0.75 }),
+    trunkMat: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }),
+  };
+})();
+const TINTS = { city: [0x4f8a3c, 0x5f9a42, 0x3f7a3a, 0x6aa24a, 0x467f45], isle: [0x5aa83e, 0x6cba48, 0x4c9a3c, 0x7cc050], pine: [0x2f5e36, 0x3a6a3c, 0x264f34, 0x416f3a], palm: [0x4f9a3a, 0x5fae45, 0x6aa840, 0x7ab64a] };
+function treeTint(x, z, set = 'city') {
+  const h = thash(x * 0.37, 0, z * 0.41), l = TINTS[set];
+  if (set === 'city' && h > 0.955) return 0xe6a6c4;          // a few blossoming trees
+  if (set === 'city' && h > 0.91) return 0xd9a03a;           // and a few golden ones
+  return l[Math.floor(h * 97) % l.length];
+}
+// swap the city batches over to the new kit (built later in generateCity)
+bTrunk.geo = TREEKIT.trunk; bTrunk.mat = TREEKIT.trunkMat;
+bFoliage.geo = TREEKIT.broad; bFoliage.mat = TREEKIT.leafMat;
+bPalmT.geo = TREEKIT.palmTrunk; bPalmT.mat = TREEKIT.trunkMat;
+bPalmL.geo = TREEKIT.palmCrown; bPalmL.mat = TREEKIT.palmMat;
+// instanced forest helper: list of {x,y,z,sx,sy,sz,ry,c}
+function treeMesh(geo, mat, list, cast = true) {
+  const m = new THREE.InstancedMesh(geo, mat, Math.max(1, list.length)), o = new THREE.Object3D(), c = new THREE.Color();
+  m.count = list.length;
+  list.forEach((t, i) => { o.position.set(t.x, t.y, t.z); o.rotation.set(0, t.ry || 0, 0); o.scale.set(t.sx, t.sy, t.sz); o.updateMatrix(); m.setMatrixAt(i, o.matrix); m.setColorAt(i, c.set(t.c !== undefined ? t.c : 0xffffff)); });
+  m.castShadow = cast; m.receiveShadow = true; m.computeBoundingSphere(); worldGroup.add(m); return m;
+}
+// a mixed stand of trees: kind 'broad' | 'pine' | 'palm'
+function plantTrees(items, set) {
+  const trunks = [], broad = [], pines = [], pT = [], pC = [];
+  for (const t of items) {
+    const s = t.s, ry = thash(t.x, 1, t.z) * 6.28;
+    if (t.kind === 'palm') { pT.push({ x: t.x, y: t.y, z: t.z, sx: 1, sy: t.h, sz: 1, ry }); pC.push({ x: t.x + 0, y: t.y + t.h, z: t.z, sx: 1, sy: 1, sz: 1, ry: ry * 3, c: treeTint(t.x, t.z, 'palm') }); continue; }
+    if (t.kind === 'pine') { trunks.push({ x: t.x, y: t.y - 0.2, z: t.z, sx: s, sy: 2.4 * s, sz: s }); pines.push({ x: t.x, y: t.y + 1.4 * s, z: t.z, sx: s, sy: s * (0.9 + thash(t.z, 2, t.x) * 0.35), sz: s, ry, c: treeTint(t.x, t.z, 'pine') }); continue; }
+    trunks.push({ x: t.x, y: t.y - 0.2, z: t.z, sx: s, sy: 3 * s, sz: s, ry });
+    broad.push({ x: t.x, y: t.y + 3.9 * s, z: t.z, sx: 2.5 * s, sy: 2.1 * s, sz: 2.5 * s, ry, c: treeTint(t.x, t.z, set) });
+  }
+  if (trunks.length) treeMesh(TREEKIT.trunk, TREEKIT.trunkMat, trunks);
+  if (broad.length) treeMesh(TREEKIT.broad, TREEKIT.leafMat, broad);
+  if (pines.length) treeMesh(TREEKIT.pine, TREEKIT.pineMat, pines);
+  if (pT.length) { treeMesh(TREEKIT.palmTrunk, TREEKIT.trunkMat, pT); treeMesh(TREEKIT.palmCrown, TREEKIT.palmMat, pC); }
+}
+function updateTrees() {
+  TREE_U.uTime.value = game.elapsed;
+  TREE_U.uWind.value = lerp(1, 2.6, typeof weather !== 'undefined' && weather ? clamp(weather.rain || 0, 0, 1) : 0);
+}
+
+// =====================================================================
+//  EON CITY INTERNATIONAL — an airport on the mainland north of the
+//  city (runway 09/27, taxiway, apron, terminal, control tower, hangars)
+//  with planes you can steal and fly: Eon Skipper (prop), Eon Jetstar
+//  (private jet) and an Eon Air airliner. Arcade flight model, bail out
+//  with a parachute, crash and burn, ditch in the bay.
+// =====================================================================
+const AP = { x0: -460, x1: 340, z0: -655, z1: -488, rwZ: -620, rwX0: -420, rwX1: 300, rwW: 30, twZ: -582, twW: 14,
+  apron: { x0: -200, x1: 130, z0: -575, z1: -515 }, term: { x0: -175, x1: -35, z0: -512, z1: -494 }, park: { x0: -20, x1: 100, z0: -512, z1: -489 },
+  boxes: [], planes: [], obst: [], lights: [], built: false };
+const apDist = (x, z) => Math.hypot(Math.max(AP.x0 - x, 0, x - AP.x1), Math.max(AP.z0 - z, 0, z - AP.z1));
+const onPavement = (x, z) => (Math.abs(z - AP.rwZ) < AP.rwW / 2 && x > AP.rwX0 - 4 && x < AP.rwX1 + 4) || (Math.abs(z - AP.twZ) < AP.twW / 2 + 1 && x > -410 && x < 290)
+  || (x > AP.apron.x0 && x < AP.apron.x1 + 170 && z > AP.apron.z0 && z < AP.apron.z1);
+
+// ---------------------------------------------------------------- plane types
+const PLANE_TYPES = {
+  skipper: { name: 'Eon Skipper', len: 8.4, r: 0.75, span: 11, gear: 1.25, thrust: 7.5, vmax: 58, stall: 21, rotate: 23, roll: 1.9, pitch: 1.0, turn: 0.95, yaw: 0.5, prop: true, fixedGear: true, camD: 13 },
+  jet: { name: 'Eon Jetstar', len: 15.5, r: 1.05, span: 13.4, gear: 1.45, thrust: 10, vmax: 90, stall: 33, rotate: 36, roll: 2.2, pitch: 0.85, turn: 0.78, yaw: 0.35, jet: true, camD: 21 },
+  liner: { name: 'Eon Air 320', len: 37, r: 2.0, span: 34, gear: 2.6, thrust: 6.4, vmax: 80, stall: 38, rotate: 42, roll: 0.95, pitch: 0.5, turn: 0.45, yaw: 0.2, jet: true, camD: 46 },
+};
+for (const k in PLANE_TYPES) { const T = PLANE_TYPES[k]; T.drag = T.thrust / (T.vmax * T.vmax); }
+
+// ---------------------------------------------------------------- model helpers
+function fuselageGeo(len, r, nose, tail, rise, livery) {
+  const pts = [], N = 30, zn = len / 2 - nose, zt = -len / 2 + tail;
+  for (let i = 0; i <= N; i++) {
+    const z = -len / 2 + i / N * len; let rr = r;
+    if (z > zn) { const t = (z - zn) / nose; rr = r * Math.sqrt(Math.max(0, 1 - t * t * t)); }
+    else if (z < zt) { const t = (zt - z) / tail; rr = r * lerp(1, 0.16, Math.pow(t, 1.2)); }
+    pts.push(new THREE.Vector2(Math.max(rr, 0.004), z));
+  }
+  const g = new THREE.LatheGeometry(pts, 18).rotateX(Math.PI / 2), p = g.attributes.position;
+  const riseAt = z => z < zt ? rise * Math.pow((zt - z) / tail, 1.4) : 0;
+  for (let k = 0; k < p.count; k++) { const z = p.getZ(k); p.setY(k, p.getY(k) * 1.04 + riseAt(z)); }
+  g.computeVertexNormals();
+  const out = shadeGeo(g, (x, y, z) => {
+    const yr = (y - riseAt(z)) / r;
+    if (z > zn + nose * 0.18 && yr > 0.12 && yr < 0.62 && Math.abs(x) > r * 0.25) return [0.02, 0.025, 0.035];   // cockpit glazing
+    if (yr < -0.42) return livery.belly;
+    if (Math.abs(yr + 0.05) < 0.11) return livery.stripe;
+    if (Math.abs(yr + 0.24) < 0.05) return livery.stripe2 || livery.stripe;
+    return livery.top;
+  });
+  out.userData.riseAt = riseAt; return out;
+}
+function wingGeo(span, rootC, tipC, sweep, thick, dihedral = 0) {
+  const S = span / 2, sh = new THREE.Shape();
+  sh.moveTo(-S, rootC / 2 - sweep); sh.lineTo(0, rootC / 2); sh.lineTo(S, rootC / 2 - sweep); sh.lineTo(S, rootC / 2 - sweep - tipC); sh.lineTo(0, -rootC / 2); sh.lineTo(-S, rootC / 2 - sweep - tipC); sh.closePath();
+  const g = new THREE.ExtrudeGeometry(sh, { depth: thick, bevelEnabled: false }).rotateX(Math.PI / 2).translate(0, thick / 2, 0), p = g.attributes.position;
+  for (let k = 0; k < p.count; k++) p.setY(k, p.getY(k) + Math.abs(p.getX(k)) * dihedral);
+  g.computeVertexNormals(); return g;
+}
+function finGeo(h, rootC, tipC, sweep, thick) {
+  const sh = new THREE.Shape(); sh.moveTo(rootC / 2, 0); sh.lineTo(rootC / 2 - sweep, h); sh.lineTo(rootC / 2 - sweep - tipC, h); sh.lineTo(-rootC / 2, 0); sh.closePath();
+  return new THREE.ExtrudeGeometry(sh, { depth: thick, bevelEnabled: false }).rotateY(-Math.PI / 2).translate(thick / 2, 0, 0);
+}
+const PM = {
+  glass: new THREE.MeshStandardMaterial({ color: 0x0b0f16, roughness: 0.15, metalness: 0.6 }),
+  metal: new THREE.MeshStandardMaterial({ color: 0x9aa0a8, roughness: 0.45, metalness: 0.7 }),
+  dark: new THREE.MeshStandardMaterial({ color: 0x2a2d33, roughness: 0.6, metalness: 0.3 }),
+  tyre: new THREE.MeshStandardMaterial({ color: 0x151515, roughness: 0.9 }),
+  red: new THREE.MeshBasicMaterial({ color: 0xff2a2a, toneMapped: false }), green: new THREE.MeshBasicMaterial({ color: 0x2aff5a, toneMapped: false }),
+  white: new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }),
+  cabin: new THREE.MeshBasicMaterial({ color: 0x1a1d24 }),
+  body: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.35, metalness: 0.25 }),
+};
+const lc = hex => { const c = new THREE.Color(hex); return [c.r, c.g, c.b]; };
+function wheel(r, w) { return new THREE.CylinderGeometry(r, r, w, 12).rotateZ(Math.PI / 2); }
+function navLights(g, T, tipY, tipZ) {
+  const s = new THREE.SphereGeometry(Math.max(0.12, T.span * 0.008), 6, 4), L = new THREE.Mesh(s, PM.red), R = new THREE.Mesh(s, PM.green);
+  L.position.set(T.span / 2, tipY, tipZ); R.position.set(-T.span / 2, tipY, tipZ); g.add(L, R);   // +x is the left wing (forward = +z)
+  const strobe = new THREE.Mesh(s, PM.white); g.add(strobe); const beacon = new THREE.Mesh(s, PM.red); g.add(beacon);
+  return { strobe, beacon };
+}
+function buildPlaneModel(kind, livery) {
+  const T = PLANE_TYPES[kind], g = new THREE.Group(), body = PM.body, acc = new THREE.MeshStandardMaterial({ color: livery.accent, roughness: 0.4, metalness: 0.2 });
+  const white = new THREE.MeshStandardMaterial({ color: livery.wing || 0xeef1f4, roughness: 0.35, metalness: 0.2 });
+  const add = (geo, mat, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; g.add(m); return m; };
+  const gear = new THREE.Group(); g.add(gear);
+  const gw = (x, z, r, w, len) => { const s = new THREE.Mesh(new THREE.BoxGeometry(0.12 * r * 4, len, 0.12 * r * 4), PM.metal); s.position.set(x, -T.gear + r + len / 2, z); gear.add(s); const wm = new THREE.Mesh(wheel(r, w), PM.tyre); wm.position.set(x, -T.gear + r, z); wm.castShadow = true; gear.add(wm); };
+  let prop = null, lights;
+  if (kind === 'skipper') {
+    add(fuselageGeo(8.2, 0.75, 1.5, 3.4, 0.38, livery), body);
+    add(wingGeo(11, 1.55, 1.15, 0, 0.16, 0), white, 0, 0.82, 0.55);
+    for (const s of [-1, 1]) { const st = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 2.1, 5), PM.metal); st.position.set(s * 1.35, 0.15, 0.5); st.rotation.z = s * 0.92; g.add(st); }
+    add(wingGeo(3.6, 1.0, 0.7, 0.25, 0.08), white, 0, 0.42, -3.65);
+    add(finGeo(1.45, 1.35, 0.75, 0.55, 0.09), acc, 0, 0.42, -3.55);
+    for (const s of [-1, 1]) add(new THREE.BoxGeometry(0.04, 0.42, 1.05), PM.glass, s * 0.73, 0.38, 0.65);
+    add(new THREE.BoxGeometry(5.2, 0.17, 0.25), acc, 0, 0.83, 1.22).scale.set(2.08, 1, 1);
+    prop = new THREE.Group(); prop.position.set(0, 0, 4.15); g.add(prop);
+    prop.add(new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.5, 10).rotateX(Math.PI / 2), acc));
+    for (const s of [0, Math.PI]) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.95, 0.04).translate(0, 0.5, 0), PM.dark); b.rotation.z = s; prop.add(b); }
+    const disc = new THREE.Mesh(new THREE.CircleGeometry(1.0, 20), new THREE.MeshBasicMaterial({ color: 0x222222, transparent: true, opacity: 0, depthWrite: false })); disc.position.z = 0.05; g.add(disc); disc.position.copy(prop.position); disc.position.z += 0.03; g.userData.disc = disc;
+    gw(1.05, 0.2, 0.3, 0.18, 0.75); gw(-1.05, 0.2, 0.3, 0.18, 0.75); gw(0, 3.0, 0.24, 0.14, 0.9);
+    lights = navLights(g, T, 0.9, 0.3); lights.strobe.position.set(0, 1.9, -4.4); lights.beacon.position.set(0, 0.85, -1.2);
+  } else if (kind === 'jet') {
+    add(fuselageGeo(15.5, 1.05, 3.3, 4.6, 0.55, livery), body);
+    add(wingGeo(13.4, 3.2, 1.1, 2.3, 0.22, 0.07), white, 0, -0.55, 0.4);
+    for (const s of [-1, 1]) {
+      add(new THREE.CylinderGeometry(0.5, 0.42, 2.9, 14).rotateX(Math.PI / 2), white, s * 1.75, 0.5, -4.1);
+      add(new THREE.CircleGeometry(0.42, 14), PM.dark, s * 1.75, 0.5, -2.64);
+      add(new THREE.BoxGeometry(0.75, 0.16, 1.2), white, s * 1.15, 0.45, -4.0);
+    }
+    add(finGeo(2.7, 2.7, 1.7, 1.9, 0.18), acc, 0, 0.75, -5.6);
+    add(wingGeo(5.2, 1.5, 0.9, 0.8, 0.12), acc, 0, 3.4, -6.9);
+    for (let k = 0; k < 5; k++) for (const s of [-1, 1]) add(new THREE.BoxGeometry(0.04, 0.32, 0.42), PM.cabin, s * 1.06, 0.32, 2.2 - k * 1.05);
+    gw(1.6, -0.4, 0.34, 0.25, 0.8); gw(-1.6, -0.4, 0.34, 0.25, 0.8); gw(0, 5.4, 0.26, 0.18, 0.95);
+    lights = navLights(g, T, -0.07, -0.9); lights.strobe.position.set(0, 3.6, -7.4); lights.beacon.position.set(0, -1.05, 0);
+  } else {
+    add(fuselageGeo(37, 2.0, 4.8, 9.5, 1.3, livery), body);
+    add(wingGeo(34, 7.2, 1.8, 6.8, 0.42, 0.085), white, 0, -1.15, 1.4);
+    for (const s of [-1, 1]) {
+      add(new THREE.CylinderGeometry(1.05, 0.9, 4.2, 18).rotateX(Math.PI / 2), white, s * 6.3, -2.25, 4.1);
+      add(new THREE.CircleGeometry(0.95, 18), PM.dark, s * 6.3, -2.25, 6.21);
+      add(new THREE.BoxGeometry(0.3, 1.0, 3.2), white, s * 6.3, -1.4, 3.2);
+    }
+    add(finGeo(6.6, 5.6, 2.1, 4.6, 0.32), acc, 0, 1.6, -14.6);
+    add(wingGeo(12.5, 3.6, 1.4, 3.0, 0.2, 0.05), white, 0, 1.4, -15.5);
+    for (let k = 0; k < 30; k++) for (const s of [-1, 1]) add(new THREE.BoxGeometry(0.05, 0.42, 0.3), PM.cabin, s * 2.05, 0.62, 12.2 - k * 0.82);
+    for (const s of [-1, 1]) add(new THREE.BoxGeometry(0.05, 1.7, 0.9), new THREE.MeshStandardMaterial({ color: livery.accent, roughness: 0.4 }), s * 2.06, 0.15, 14.3);
+    const sm = new THREE.MeshBasicMaterial({ map: signTex('EON AIR', 'rgba(0,0,0,0)', '#123a4a', 1024, 180), transparent: true, depthWrite: false, toneMapped: true });
+    for (const s of [-1, 1]) { const t = new THREE.Mesh(new THREE.PlaneGeometry(9, 1.6), sm); t.position.set(s * 2.12, 1.15, 3); t.rotation.y = s * Math.PI / 2; g.add(t); }
+    gw(3.0, -1.0, 0.6, 0.5, 1.6); gw(-3.0, -1.0, 0.6, 0.5, 1.6); gw(0, 13.5, 0.45, 0.35, 1.7);
+    lights = navLights(g, T, -0.2, -3.6); lights.strobe.position.set(0, 8.3, -17.2); lights.beacon.position.set(0, 2.15, 0);
+  }
+  // merge the static parts per material (fewer draw calls)
+  const groups = new Map(), keep = new Set([lights.strobe, lights.beacon]);
+  for (const o of g.children.slice()) {
+    if (!o.isMesh || keep.has(o) || o.material.transparent || o === g.userData.disc) continue;
+    o.updateMatrix(); const geo = o.geometry.clone().applyMatrix4(o.matrix); if (geo.attributes.uv) geo.deleteAttribute('uv');
+    if (!groups.has(o.material)) groups.set(o.material, []); groups.get(o.material).push(geo); g.remove(o);
+  }
+  for (const [mat, list] of groups) {
+    const withCol = list.every(x => x.attributes.color);
+    if (!withCol) list.forEach(x => { if (x.attributes.color) x.deleteAttribute('color'); });
+    const m = new THREE.Mesh(mergeGeos(list), mat); m.castShadow = true; g.add(m);
+  }
+  g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.userData.mat = o.material; } });
+  return { g, gear, prop, lights };
+}
+const LIVERIES = {
+  skipper: [{ top: lc(0xf2f4f6), belly: lc(0xc9ced4), stripe: lc(0xe0392b), stripe2: lc(0x1d3b6a), accent: 0xe0392b }, { top: lc(0xf6efe2), belly: lc(0xc9c2b4), stripe: lc(0x1f7a8c), accent: 0x1f7a8c, wing: 0xf6efe2 }],
+  jet: [{ top: lc(0xf4f5f7), belly: lc(0x3a3f4a), stripe: lc(0xc8a24a), accent: 0x23262e, wing: 0xe6e8ec }],
+  liner: [{ top: lc(0xf4f6f8), belly: lc(0xb8c0c8), stripe: lc(0x22b8d8), stripe2: lc(0xff2e88), accent: 0x1b2a6b }],
+};
+
+// ---------------------------------------------------------------- airport visuals
+function apTex(w, h, fn, rep) { const t = canvasTex(w, h, fn); if (rep) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep[0], rep[1]); } t.anisotropy = 8; return t; }
+function apPlane(w, d, x, z, y, mat) { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), mat); m.position.set(x, y, z); m.receiveShadow = true; worldGroup.add(m); return m; }
+function apSolid(x0, x1, z0, z1, top, bottom) { const b = { minX: x0, maxX: x1, minZ: z0, maxZ: z1, top }; if (bottom !== undefined) b.bottom = bottom; AP.boxes.push(b); allBoxes.push(b); return b; }
+function buildAirportGround() {
+  const L = AP.rwX1 - AP.rwX0, W = AP.rwW;
+  const rw = apTex(4096, 170, (g, w, h) => {
+    g.fillStyle = '#34363b'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 26000; i++) { const v = 40 + Math.random() * 26 | 0; g.fillStyle = `rgb(${v},${v},${v + 3})`; g.fillRect(Math.random() * w, Math.random() * h, 2, 1.5); }
+    g.fillStyle = 'rgba(20,20,22,.5)'; for (let x = 60; x < w - 60; x += 3) if (Math.random() < 0.3) g.fillRect(x, h * 0.42 + Math.random() * h * 0.16, 3, 2);   // tyre marks
+    const px = w / L; g.fillStyle = '#eceae2';
+    g.fillRect(0, 6, w, 4); g.fillRect(0, h - 10, w, 4);
+    for (let x = 60 * px; x < w - 60 * px; x += 50 * px) g.fillRect(x, h / 2 - 2, 30 * px, 4);
+    for (const end of [0, 1]) {
+      const x0 = end ? w - 12 * px : 4 * px;
+      for (let k = 0; k < 8; k++) { const y = 18 + k * ((h - 36) / 8) + (k >= 4 ? 8 : 0); g.fillRect(x0, y, 8 * px, (h - 50) / 10); }
+      g.save(); g.translate(end ? w - 32 * px : 32 * px, h / 2); g.rotate(end ? -Math.PI / 2 : Math.PI / 2); g.font = `bold ${Math.round(h * 0.5)}px Arial`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(end ? '27' : '09', 0, 0); g.restore();
+      for (const s of [-1, 1]) g.fillRect(end ? w - 140 * px : 110 * px, h / 2 + s * h * 0.22 - 5, 30 * px, 10);
+    }
+  });
+  const rwM = new THREE.MeshStandardMaterial({ map: rw, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  apPlane(L, W, (AP.rwX0 + AP.rwX1) / 2, AP.rwZ, 0.03, rwM);
+  // shoulders / blast pads
+  const pad = new THREE.MeshStandardMaterial({ color: 0x5b5d60, roughness: 1, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+  apPlane(L + 50, W + 10, (AP.rwX0 + AP.rwX1) / 2, AP.rwZ, 0.02, pad);
+  // concrete: taxiway, links, apron, hangar apron
+  const conc = apTex(256, 256, (g, w, h) => { g.fillStyle = '#9fa1a3'; g.fillRect(0, 0, w, h); for (let i = 0; i < 3000; i++) { const v = 140 + Math.random() * 40 | 0; g.fillStyle = `rgba(${v},${v},${v},.5)`; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); } g.strokeStyle = 'rgba(60,60,62,.55)'; g.lineWidth = 2; g.strokeRect(0, 0, w, h); g.beginPath(); g.moveTo(w / 2, 0); g.lineTo(w / 2, h); g.moveTo(0, h / 2); g.lineTo(w, h / 2); g.stroke(); });
+  const cm = (w, d) => { const t = conc.clone(); t.needsUpdate = true; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(w / 10, d / 10); return new THREE.MeshStandardMaterial({ map: t, roughness: 0.92, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); };
+  const slab = (x0, x1, z0, z1) => apPlane(x1 - x0, z1 - z0, (x0 + x1) / 2, (z0 + z1) / 2, 0.035, cm(x1 - x0, z1 - z0));
+  slab(-410, 290, AP.twZ - AP.twW / 2, AP.twZ + AP.twW / 2);
+  for (const x of [-400, -60, 280]) slab(x - 9, x + 9, AP.rwZ + AP.rwW / 2, AP.twZ - AP.twW / 2);
+  slab(AP.apron.x0, AP.apron.x1, AP.apron.z0, AP.apron.z1);
+  slab(140, 300, AP.twZ + AP.twW / 2, -532);
+  // yellow taxi lines
+  const yel = new THREE.MeshBasicMaterial({ color: 0xe8b923, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
+  const line = (x0, z0, x1, z1, w = 0.45) => { const L2 = Math.hypot(x1 - x0, z1 - z0), m = apPlane(L2, w, (x0 + x1) / 2, (z0 + z1) / 2, 0.05, yel); m.rotation.y = -Math.atan2(z1 - z0, x1 - x0); };
+  line(-400, AP.twZ, 280, AP.twZ);
+  for (const x of [-400, -60, 280]) line(x, AP.twZ, x, AP.rwZ + AP.rwW / 2 - 1);
+  for (const s of AP.stands) line(s.x, AP.twZ, s.x, s.z + (s.yaw === 0 ? -PLANE_TYPES[s.kind].len / 2 : PLANE_TYPES[s.kind].len / 2) * 0, 0.35);
+  // car park + access road surface
+  const ap = new THREE.MeshStandardMaterial({ map: asphaltTex, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  apPlane(AP.park.x1 - AP.park.x0, AP.park.z1 - AP.park.z0, (AP.park.x0 + AP.park.x1) / 2, (AP.park.z0 + AP.park.z1) / 2, 0.04, ap);
+  apPlane(AP.term.x1 - AP.term.x0 + 30, 9, (AP.term.x0 + AP.term.x1) / 2 + 10, AP.term.z1 + 5, 0.04, ap);
+  const wl = new THREE.MeshBasicMaterial({ color: 0xe8e8e0, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
+  for (let x = AP.park.x0 + 3; x < AP.park.x1 - 2; x += 3) for (const z of [AP.park.z0 + 3, AP.park.z1 - 3]) apPlane(0.15, 5, x, z, 0.06, wl);
+}
+function buildAirportBuildings() {
+  const T = AP.term, tw = T.x1 - T.x0, td = T.z1 - T.z0, H = 13;
+  const glassTex = apTex(512, 128, (g, w, h) => {
+    const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#5f86a8'); gr.addColorStop(0.5, '#3d6283'); gr.addColorStop(1, '#2c4660'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    g.fillStyle = 'rgba(255,255,255,.16)'; for (let k = 0; k < 8; k++) g.fillRect(k * 64 + 8, 0, 18, h);
+    g.fillStyle = '#c9ced4'; for (let x = 0; x <= w; x += 32) g.fillRect(x, 0, 3, h); g.fillRect(0, h / 2 - 2, w, 4); g.fillRect(0, 0, w, 5); g.fillRect(0, h - 5, w, 5);
+  });
+  const gm = (rx) => { const t = glassTex.clone(); t.needsUpdate = true; t.wrapS = THREE.RepeatWrapping; t.repeat.set(rx, 1); return new THREE.MeshStandardMaterial({ map: t, roughness: 0.15, metalness: 0.5, emissive: 0xffd9a0, emissiveIntensity: 0 }); };
+  const wallM = new THREE.MeshStandardMaterial({ color: 0xdfe2e6, roughness: 0.6 });
+  const termMats = [gm(td / 12), gm(td / 12), wallM, wallM, gm(tw / 12), gm(tw / 12)];
+  const term = new THREE.Mesh(new THREE.BoxGeometry(tw, H, td), termMats); term.position.set((T.x0 + T.x1) / 2, H / 2, (T.z0 + T.z1) / 2); term.castShadow = term.receiveShadow = true; worldGroup.add(term);
+  AP.glassMats = termMats.filter(m => m !== wallM);
+  // wavy roof canopy
+  const roof = new THREE.PlaneGeometry(tw + 16, td + 14, 40, 1).rotateX(-Math.PI / 2), rp = roof.attributes.position;
+  for (let k = 0; k < rp.count; k++) rp.setY(k, 1.2 * Math.sin(rp.getX(k) / (tw + 16) * Math.PI * 3));
+  roof.computeVertexNormals();
+  const rm = new THREE.Mesh(roof, new THREE.MeshStandardMaterial({ color: 0xf2f3f5, roughness: 0.4, metalness: 0.3, side: THREE.DoubleSide })); rm.position.set(term.position.x, H + 1.3, term.position.z); rm.castShadow = true; worldGroup.add(rm);
+  for (const [x, z] of [[T.x0 - 5, T.z1 + 5], [T.x1 + 5, T.z1 + 5], [T.x0 - 5, T.z0 - 5], [T.x1 + 5, T.z0 - 5], [term.position.x, T.z1 + 6]]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, H + 1.5, 8), wallM); c.position.set(x, (H + 1.5) / 2, z); worldGroup.add(c); }
+  apSolid(T.x0, T.x1, T.z0, T.z1, H);
+  const sm = new THREE.MeshBasicMaterial({ map: signTex('EON CITY INTERNATIONAL', '#0d1a2a', '#9fd8ff', 1536, 160), toneMapped: false }); signMats.push(sm);
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(56, 5.8), sm); sign.position.set(term.position.x, H + 5.2, T.z1 + 0.6); worldGroup.add(sign);
+  const sb = sign.clone(); sb.rotation.y = Math.PI; sb.position.z = T.z0 - 0.6; worldGroup.add(sb);
+  // jet bridge to the airliner gate
+  const jb = new THREE.Mesh(new THREE.BoxGeometry(3, 3, 12), wallM); jb.position.set(-96.8, 4.6, T.z0 - 6); jb.castShadow = true; worldGroup.add(jb);
+  const jl = new THREE.Mesh(new THREE.BoxGeometry(0.5, 3.2, 0.5), PM.metal); jl.position.set(-96.8, 1.6, T.z0 - 10); worldGroup.add(jl);
+  apSolid(-98.3, -95.3, T.z0 - 12, T.z0, 6.1, 3.1);
+  // control tower
+  const tx = 130, tz = -503, conc = new THREE.MeshStandardMaterial({ color: 0xcfd2d6, roughness: 0.7 });
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 3.0, 30, 16), conc); shaft.position.set(tx, 15, tz); shaft.castShadow = true; worldGroup.add(shaft);
+  const cab = new THREE.Mesh(new THREE.CylinderGeometry(5.2, 4.2, 4.2, 10), new THREE.MeshStandardMaterial({ color: 0x1d3d52, roughness: 0.1, metalness: 0.7, emissive: 0x9fe0ff, emissiveIntensity: 0 })); cab.position.set(tx, 32.1, tz); worldGroup.add(cab); AP.cab = cab;
+  const deck = new THREE.Mesh(new THREE.CylinderGeometry(5.6, 5.6, 0.8, 12), conc); deck.position.set(tx, 29.8, tz); worldGroup.add(deck);
+  const top = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 5.8, 1.2, 12), conc); top.position.set(tx, 34.8, tz); worldGroup.add(top);
+  const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.12, 7, 5), PM.metal); ant.position.set(tx, 38.9, tz); worldGroup.add(ant);
+  AP.beacon = new THREE.Group(); AP.beacon.position.set(tx, 42.6, tz); worldGroup.add(AP.beacon);
+  for (const [c, a] of [[0x3aff6a, 0], [0xffffff, Math.PI]]) { const b = new THREE.Mesh(new THREE.ConeGeometry(1.4, 26, 10, 1, true).translate(0, -13, 0).rotateZ(Math.PI / 2), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); b.rotation.y = a; AP.beacon.add(b); }
+  AP.beacon.add(new THREE.Mesh(new THREE.SphereGeometry(0.5, 8, 6), PM.green));
+  apSolid(tx - 3, tx + 3, tz - 3, tz + 3, 36);
+  AP.obst.push({ minX: tx - 5.6, maxX: tx + 5.6, minZ: tz - 5.6, maxZ: tz + 5.6, top: 46 });
+  // hangars (open to the taxiway)
+  const metalTex = apTex(256, 64, (g, w, h) => { g.fillStyle = '#a9adb3'; g.fillRect(0, 0, w, h); for (let x = 0; x < w; x += 8) { g.fillStyle = 'rgba(0,0,0,.16)'; g.fillRect(x, 0, 3, h); g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(x + 4, 0, 2, h); } });
+  for (const [hx, label] of [[178, 'EON AERO'], [256, 'HANGAR 2']]) {
+    const R = 27, D = 40, z0 = -572, zc = z0 + D / 2;
+    const tex = metalTex.clone(); tex.needsUpdate = true; tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(10, 4);
+    const arch = new THREE.Mesh(new THREE.CylinderGeometry(R, R, D, 24, 1, true, Math.PI / 2, Math.PI).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.55, metalness: 0.5, side: THREE.DoubleSide }));
+    arch.scale.set(1, 0.5, 1); arch.position.set(hx, 0, zc); arch.castShadow = arch.receiveShadow = true; worldGroup.add(arch);
+    const back = new THREE.Mesh(new THREE.CircleGeometry(R, 24, 0, Math.PI), new THREE.MeshStandardMaterial({ color: 0x8d9298, roughness: 0.7, side: THREE.DoubleSide })); back.scale.set(1, 0.5, 1); back.position.set(hx, 0, z0 + D); worldGroup.add(back);
+    const s2 = new THREE.MeshBasicMaterial({ map: signTex(label, '#1d2430', '#ffcf6b', 768, 140), toneMapped: false }); signMats.push(s2);
+    const lab = new THREE.Mesh(new THREE.PlaneGeometry(16, 3), s2); lab.position.set(hx, 10.4, z0 - 0.05); lab.rotation.y = Math.PI; worldGroup.add(lab);
+    apSolid(hx - R, hx - R + 2.5, z0, z0 + D, 6); apSolid(hx + R - 2.5, hx + R, z0, z0 + D, 6); apSolid(hx - R, hx + R, z0 + D - 1, z0 + D + 0.5, 13);
+    AP.obst.push({ minX: hx - R, maxX: hx + R, minZ: z0, maxZ: z0 + D, top: 13.5, roof: true });
+  }
+  // windsock
+  const ws = new THREE.Group(); ws.position.set(-360, 0, AP.twZ + 22); worldGroup.add(ws);
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.14, 7, 6), PM.metal); pole.position.y = 3.5; ws.add(pole);
+  const sockTex = apTex(64, 16, (g, w, h) => { for (let k = 0; k < 5; k++) { g.fillStyle = k % 2 ? '#ffffff' : '#ff5a1f'; g.fillRect(k * w / 5, 0, w / 5, h); } });
+  const sock = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.55, 3.4, 10, 1, true).rotateZ(Math.PI / 2).translate(-1.7, 0, 0), new THREE.MeshStandardMaterial({ map: sockTex, side: THREE.DoubleSide })); sock.position.y = 6.8; ws.add(sock); AP.sock = sock;
+  // runway & taxiway edge lights
+  const lights = [];
+  for (let x = AP.rwX0; x <= AP.rwX1; x += 30) for (const s of [-1, 1]) lights.push([x, AP.rwZ + s * (AP.rwW / 2 + 1), 0]);
+  for (const s of [-1, 1]) for (let k = -6; k <= 6; k++) { lights.push([s < 0 ? AP.rwX0 - 2 : AP.rwX1 + 2, AP.rwZ + k * 2.2, s < 0 ? 1 : 2]); }
+  for (let x = -400; x <= 280; x += 24) for (const s of [-1, 1]) { if (s > 0 && x > AP.apron.x0 - 4 && x < 304) continue; lights.push([x, AP.twZ + s * (AP.twW / 2 + 0.8), 3]); }
+  for (const s of [-1, 1]) for (let d = 20; d <= 120; d += 20) for (let k = -2; k <= 2; k++) lights.push([s < 0 ? AP.rwX0 - d : AP.rwX1 + d, AP.rwZ + k * 2.5, 4]);
+  const cols = [0xfff6dc, 0x40ff70, 0xff3030, 0x4080ff, 0xffffff], lgeo = new THREE.BoxGeometry(0.4, 0.35, 0.4).translate(0, 0.18, 0);
+  AP.lightMats = cols.map(c => new THREE.MeshBasicMaterial({ color: c, toneMapped: false }));
+  cols.forEach((c, i) => { const L = lights.filter(l => l[2] === i); const m = new THREE.InstancedMesh(lgeo, AP.lightMats[i], L.length), o = new THREE.Object3D(); L.forEach(([x, z], k) => { o.position.set(x, 0, z); o.scale.setScalar(i === 4 ? 1.4 : 1); o.updateMatrix(); m.setMatrixAt(k, o.matrix); }); worldGroup.add(m); });
+  // night glow halos
+  AP.glows = cols.map((c, i) => { const L = lights.filter(l => l[2] === i), pos = new Float32Array(L.length * 3); L.forEach(([x, z], k) => pos.set([x, 0.35, z], k * 3));
+    const m = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(pos, 3)), new THREE.PointsMaterial({ color: c, size: i === 4 ? 5 : 3.2, map: softTex, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
+    worldGroup.add(m); return m; });
+  // approach light poles
+  const poles = []; for (const s of [-1, 1]) for (let d = 20; d <= 120; d += 20) poles.push(new THREE.BoxGeometry(0.15, 0.2, 11).translate(s < 0 ? AP.rwX0 - d : AP.rwX1 + d, 0.1, AP.rwZ));
+  worldGroup.add(new THREE.Mesh(mergeGeos(poles), PM.dark));
+}
+function drawAirportOnMap(g, w) {
+  if (!AP.built) return;
+  const R = (x0, z0, x1, z1, c) => { g.fillStyle = c; g.fillRect(w(x0), w(z0), (x1 - x0) * MS, (z1 - z0) * MS); };
+  R(AP.rwX0 - 25, AP.rwZ - AP.rwW / 2 - 5, AP.rwX1 + 25, AP.rwZ + AP.rwW / 2 + 5, '#5b5d60');
+  R(AP.rwX0, AP.rwZ - AP.rwW / 2, AP.rwX1, AP.rwZ + AP.rwW / 2, '#2e3035');
+  g.fillStyle = '#e8e8e0'; for (let x = AP.rwX0 + 60; x < AP.rwX1 - 60; x += 50) g.fillRect(w(x), w(AP.rwZ) - 1, 30 * MS, 2);
+  R(-410, AP.twZ - AP.twW / 2, 290, AP.twZ + AP.twW / 2, '#8a8c8f');
+  for (const x of [-400, -60, 280]) R(x - 9, AP.rwZ + AP.rwW / 2, x + 9, AP.twZ - AP.twW / 2, '#8a8c8f');
+  R(AP.apron.x0, AP.apron.z0, AP.apron.x1, AP.apron.z1, '#8a8c8f'); R(140, AP.twZ + AP.twW / 2, 300, -532, '#8a8c8f');
+  R(AP.park.x0, AP.park.z0, AP.park.x1, AP.park.z1, '#55585f');
+  R(AP.term.x0, AP.term.z0, AP.term.x1, AP.term.z1, '#2a2d34'); R(151, -572, 205, -532, '#2a2d34'); R(229, -572, 283, -532, '#2a2d34');
+  g.fillStyle = '#2a2d34'; g.beginPath(); g.arc(w(130), w(-503), 4, 0, Math.PI * 2); g.fill();
+  g.fillStyle = 'rgba(255,255,255,.8)'; g.font = `bold ${Math.round(16 * MS * 2)}px Inter, sans-serif`; g.textAlign = 'center'; g.fillText('EON INTERNATIONAL', w(-60), w(AP.rwZ - 28));
+}
+
+// ---------------------------------------------------------------- planes: spawn / reset
+AP.stands = [
+  { kind: 'liner', x: -100, z: -545, yaw: 0, liv: 0 },
+  { kind: 'jet', x: -20, z: -548, yaw: Math.PI, liv: 0 },
+  { kind: 'skipper', x: 55, z: -552, yaw: Math.PI, liv: 0 },
+  { kind: 'skipper', x: 178, z: -553, yaw: Math.PI, liv: 1 },
+];
+function makePlane(st) {
+  const T = PLANE_TYPES[st.kind], M = buildPlaneModel(st.kind, LIVERIES[st.kind][st.liv || 0]);
+  worldGroup.add(M.g);
+  const pl = { kind: st.kind, T, ...M, home: st, pos: new V3(st.x, T.gear, st.z), yaw: st.yaw, pitch: 0, roll: 0, speed: 0, throttle: 0, sink: 0, onGround: true, dead: false, stolen: false, pilot: false, wreckT: 0, propA: 0 };
+  resetPlane(pl); return pl;
+}
+function resetPlane(pl) {
+  const st = pl.home, T = pl.T;
+  pl.pos.set(st.x, groundAt(st.x, st.z) + T.gear, st.z); pl.yaw = st.yaw; pl.pitch = pl.roll = pl.speed = pl.throttle = pl.sink = 0;
+  pl.onGround = true; pl.dead = false; pl.sinking = false; pl.pilotless = false; pl.wreckT = 0; pl.g.visible = true; pl.stolen = false; pl.byPlayer = false;
+  pl.g.traverse(o => { if (o.isMesh && o.userData.mat) { o.material = o.userData.mat; o.visible = true; } });
+  syncPlane(pl, 0);
+}
+function syncPlane(pl, dt) {
+  pl.g.position.copy(pl.pos); pl.g.rotation.set(-pl.pitch, pl.yaw, pl.roll, 'YXZ');
+  if (pl.prop) { pl.propA += dt * (pl.dead ? 0 : 8 + pl.throttle * 70 + (pl.pilot || pl.pilotless ? 6 : 0)) * (pl.pilot || pl.pilotless || pl.speed > 1 ? 1 : 0); pl.prop.rotation.z = pl.propA; const d = pl.g.userData.disc; if (d) d.material.opacity = (pl.pilot || pl.pilotless) && !pl.dead ? 0.12 + pl.throttle * 0.1 : 0; }
+  if (pl.gear && !pl.T.fixedGear) pl.gear.visible = pl.onGround || pl.dead || (pl.pos.y - Math.max(-0.7, groundAt(pl.pos.x, pl.pos.z))) < 45;
+  if (pl.lights) { const t = game.elapsed + pl.home.x * 0.01; pl.lights.strobe.visible = !pl.dead && t % 1.2 < 0.08; pl.lights.beacon.visible = !pl.dead && (pl.pilot || pl.pilotless) && t % 1.0 < 0.5; }
+}
+
+// ---------------------------------------------------------------- flight model
+const _pf = new V3();
+function planeInput() {
+  if (game.state !== 'play') return { thr: 0, roll: 0, pitch: 0, yaw: 0, brake: 0 };
+  const gp = I.gp, tb = touch.btn;
+  const ax = i => gp ? dz(gp.axes[i] || 0) : 0, btn = i => gp && gp.buttons[i] ? gp.buttons[i].value : 0;
+  let thr = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0) + btn(7) - btn(6) + (tb.gas ? 1 : 0) - (tb.brake ? 1 : 0);
+  let roll = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0) + ax(0) + touch.mx;
+  let pitch = (keys.ArrowDown || keys.Space ? 1 : 0) - (keys.ArrowUp || keys.ShiftLeft ? 1 : 0) + (ax(1) - (touchMode ? touch.my : 0)) * (settings.invertY ? -1 : 1);
+  const yaw = (keys.KeyE ? 1 : 0) - (keys.KeyQ ? 1 : 0) + btn(5) - btn(4);
+  return { thr: clamp(thr, -1, 1), roll: clamp(roll, -1, 1), pitch: clamp(pitch, -1, 1), yaw: clamp(yaw, -1, 1), brake: keys.KeyS || btn(6) > 0.3 || tb.brake ? 1 : 0 };
+}
+function planeHitsSolid(pl) {
+  const r = pl.T.r * 1.3, y = pl.pos.y, fx = Math.sin(pl.yaw) * Math.cos(pl.pitch), fy = Math.sin(pl.pitch), fz = Math.cos(pl.yaw) * Math.cos(pl.pitch), h = pl.T.len * 0.42;
+  for (const k of [-1, 0, 1]) {
+    const px = pl.pos.x + fx * h * k, py = y + fy * h * k, pz = pl.pos.z + fz * h * k;
+    const test = a => px > a.minX - r && px < a.maxX + r && pz > a.minZ - r && pz < a.maxZ + r && py < a.top + r * 0.4 && py > (a.bottom !== undefined ? a.bottom : -50) - r && !(a.roof && py < 7);
+    if (Math.abs(px) < HALF + 60 && Math.abs(pz) < HALF + 60 || apDist(px, pz) < 40 || px > 400) for (const a of allBoxes) if (test(a)) return true;
+    for (const a of AP.obst) if (test(a)) return true;
+    for (const a of ISL.towers || []) if (test(a)) return true;
+    if (ML.turbines) for (const t of ML.turbines) { const q = t.base; if (q && dist2(px, pz, q.x, q.z) < 9 && py < q.y + 56) return true; }
+  }
+  return false;
+}
+function stepPlane(pl, dt) {
+  const T = pl.T, inp = pl.pilot ? planeInput() : { thr: 0, roll: pl.pilotless ? Math.sin(game.elapsed * 0.3 + pl.home.x) * 0.2 : 0, pitch: pl.pilotless ? -0.15 : 0, yaw: 0, brake: pl.pilotless ? 0 : 1 };
+  if (pl.dead) { if (pl.sinking) { pl.pos.y -= dt * 1.2; if (pl.pos.y < -14) pl.g.visible = false; } syncPlane(pl, dt); return; }
+  pl.throttle = clamp(pl.throttle + inp.thr * dt * (inp.thr > 0 ? 0.45 : 0.7), 0, 1);
+  const ceil = smooth(720, 480, pl.pos.y), thrust = T.thrust * pl.throttle * ceil;
+  const px = pl.pos.x, pz = pl.pos.z, g0 = groundAt(px, pz);
+  if (pl.onGround) {
+    const rough = onPavement(px, pz) ? 0.35 : 1.6, brake = inp.brake && pl.throttle < 0.02 ? 6 : 0;
+    const acc = thrust - T.drag * pl.speed * pl.speed - (rough + brake) * (pl.speed > 0.05 ? 1 : 0);
+    pl.speed = Math.max(0, pl.speed + acc * dt);
+    const steer = inp.roll + inp.yaw;
+    pl.yaw -= steer * dt * (0.22 + 0.7 * clamp(pl.speed / 8, 0, 1)) / (1 + pl.speed / 28) * (T.len > 30 ? 0.6 : 1);
+    if (pl.speed > T.rotate && inp.pitch > 0) pl.pitch = Math.min(0.26, pl.pitch + inp.pitch * T.pitch * 0.5 * dt);
+    else pl.pitch = Math.max(0, pl.pitch - dt * 0.4);
+    pl.roll = lerp(pl.roll, 0, 1 - Math.exp(-6 * dt));
+    const ox = pl.pos.x, oz = pl.pos.z;
+    pl.pos.x += Math.sin(pl.yaw) * pl.speed * dt; pl.pos.z += Math.cos(pl.yaw) * pl.speed * dt;
+    const g = groundAt(pl.pos.x, pl.pos.z);
+    if (g < -0.6) { crashPlane(pl, true); return; }
+    if (pl.speed > 9 && Math.abs(g - groundAt(pl.pos.x - Math.sin(pl.yaw) * 4, pl.pos.z - Math.cos(pl.yaw) * 4)) > 1.3) { crashPlane(pl); return; }
+    pl.pos.y = g + T.gear;
+    if (planeHitsSolid(pl) || (!inCity(pl.pos.x, pl.pos.z) && collideMainlandEdge(pl.pos))) { pl.pos.x = ox; pl.pos.z = oz; if (pl.speed > 14) { crashPlane(pl); return; } pl.speed = 0; }
+    if (pl.pitch > 0.07 && pl.speed > T.rotate) { pl.onGround = false; pl.sink = 0; }
+  } else {
+    const L = clamp((pl.speed - T.stall * 0.75) / (T.stall * 0.25), 0, 1);
+    if (Math.abs(inp.roll) > 0.05) pl.roll += inp.roll * T.roll * dt * (0.4 + 0.6 * L); else pl.roll -= pl.roll * Math.min(1, 1.1 * dt);
+    pl.roll = clamp(pl.roll, -1.35, 1.35);
+    pl.pitch += inp.pitch * T.pitch * Math.cos(pl.roll) * (0.3 + 0.7 * L) * dt;
+    const pull = Math.max(0, inp.pitch);
+    pl.yaw -= (Math.sin(pl.roll) * T.turn * (0.3 + 0.7 * L) * (1 + pull * 0.6) + inp.yaw * T.yaw) * dt;
+    pl.pitch -= Math.abs(Math.sin(pl.roll)) * 0.1 * (1 - pull) * dt;
+    if (L < 1) pl.pitch = lerp(pl.pitch, -0.6, (1 - L) * 2.2 * dt);
+    pl.pitch = clamp(pl.pitch, -1.15, 1.15);
+    // world limits: turn back towards the map
+    const dx = pl.pos.x - 140, dz = pl.pos.z, dd = Math.hypot(dx, dz);
+    if (dd > 1400) { pl.yaw += clamp(angDiff(pl.yaw, Math.atan2(-dx, -dz)), -1, 1) * 0.8 * dt; if (pl.pilot && !AP.warned) { AP.warned = true; toast('Restricted airspace — turning back.', 2.5); } } else AP.warned = false;
+    const acc = thrust - T.drag * pl.speed * pl.speed - 9.8 * Math.sin(pl.pitch) * 1.4;
+    pl.speed = Math.max(0, pl.speed + acc * dt);
+    pl.sink = lerp(pl.sink, -(1 - L) * 15, 1 - Math.exp(-1.5 * dt));
+    const cp = Math.cos(pl.pitch);
+    pl.pos.x += Math.sin(pl.yaw) * cp * pl.speed * dt; pl.pos.z += Math.cos(pl.yaw) * cp * pl.speed * dt;
+    const vy = Math.sin(pl.pitch) * pl.speed + pl.sink; pl.pos.y += vy * dt; pl.vy = vy;
+    const g = groundAt(pl.pos.x, pl.pos.z), water = g < -0.6, surf = water ? -0.7 : g;
+    if (pl.pos.y - T.gear <= surf) {
+      if (water) { crashPlane(pl, true); return; }
+      const flat = Math.abs(groundAt(pl.pos.x + 4, pl.pos.z) - groundAt(pl.pos.x - 4, pl.pos.z)) + Math.abs(groundAt(pl.pos.x, pl.pos.z + 4) - groundAt(pl.pos.x, pl.pos.z - 4)) < 1.6;
+      if (flat && vy > -7 && pl.pitch > -0.2 && pl.pitch < 0.45 && Math.abs(pl.roll) < 0.38) { pl.onGround = true; pl.pos.y = g + T.gear; pl.roll = 0; pl.pitch = Math.max(0, Math.min(pl.pitch, 0.2)); pl.speed *= 0.96; SFX.thud(clamp(-vy / 8, 0.2, 0.8)); if (pl.pilot) camShake(0.25); }
+      else { crashPlane(pl); return; }
+    }
+    if (planeHitsSolid(pl)) { crashPlane(pl); return; }
+  }
+  syncPlane(pl, dt);
+}
+function collideMainlandEdge(p) { return sqd(p.x, p.z) > ML.edge - 2; }
+function crashPlane(pl, water) {
+  if (pl.dead) return;
+  const sp = pl.speed, byP = pl.pilot || pl.byPlayer;
+  pl.dead = true; pl.speed = 0; pl.throttle = 0; pl.pilotless = false;
+  if (water) {
+    pl.sinking = true; pl.pos.y = -0.9;
+    for (let i = 0; i < 40; i++) smoke.emit(pl.pos.x + rand(-4, 4), -0.4, pl.pos.z + rand(-4, 4), { vx: rand(-4, 4), vy: rand(3, 9), vz: rand(-4, 4), life: rand(0.8, 1.6), size: rand(1.5, 3), end: 4, drag: 1.5, color: 0xe8f4ff });
+    SFX.thud(1);
+  } else {
+    const g = groundAt(pl.pos.x, pl.pos.z); pl.pos.y = Math.max(g + pl.T.gear * 0.6, pl.pos.y > g + 6 ? pl.pos.y : g + pl.T.gear * 0.6);
+    fxExplosion(pl.pos.x, pl.pos.y, pl.pos.z); if (pl.T.len > 12) { fxExplosion(pl.pos.x + rand(-6, 6), pl.pos.y, pl.pos.z + rand(-6, 6)); }
+    SFX.boom(camera.position.distanceTo(pl.pos)); camShake(clamp(1.6 - camera.position.distanceTo(pl.pos) / 60, 0, 1.3));
+    pl.g.traverse(o => { if (!o.isMesh) return; if (o.material.transparent) o.visible = false; else o.material = wreckMat; });
+    pl.roll = rand(-0.4, 0.4); pl.pitch = 0; pl.onGround = true;
+    onExplosion({ pos: pl.pos, lastHitByPlayer: byP ? game.elapsed : 0 });
+    pl.fireT = 12;
+  }
+  syncPlane(pl, 0);
+  if (player.plane === pl) {
+    planeDetach(pl);
+    if (water) { player.pos.set(pl.pos.x, -1.5, pl.pos.z); if (sp > 48) damagePlayer(400); else toast('You ditched the plane in the bay!', 3); }
+    else damagePlayer(400);
+  }
+}
+
+// ---------------------------------------------------------------- player: enter / fly / exit / parachute
+function nearestPlane(p, maxD = 3.2) {
+  let best = null, bd = 1e9;
+  for (const pl of AP.planes) {
+    if (pl.dead || !pl.onGround || pl.speed > 3) continue;
+    const dx = p.x - pl.pos.x, dz = p.z - pl.pos.z, f = clamp(dx * Math.sin(pl.yaw) + dz * Math.cos(pl.yaw), -pl.T.len / 2, pl.T.len / 2);
+    const d = Math.hypot(dx - Math.sin(pl.yaw) * f, dz - Math.cos(pl.yaw) * f) - pl.T.r;
+    if (d < maxD && d < bd) { bd = d; best = pl; }
+  }
+  return best ? { pl: best, d: bd } : null;
+}
+function tryEnterPlane() {
+  const p = player, n = nearestPlane(p.pos); if (!n) return false;
+  let carD = 1e9; for (const v of vehicles) if (!v.dead) carD = Math.min(carD, Math.sqrt(dist2(v.pos.x, v.pos.z, p.pos.x, p.pos.z)));
+  if (carD < 4.2 && carD < n.d) return false;
+  enterPlane(n.pl); return true;
+}
+function enterPlane(pl) {
+  const p = player;
+  p.plane = pl; pl.pilot = true; AP.flyT = 0; pl.pilotless = false; pl.byPlayer = true;
+  p.human.g.visible = false; p.vel.set(0, 0, 0); p.reloadT = 0; touch.aimToggle = false; cam.lock = null; cam.yaw = pl.yaw; cam.carOff = 0; cam.carPitch = -0.12;
+  if (!pl.stolen) {
+    pl.stolen = true; p.stats.planes = (p.stats.planes || 0) + 1;
+    if (apDist(pl.pos.x, pl.pos.z) < 30 && game.state === 'play') { setStars(Math.max(wanted.stars, 2)); wanted.seen = true; AP.heatT = 30; toast(`<b>${pl.T.name}</b> stolen! Airport security called the police.`, 3.5); }
+  } else toast(`<b>${pl.T.name}</b>`, 1.6);
+  if (!AP.hinted) { AP.hinted = true; setTimeout(() => toast(touchMode ? 'GAS/BRAKE throttle · stick to bank &amp; pitch (pull down to climb) · EXIT bails out' : gamepadActive ? 'RT/LT throttle · left stick bank &amp; pitch · LB/RB rudder · Y bails out' : '<b>W/S</b> throttle · <b>A/D</b> bank · <b>↓/Space</b> climb · <b>↑/Shift</b> dive · <b>Q/E</b> rudder · <b>F</b> bail out', 7), 1800); }
+  $('carName').textContent = pl.T.name;
+  if (STATIONS[radio.station].bpm) { setRadio(true); showRadio(); }
+  SFX.door(true);
+}
+function planeDetach(pl) {
+  const p = player; if (p.plane !== pl) return;
+  p.plane = null; pl.pilot = false; p.human.g.visible = true;
+  p.pos.set(pl.pos.x, groundAt(pl.pos.x, pl.pos.z), pl.pos.z); p.vel.set(0, 0, 0);
+  setRadio(false); cam.carOff = 0; planeSound(null);
+}
+function exitPlane() {
+  const p = player, pl = p.plane, T = pl.T, agl = pl.pos.y - T.gear - Math.max(-0.7, groundAt(pl.pos.x, pl.pos.z));
+  if (pl.onGround && pl.speed < 7) {
+    planeDetach(pl);
+    const rx = Math.cos(pl.yaw), rz = -Math.sin(pl.yaw), off = T.r + (T.len > 30 ? 4.5 : 1.4);
+    const x = pl.pos.x + rx * off, z = pl.pos.z + rz * off; p.pos.set(x, groundAt(x, z), z); p.heading = pl.yaw; SFX.door(false);
+    pl.throttle = 0; return;
+  }
+  if (agl > 14) {   // bail out!
+    planeDetach(pl); pl.pilotless = true;
+    p.pos.set(pl.pos.x - Math.sin(pl.yaw) * 2, pl.pos.y - T.r - 1.5, pl.pos.z - Math.cos(pl.yaw) * 2);
+    p.vel.set(Math.sin(pl.yaw) * pl.speed * 0.25, -2, Math.cos(pl.yaw) * pl.speed * 0.25);
+    p.para = { t: 0, open: false }; p.onGround = false; toast('Bailed out!', 1.6); return;
+  }
+  toast(pl.onGround ? 'Slow down to get out.' : 'Too low to bail out!', 1.6);
+}
+function updatePlayerPlane(dt) {
+  const p = player, pl = p.plane;
+  if (I.enter) { exitPlane(); return; }
+  p.pos.copy(pl.pos); p.heading = pl.yaw; p.human.g.position.copy(pl.pos);
+  planeSound(pl);
+}
+// parachute
+let chute = null;
+function buildChute() {
+  const g = new THREE.Group(), tex = apTex(256, 32, (c, w, h) => { const cols = ['#ff2e88', '#ffffff', '#22e4ff', '#ffffff']; for (let k = 0; k < 8; k++) { c.fillStyle = cols[k % 4]; c.fillRect(k * w / 8, 0, w / 8, h); } });
+  const can = new THREE.Mesh(new THREE.SphereGeometry(4, 16, 6, 0, Math.PI * 2, 0, Math.PI * 0.32), new THREE.MeshStandardMaterial({ map: tex, side: THREE.DoubleSide, roughness: 0.8 }));
+  can.scale.set(1, 0.5, 0.75); can.position.y = 5.4; can.castShadow = true; g.add(can);
+  const lp = []; for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; lp.push(0, 1.6, 0, Math.cos(a) * 3.6, 5.9, Math.sin(a) * 2.7); }
+  const lines = new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(lp, 3)), new THREE.LineBasicMaterial({ color: 0x333333 })); g.add(lines);
+  scene.add(g); return g;
+}
+function updateParachute(dt) {
+  const p = player, P = p.para, h = p.human;
+  P.t += dt; if (!P.open && P.t > 0.7) { P.open = true; SFX.door(true); }
+  if (!chute) chute = buildChute();
+  chute.visible = P.open; chute.scale.setScalar(P.open ? Math.min(1, (P.t - 0.7) * 3 + 0.2) : 0.01);
+  const yaw = cam.yaw, fx = Math.sin(yaw), fz = Math.cos(yaw), rx = -fz, rz = fx;
+  const tx = fx * (3 + I.my * 5) + rx * I.mx * 5, tz = fz * (3 + I.my * 5) + rz * I.mx * 5;
+  if (P.open) { const k = 1 - Math.exp(-1.6 * dt); p.vel.x = lerp(p.vel.x, tx, k); p.vel.z = lerp(p.vel.z, tz, k); p.vel.y = lerp(p.vel.y, -4.2, 1 - Math.exp(-3 * dt)); }
+  else p.vel.y -= 20 * dt;
+  p.pos.addScaledVector(p.vel, dt);
+  collideCircle(p.pos, 0.38, p.pos.y);
+  const g = surfaceAt(p.pos.x, p.pos.z, p.pos.y);
+  if (Math.hypot(p.vel.x, p.vel.z) > 0.5) p.heading = lerpAngle(p.heading, Math.atan2(p.vel.x, p.vel.z), 1 - Math.exp(-3 * dt));
+  h.g.position.copy(p.pos); h.g.rotation.y = p.heading; h.g.visible = true;
+  h.animate(0, dt, false, true);
+  chute.position.copy(p.pos); chute.rotation.y = p.heading;
+  if (p.pos.y <= g + 0.02) { p.pos.y = g; p.para = null; chute.visible = false; p.onGround = true; p.vel.set(0, 0, 0); if (!P.open) damagePlayer(400); else SFX.thud(0.4); }
+}
+
+// ---------------------------------------------------------------- camera & HUD
+function planeCamera(dt) {
+  const pl = player.plane, T = pl.T;
+  if (I.lookActive) { cam.carOff -= I.lookX; cam.carPitch = clamp(cam.carPitch - I.lookY, -0.9, 0.7); cam.lookT = 1.6; }
+  else { cam.lookT -= dt; if (cam.lookT <= 0) { cam.carOff = lerp(cam.carOff, 0, 1 - Math.exp(-2.5 * dt)); cam.carPitch = lerp(cam.carPitch, -0.14, 1 - Math.exp(-2 * dt)); } }
+  cam.yaw = lerpAngle(cam.yaw, pl.yaw + cam.carOff, 1 - Math.exp(-(cam.lookT > 0 ? 20 : 3.2) * dt));
+  cam.pitch = lerp(cam.pitch, cam.carPitch + (cam.lookT > 0 ? 0 : pl.pitch * 0.65), 1 - Math.exp(-4 * dt));
+  const dist = T.camD * (cam.far ? 1.5 : 1) + pl.speed * 0.05;
+  _ct.set(pl.pos.x, pl.pos.y + T.r * 1.4, pl.pos.z);
+  const cp = Math.cos(cam.pitch);
+  _cf.set(Math.sin(cam.yaw) * cp, Math.sin(cam.pitch), Math.cos(cam.yaw) * cp);
+  _cd.copy(_ct).addScaledVector(_cf, -dist);
+  _cd.y = Math.max(_cd.y, Math.max(-0.4, groundAt(_cd.x, _cd.z)) + 1.2);
+  camera.position.copy(_cd);
+  if (cam.shake > 0) { camera.position.x += rand(-1, 1) * cam.shake * 0.3; camera.position.y += rand(-1, 1) * cam.shake * 0.3; cam.shake = Math.max(0, cam.shake - dt * 2.5); }
+  camera.lookAt(_ct.x + _cf.x * 12, _ct.y + _cf.y * 12, _ct.z + _cf.z * 12);
+  camera.rotateZ(-pl.roll * 0.3 * (cam.lookT > 0 ? 0 : 1));
+  const fovT = 62 + clamp(pl.speed * 0.14, 0, 16);
+  cam.fov = lerp(cam.fov, fovT, 1 - Math.exp(-4 * dt));
+  if (Math.abs(camera.fov - cam.fov) > 0.05) { camera.fov = cam.fov; camera.updateProjectionMatrix(); }
+}
+function planeHUD() {
+  const pl = player.plane;
+  setText('speed', String(Math.round(pl.speed * 3.6)));
+  const th = Math.round(pl.throttle * 100); if (hc.ch !== 'p' + th) { hc.ch = 'p' + th; $('carHp').style.width = th + '%'; }
+  const alt = Math.max(0, Math.round(pl.pos.y - pl.T.gear + 0.7));
+  setText('carName', `${pl.T.name} · ALT ${alt} m · THR ${th}%`);
+}
+function planePrompt() {
+  const pl = player.plane; if (!pl) return null;
+  const T = pl.T, agl = pl.pos.y - T.gear - Math.max(-0.7, groundAt(pl.pos.x, pl.pos.z));
+  if (!pl.onGround && pl.speed < T.stall * 0.95) return '<b style="color:#ff5a4f">STALL — throttle up &amp; lower the nose!</b>';
+  if (!pl.onGround && agl < 40 && (pl.vy || 0) < -9) return '<b style="color:#ffb02e">PULL UP!</b>';
+  if (pl.onGround && pl.speed < 3 && pl.throttle < 0.05) return `Hold <kbd>${touchMode ? 'GAS' : gamepadActive ? 'RT' : 'W'}</kbd> for throttle · rotate at ${Math.round(T.rotate * 3.6)} km/h with <kbd>${touchMode ? '▼' : gamepadActive ? 'stick ▼' : '↓'}</kbd> · <kbd>${keyName('enter')}</kbd> to get out`;
+  if (pl.onGround && pl.speed > T.rotate * 0.85) return `Pull up — <kbd>${touchMode ? '▼' : gamepadActive ? 'stick ▼' : '↓ / Space'}</kbd>`;
+  if (!pl.onGround && agl > 14 && AP.flyT < 14) return `<kbd>${keyName('enter')}</kbd> to bail out with a parachute`;
+  return null;
+}
+function planeNearPrompt() {
+  const n = nearestPlane(player.pos); if (!n) return null;
+  return { prompt: `Press <kbd>${keyName('enter')}</kbd> to ${n.pl.stolen ? 'fly' : 'steal'} the <b>${n.pl.T.name}</b>` };
+}
+
+// ---------------------------------------------------------------- audio: propeller / jet synth + the ambient airliner
+const PSND = { cur: null };
+function planeSound(pl) {
+  if (!AC) return;
+  if (!PSND.o) {
+    const o = AC.createOscillator(); o.type = 'sawtooth'; const o2 = AC.createOscillator(); o2.type = 'square';
+    const lfo = AC.createOscillator(), lg = AC.createGain(); lfo.frequency.value = 30; lg.gain.value = 0; lfo.connect(lg);
+    const f = AC.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 600; const am = AC.createGain(); am.gain.value = 1; lg.connect(am.gain);
+    const g = AC.createGain(); g.gain.value = 0; o.connect(f); o2.connect(f); f.connect(am); am.connect(g); g.connect(sfxBus);
+    const n = AC.createBufferSource(); n.buffer = noiseBuf; n.loop = true; const nf = AC.createBiquadFilter(); nf.type = 'bandpass'; nf.frequency.value = 1200; nf.Q.value = 0.7; const ng = AC.createGain(); ng.gain.value = 0; n.connect(nf); nf.connect(ng); ng.connect(sfxBus);
+    const wh = AC.createOscillator(); wh.type = 'sine'; const whg = AC.createGain(); whg.gain.value = 0; wh.connect(whg); whg.connect(sfxBus);
+    [o, o2, lfo, n, wh].forEach(x => x.start());
+    Object.assign(PSND, { o, o2, lfo, lg, f, g, nf, ng, wh, whg });
+  }
+  const t = AC.currentTime, S = PSND;
+  if (!pl || pl.dead || game.state !== 'play') { S.g.gain.setTargetAtTime(0, t, 0.15); S.ng.gain.setTargetAtTime(0, t, 0.15); S.whg.gain.setTargetAtTime(0, t, 0.15); return; }
+  const th = pl.throttle, sp = pl.speed;
+  if (pl.T.prop) {
+    const f = 46 + th * 62; S.o.frequency.setTargetAtTime(f, t, 0.08); S.o2.frequency.setTargetAtTime(f * 0.5, t, 0.08);
+    S.lfo.frequency.setTargetAtTime(f * 0.5, t, 0.08); S.lg.gain.setTargetAtTime(0.4, t, 0.1); S.f.frequency.setTargetAtTime(500 + th * 1400, t, 0.1);
+    S.g.gain.setTargetAtTime(0.05 + th * 0.06, t, 0.1); S.ng.gain.setTargetAtTime(0.01 + sp * 0.0008, t, 0.2); S.whg.gain.setTargetAtTime(0, t, 0.1);
+  } else {
+    S.o.frequency.setTargetAtTime(38 + th * 22, t, 0.2); S.o2.frequency.setTargetAtTime(19 + th * 11, t, 0.2); S.lg.gain.setTargetAtTime(0, t, 0.1);
+    S.f.frequency.setTargetAtTime(160 + th * 200, t, 0.2); S.g.gain.setTargetAtTime(0.03 + th * 0.04, t, 0.2);
+    S.nf.frequency.setTargetAtTime(700 + th * 1600, t, 0.3); S.ng.gain.setTargetAtTime(0.03 + th * 0.07, t, 0.25);
+    S.wh.frequency.setTargetAtTime(1900 + th * 2600, t, 0.4); S.whg.gain.setTargetAtTime(0.004 + th * 0.008, t, 0.3);
+  }
+}
+// an airliner that circles the map now and then
+const AMB = { a: 0 };
+function buildAmbientPlane() {
+  const M = buildPlaneModel('liner', LIVERIES.liner[0]); M.gear.visible = false; worldGroup.add(M.g); AMB.m = M;
+  M.g.traverse(o => { if (o.isMesh) o.castShadow = false; });
+}
+function updateAmbientPlane(dt) {
+  if (!AMB.m) return;
+  AMB.a += dt * 0.0105;
+  const a = AMB.a, x = 180 + Math.cos(a) * 1150, z = Math.sin(a) * 950, y = 330 + Math.sin(a * 3) * 25;
+  const dx = -Math.sin(a) * 1150, dz = Math.cos(a) * 950;
+  AMB.m.g.position.set(x, y, z); AMB.m.g.rotation.set(0, Math.atan2(dx, dz), -0.12, 'YXZ');
+  const t = game.elapsed; AMB.m.lights.strobe.visible = t % 1.3 < 0.08; AMB.m.lights.beacon.visible = t % 1 < 0.5;
+  if (AC && PSND.amb === undefined) {
+    const n = AC.createBufferSource(); n.buffer = noiseBuf; n.loop = true; const f = AC.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 380; const g = AC.createGain(); g.gain.value = 0; n.connect(f); f.connect(g); g.connect(sfxBus); n.start(); PSND.amb = g;
+  }
+  if (PSND.amb) { const d = camera.position.distanceTo(AMB.m.g.position); PSND.amb.gain.setTargetAtTime(game.state === 'play' ? clamp(1 - d / 900, 0, 1) * 0.05 : 0, AC.currentTime, 0.5); }
+}
+
+// ---------------------------------------------------------------- collision for people & cars around parked planes and airport buildings
+function collideAirport(p, r, y) {
+  if (!AP.built || p.z > -480 || p.z < -680) return null;
+  let hit = null;
+  for (const a of AP.boxes) {
+    if (y > a.top || (a.bottom !== undefined && y + 1.9 < a.bottom) || p.x < a.minX - r || p.x > a.maxX + r || p.z < a.minZ - r || p.z > a.maxZ + r) continue;
+    const cx = clamp(p.x, a.minX, a.maxX), cz = clamp(p.z, a.minZ, a.maxZ); let ex = p.x - cx, ez = p.z - cz; const d2 = ex * ex + ez * ez;
+    if (d2 >= r * r) continue;
+    if (d2 > 1e-8) { const dd = Math.sqrt(d2); ex /= dd; ez /= dd; p.x += ex * (r - dd); p.z += ez * (r - dd); _hit.nx = ex; _hit.nz = ez; _hit.depth = r - dd; }
+    else { const ox = p.x - (a.minX + a.maxX) / 2, oz = p.z - (a.minZ + a.maxZ) / 2; if (Math.abs(ox) / (a.maxX - a.minX) > Math.abs(oz) / (a.maxZ - a.minZ)) { p.x = ox > 0 ? a.maxX + r : a.minX - r; _hit.nx = Math.sign(ox); _hit.nz = 0; } else { p.z = oz > 0 ? a.maxZ + r : a.minZ - r; _hit.nx = 0; _hit.nz = Math.sign(oz); } _hit.depth = r; }
+    hit = _hit;
+  }
+  for (const pl of AP.planes) {
+    if (pl === player.plane || !pl.onGround || !pl.g.visible) continue;
+    const dx = p.x - pl.pos.x, dz = p.z - pl.pos.z, R = pl.T.len / 2 + r; if (dx * dx + dz * dz > R * R || y > pl.pos.y + pl.T.r) continue;
+    const c = Math.cos(pl.yaw), s = Math.sin(pl.yaw); let lx = dx * c - dz * s, lz = dx * s + dz * c;
+    const hx = pl.T.r + r, hz = pl.T.len / 2 + r; if (Math.abs(lx) >= hx || Math.abs(lz) >= hz) continue;
+    if (hx - Math.abs(lx) < hz - Math.abs(lz)) lx = Math.sign(lx || 1) * hx; else lz = Math.sign(lz || 1) * hz;
+    p.x = pl.pos.x + lx * c + lz * s; p.z = pl.pos.z - lx * s + lz * c; hit = _hit; _hit.nx = 0; _hit.nz = 0; _hit.depth = 0.3;
+  }
+  return hit;
+}
+
+// ---------------------------------------------------------------- build & update
+function buildAirport() {
+  buildAirportGround(); buildAirportBuildings();
+  AP.planes = AP.stands.map(makePlane);
+  // bridge towers are solid for planes
+  if (ISL.xa) { const L = ISL.xb - ISL.xa; ISL.towers = []; for (const t of [0.22, 0.78]) { const x = ISL.xa + L * t; for (const s of [-1, 1]) ISL.towers.push({ minX: x - 1.6, maxX: x + 1.6, minZ: ISL.zb + s * 8.2 - 1.6, maxZ: ISL.zb + s * 8.2 + 1.6, top: 79 }); } }
+  if (ML.turbines) for (const t of ML.turbines) { const g = t.rot.parent && t.rot.parent.parent; if (g) t.base = { x: g.position.x, z: g.position.z, y: g.position.y }; }
+  buildAmbientPlane();
+  const ap = addCustomPOI('airport', new V3((AP.term.x0 + AP.term.x1) / 2, 0, AP.term.z1 + 6), 4, 0x9fd8ff, '✈', () => ({ prompt: '<b>Eon City International</b> — planes are parked on the apron behind the terminal. Walk up to one to steal it.' }));
+  ap.name = 'Airport';
+  AP.built = true;
+}
+function updateAirport(dt) {
+  if (!AP.built) return;
+  const t = game.elapsed, N = NIGHT;
+  AP.beacon.rotation.y = t * 1.6; AP.beacon.children.forEach(c => { if (c.material.blending === THREE.AdditiveBlending) c.material.opacity = 0.12 * N; });
+  const lv = lerp(0.35, 1, N); AP.lightMats.forEach((m, i) => { m.color.setHex([0xfff6dc, 0x40ff70, 0xff3030, 0x4080ff, 0xffffff][i]).multiplyScalar(i === 4 ? lv * (Math.floor(t * 4) % 6 === 0 ? 1.6 : 0.55) : lv); });
+  AP.glows.forEach((m, i) => m.material.opacity = N * (i === 4 ? (Math.floor(t * 4) % 6 === 0 ? 1 : 0.35) : 0.85));
+  if (AP.glassMats) AP.glassMats.forEach(m => m.emissiveIntensity = N * 0.55);
+  AP.cab.material.emissiveIntensity = N * 0.6;
+  AP.sock.rotation.y = 0.6 + Math.sin(t * 0.21) * 0.35; AP.sock.rotation.z = Math.sin(t * 2.3) * 0.05 - 0.08;
+  for (const pl of AP.planes) {
+    if (pl === player.plane || pl.pilotless || (!pl.onGround && !pl.dead)) stepPlane(pl, dt);
+    else if (pl.dead) { stepPlane(pl, dt); if (pl.fireT > 0) { pl.fireT -= dt; if (Math.random() < dt * 14) smoke.emit(pl.pos.x + rand(-2, 2), pl.pos.y + 1, pl.pos.z + rand(-2, 2), { vx: rand(-1, 1), vy: rand(3, 6), vz: rand(-1, 1), life: rand(2, 3.5), size: rand(2, 3), end: rand(6, 9), drag: 0.6, color: 0x2a2a2a }); if (Math.random() < dt * 10) glow.emit(pl.pos.x + rand(-2, 2), pl.pos.y + 0.5, pl.pos.z + rand(-2, 2), { vx: 0, vy: rand(2, 4), vz: 0, life: 0.5, size: 2, end: 0.5, drag: 1, color: 0xff7a20 }); } }
+    else if (pl.speed > 0 || pl.throttle > 0) { pl.throttle = 0; stepPlane(pl, dt); }
+    else syncPlane(pl, dt);
+    // planes left lying around go back to their stands once nobody is looking
+    const f = focusPos(), away = dist2(f.x, f.z, pl.home.x, pl.home.z) > 380 * 380 && dist2(f.x, f.z, pl.pos.x, pl.pos.z) > 380 * 380;
+    if (pl !== player.plane && !pl.pilotless && (pl.dead || pl.stolen) && away) { pl.wreckT += dt; if (pl.wreckT > 20) resetPlane(pl); } else pl.wreckT = 0;
+  }
+  if (AP.heatT > 0) { AP.heatT -= dt; if (wanted.stars > 0) { wanted.seen = true; wanted.escapeT = 0; } }
+  if (player.plane) { AP.flyT = (AP.flyT || 0) + dt; planeSound(player.plane); } else if (PSND.g && !PSND.off) planeSound(null);
+  updateAmbientPlane(dt);
+}
 
 </script>
 </body>
