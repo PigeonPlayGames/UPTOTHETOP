@@ -9153,7 +9153,7 @@ function buildHeroGeos(o) {
 //  Also here: door opening/closing when getting in & out of vehicles,
 //  punch combos, recoil, knock-down & get-up, falling and death.
 // =====================================================================
-const AV = { url: 'ChristianCroft.glb', ready: false, bound: false, scale: 1.06, wLoco: 0, wUp: 0, run: 0 };
+const AV = { roll: -Math.PI / 2, url: 'ChristianCroft.glb', ready: false, bound: false, scale: 1.06, wLoco: 0, wUp: 0, run: 0 };
 const _av = { inv: new THREE.Matrix4(), v: new V3(), a: new V3(), b: new V3(), up: new V3(), fw: new V3(), x: new V3(), q: new THREE.Quaternion(), q2: new THREE.Quaternion(), m: new THREE.Matrix4(), dq: new THREE.Quaternion() };
 const AV_LIMBS = {
   Left: { arm: 'armL', fore: 'foreL', leg: 'legL', knee: 'kneeL' },
@@ -9191,8 +9191,13 @@ function setupAvatar(gltf) {
   AV.walk = AV.act.walking || AV.act.walk; AV.runA = AV.act.running || AV.act.run;
   // pistol in the right hand
   const gun = new THREE.Group(); const gm = new THREE.Mesh(HG.gun, humanMat); gm.castShadow = true; gun.add(gm);
-  gm.rotation.set(0, Math.PI, Math.PI); gm.position.set(0, 0.08, 0.02); gun.scale.setScalar(1 / AV.scale);
+  gm.position.set(0, 0.0, 0.0); gun.scale.setScalar(1 / AV.scale);
   B.RightHand.add(gun); AV.gun = gun;
+  const hc = B.RightHand.children.find(c => c.isBone); AV.handAxis = hc ? hc.position.clone().normalize() : new V3(0, 1, 0);
+  // sole heights at bind (for foot / ground contact)
+  root.updateMatrixWorld(true); const wp = new V3();
+  AV.soles = ['LeftFoot', 'RightFoot', 'LeftToe_End', 'RightToe_End'].filter(n => B[n]).map(n => { B[n].getWorldPosition(wp); return { b: B[n], h: wp.y }; });
+  AV.footOff = 0;
   AV.muzzle = new THREE.Object3D(); AV.muzzle.position.set(0, -0.24, 0.035); gm.add(AV.muzzle);
   scene.add(root); root.visible = false;
   AV.ready = true;
@@ -9224,9 +9229,9 @@ function updateHeroAvatar(dt) {
   h.g.updateMatrixWorld(true); _av.inv.copy(h.g.matrixWorld).invert();
   // ---- locomotion weights
   const sp = Math.hypot(p.vel.x, p.vel.z), st = game.state;
-  const loco = (st === 'play' || st === 'lift') && !p.car && !p.plane && !p.para && !p.dead && p.knockT <= 0 && !(p.getUpT > 0) && !p.entering && p.onGround && sp > 0.35;
-  AV.wLoco = lerp(AV.wLoco, loco ? 1 : 0, 1 - Math.exp(-10 * dt));
-  const busyArms = (I.aim && p.weapon !== 'fist') || p.aimT > 0.3 || (p.weapon === 'fist' && p.fireT > 0) || p.exiting || !!SPRAY.tag || !!p.entering;
+  const loco = (st === 'play' || st === 'lift') && !p.car && !p.plane && !p.para && !p.dead && p.knockT <= 0 && !(p.getUpT > 0) && !(p.entering && p.entering.phase !== 'run') && p.onGround && sp > 0.35;
+  AV.wLoco = lerp(AV.wLoco, loco ? 1 : 0, 1 - Math.exp(-(p.onGround ? 10 : 22) * dt));
+  const busyArms = (I.aim && p.weapon !== 'fist') || p.aimT > 0.3 || (p.weapon === 'fist' && p.fireT > 0) || p.exiting || !!SPRAY.tag || !!(p.entering && p.entering.phase !== 'run');
   AV.wUp = lerp(AV.wUp, busyArms ? 1 : 0, 1 - Math.exp(-14 * dt));
   AV.run = lerp(AV.run, smooth(2.6, 4.8, sp), 1 - Math.exp(-6 * dt));
   const useClips = AV.wLoco > 0.01 && AV.walk && AV.runA;
@@ -9282,8 +9287,12 @@ function updateHeroAvatar(dt) {
   for (const side of ['Left', 'Right']) {
     const P = pts[side];
     keep(side + 'Shoulder', R.Spine2);
-    byDir(side + 'Arm', P.el.clone().sub(P.sh), R[side + 'Shoulder']);
-    byDir(side + 'ForeArm', P.wr.clone().sub(P.el), R[side + 'Arm']);
+    const sgn = Math.sign(P.sh.x) || (side === 'Left' ? 1 : -1);
+    const ua = P.el.clone().sub(P.sh).normalize(), fa = P.wr.clone().sub(P.el).normalize();
+    const down = clamp(-ua.y, 0, 1); ua.x += sgn * 0.3 * down; ua.z += 0.03 * down;
+    const downF = clamp(-fa.y, 0, 1); fa.x += sgn * 0.16 * downF;
+    byDir(side + 'Arm', ua, R[side + 'Shoulder']);
+    byDir(side + 'ForeArm', fa, R[side + 'Arm']);
     keep(side + 'Hand', R[side + 'ForeArm']);
     byDir(side + 'UpLeg', P.kn.clone().sub(P.hip), R.Hips);
     byDir(side + 'Leg', P.an.clone().sub(P.kn), R[side + 'UpLeg']);
@@ -9291,6 +9300,28 @@ function updateHeroAvatar(dt) {
     keep(side + 'ToeBase', R[side + 'Foot']);
   }
   AV.gun.visible = h.gun.visible;
+  // gun hand: roll the wrist so the palm faces in (thumb up) when the gun is raised
+  if (AV.gun.visible) { const up = clamp(-(pts.Right.wr.y - pts.Right.sh.y) / 0.3 + 1, 0, 1); B.RightHand.quaternion.multiply(_av.dq.setFromAxisAngle(AV.handAxis, AV.roll * up)); }
+  // ---- feet: never through the ground; planted when standing
+  root.updateMatrixWorld(true);
+  if (AV.soles.length) {
+    const wp = _av.v; let low = 1e9;
+    for (const S of AV.soles) { S.b.getWorldPosition(wp); low = Math.min(low, wp.y - root.position.y - S.h); }
+    const standing = p.onGround && !p.dead && !(p.knockT > 0) && !(p.getUpT > 0) && AV.wLoco < 0.5 && !p.para && game.state === 'play';
+    let target = Math.max(0, -low) ; if (standing) target = clamp(-low, -0.25, 0.4);
+    AV.footOff = target > AV.footOff ? target : lerp(AV.footOff, target, 1 - Math.exp(-12 * dt));
+    if (Math.abs(AV.footOff) > 0.001) { B.Hips.position.y += AV.footOff / AV.scale; root.updateMatrixWorld(true); }
+  }
+  // ---- gun: barrel along the hand, grip pointing down (upright)
+  if (AV.gun.visible) {
+    const hb = B.RightHand; hb.getWorldQuaternion(_av.q2);
+    const bar = AV.handAxis.clone().applyQuaternion(_av.q2).normalize();
+    const up = new V3(0, 1, 0).addScaledVector(bar, -bar.y); if (up.lengthSq() < 1e-4) up.set(0, 0, 1); up.normalize();
+    const X = new V3().crossVectors(bar.clone().negate(), up).normalize();
+    _av.m.makeBasis(X, bar.clone().negate(), up); _av.q.setFromRotationMatrix(_av.m);
+    AV.gun.quaternion.copy(_av.q2.invert()).multiply(_av.q);
+    AV.gun.position.copy(AV.handAxis).multiplyScalar(0.07); AV.gun.position.add(_av.b.copy(up).negate().multiplyScalar(0.0).applyQuaternion(_av.q2));
+  }
 }
 function heroMuzzle(out) {
   if (!AV.ready || !AV.bound || !AV.root.visible) return false;
@@ -9337,17 +9368,42 @@ function startEnter(v) {
   const d = carDoor(v), t = v.t;
   const spot = carLocal(v, t.W / 2 + 0.72, d.zf - d.dl - 0.2, new V3());
   _cp.set(spot.x, 0, spot.z); const hit = collideCircle(_cp, 0.35, 0.5); if (hit && hit.depth > 0.25) return false;
-  p.entering = { v, t: 0, from: p.pos.clone(), spot, seat: carLocal(v, t.W / 2 - 0.45, d.zf - d.dl * 0.55, new V3()), handle: carLocal(v, t.W / 2 + 0.05, d.zf - d.dl + 0.18, new V3()) };
+  // route (in the car's frame: +x is the driver's side, +z the front) so we never walk through the car
+  const c = Math.cos(v.heading), sn = Math.sin(v.heading), dx = p.pos.x - v.pos.x, dz = p.pos.z - v.pos.z;
+  const lx = dx * c - dz * sn, lz = dx * sn + dz * c, hw = t.W / 2 + 0.95, hl = t.L / 2 + 0.95, sz = d.zf - d.dl - 0.2;
+  const way = [];
+  if (lx < t.W / 2 + 0.25) {
+    const zc = Math.abs(lz) > t.L / 2 + 0.2 ? Math.sign(lz) * hl : (lz > sz ? hl : -hl);
+    if (lx < -t.W / 2 + 0.3 || Math.abs(lz) <= t.L / 2 + 0.2) way.push([-hw, zc]);
+    way.push([hw, zc]);
+  }
+  way.push([t.W / 2 + 0.72, sz]);
+  p.entering = { v, t: 0, phase: 'run', way, wi: 0, runT: 0, seat: carLocal(v, t.W / 2 - 0.45, d.zf - d.dl * 0.55, new V3()), handle: carLocal(v, t.W / 2 + 0.05, d.zf - d.dl + 0.18, new V3()) };
   return true;
 }
 function stepEnter(dt) {
   const p = player, h = p.human, E = p.entering, v = E.v;
   if (v.dead || game.state !== 'play') { p.entering = null; return; }
-  E.t += dt; const t = E.t;
   v.vel.set(0, 0); v.throttle = 0; if (v.driver === 'ai' && v.ai) v.brake = 1;
-  // walk to the door, reach, pull it open, climb in
-  if (t < 0.3) { const k = smooth(0, 0.3, t); p.pos.lerpVectors(E.from, E.spot, k); }
-  else if (t > 0.78) { const k = smooth(0.78, 1.05, t); p.pos.lerpVectors(E.spot, E.seat, k); }
+  if (E.phase === 'run') {
+    E.runT += dt;
+    if (dist2(p.pos.x, p.pos.z, v.pos.x, v.pos.z) > 15 * 15 || E.runT > 6) { p.entering = null; return; }
+    const w = E.way[E.wi], tg = carLocal(v, w[0], w[1], _av.a), dx = tg.x - p.pos.x, dz = tg.z - p.pos.z, L = Math.hypot(dx, dz);
+    const last = E.wi === E.way.length - 1, spd = last && L < 1.6 ? Math.max(2.2, L * 3.2) : 6.4;
+    if (L < (last ? 0.12 : 0.45)) { if (last) { E.phase = 'door'; E.t = 0.3; E.spot = tg.clone(); p.vel.set(0, 0, 0); } else E.wi++; }
+    else {
+      const st = Math.min(L, spd * dt); p.vel.set(dx / L * spd, 0, dz / L * spd);
+      p.pos.x += dx / L * st; p.pos.z += dz / L * st; collideCircle(p.pos, 0.38, p.pos.y + 0.1);
+      p.pos.y = surfaceAt(p.pos.x, p.pos.z, p.pos.y + 0.5); p.onGround = true;
+      p.heading = lerpAngle(p.heading, Math.atan2(dx, dz), 1 - Math.exp(-14 * dt));
+      h.g.position.copy(p.pos); h.g.rotation.y = p.heading; h.animate(spd, dt);
+      p.stats.dist += st;
+      return;
+    }
+  }
+  E.t += dt; const t = E.t;
+  // reach, pull the door open, climb in
+  if (t > 0.78) { const k = smooth(0.78, 1.05, t); p.pos.lerpVectors(E.spot, E.seat, k); }
   p.pos.y = groundAt(p.pos.x, p.pos.z);
   const face = t < 0.78 ? Math.atan2(E.handle.x - p.pos.x, E.handle.z - p.pos.z) : v.heading;
   p.heading = lerpAngle(p.heading, face, 1 - Math.exp(-14 * dt));
@@ -9398,6 +9454,12 @@ function heroKnockPose(h, k) {   // tumbling after being hit
 }
 function heroOverlay(dt, aiming) {
   const p = player, h = p.human, t = game.elapsed;
+  if (aiming && !p.car) {
+    const sw = Math.sin(h.phase) * clamp(Math.hypot(p.vel.x, p.vel.z) / 5, 0, 1);
+    h.armR.rotation.set(-Math.PI / 2 + 0.02, -0.06, 0); h.foreR.rotation.set(-0.2, 0, 0);
+    h.armL.rotation.set(0.08 + sw * 0.4, 0, 0.14); h.foreL.rotation.set(-0.3 - Math.max(0, sw) * 0.4, 0, 0);
+    h.chest.rotation.y = 0.04;
+  }
   // recoil after a shot
   if (h.recoil > 0) { if (aiming || p.aimT > 0) { h.armR.rotation.x -= 0.28 * h.recoil; h.foreR.rotation.x = -0.35 * h.recoil; h.chest.rotation.x = -0.06 * h.recoil; h.headG.rotation.x -= 0.04 * h.recoil; } h.recoil = Math.max(0, h.recoil - dt * 7); }
   // punches: alternating jab / cross with a guard
@@ -9412,8 +9474,28 @@ function heroOverlay(dt, aiming) {
       h.headG.rotation.y = -h.chest.rotation.y * 0.5;
     } else if (I.aim) { h.armR.rotation.set(-0.95, 0.35, -0.2); h.foreR.rotation.set(-2.0, 0, 0); h.armL.rotation.set(-0.95, -0.35, 0.2); h.foreL.rotation.set(-2.0, 0, 0); }
   }
-  // falling: arms flail
-  if (!p.onGround && p.vel.y < -6) { h.armL.rotation.set(-2.4 + Math.sin(t * 12) * 0.5, 0, 0.6); h.armR.rotation.set(-2.4 + Math.cos(t * 12) * 0.5, 0, -0.6); h.legL.rotation.x = -0.4 + Math.sin(t * 9) * 0.3; h.legR.rotation.x = -0.1 - Math.sin(t * 9) * 0.3; }
+  // jumping, falling, landing
+  if (!p.onGround) {
+    p.airT = (p.airT || 0) + dt;
+    if (p.vel.y < -9 && p.airT > 0.7) {   // long drop: flail
+      h.armL.rotation.set(-2.4 + Math.sin(t * 12) * 0.5, 0, 0.6); h.armR.rotation.set(-2.4 + Math.cos(t * 12) * 0.5, 0, -0.6);
+      h.legL.rotation.x = -0.4 + Math.sin(t * 9) * 0.3; h.legR.rotation.x = -0.1 - Math.sin(t * 9) * 0.3; h.kneeL.rotation.x = 0.5; h.kneeR.rotation.x = 0.7;
+    } else {
+      const d = smooth(2.5, -3.5, p.vel.y), up = 1 - d, e = smooth(0, 0.12, p.airT);   // 0 = rising, 1 = coming down
+      h.legL.rotation.x = lerp(-0.3, lerp(-1.15, -0.6, d), e); h.kneeL.rotation.x = lerp(0.5, lerp(1.7, 0.7, d), e);
+      h.legR.rotation.x = lerp(0.1, lerp(0.45, -0.25, d), e); h.kneeR.rotation.x = lerp(0.4, lerp(1.2, 0.55, d), e);
+      h.body.rotation.x = 0.1 * up - 0.04 * d; h.headG.rotation.x = -0.08 * up;
+      if (!aiming) { h.armL.rotation.set(lerp(0.2, lerp(0.55, -0.35, d), e), 0, lerp(0.12, 0.7, d)); h.armR.rotation.set(lerp(-0.2, lerp(-1.3, -0.35, d), e), 0, -lerp(0.12, 0.7, d)); h.foreL.rotation.x = -0.5; h.foreR.rotation.x = lerp(-1.2, -0.4, d); }
+    }
+  } else {
+    if ((p.airT || 0) > 0.22) p.landT = 0.26 * clamp(p.airT / 0.6, 0.6, 1.4);
+    p.airT = 0;
+  }
+  if (p.landT > 0) {
+    p.landT -= dt; const k = Math.sin(Math.PI * clamp(1 - p.landT / 0.3, 0, 1));
+    h.legL.rotation.x -= 0.55 * k; h.legR.rotation.x -= 0.45 * k; h.kneeL.rotation.x += 1.0 * k; h.kneeR.rotation.x += 0.9 * k;
+    h.body.position.y -= 0.22 * k; h.body.rotation.x += 0.18 * k; if (!aiming) { h.armL.rotation.z += 0.3 * k; h.armR.rotation.z -= 0.3 * k; }
+  }
   // stepping out of a car
   if (p.exiting) { p.exiting.t += dt; const k = 1 - smooth(0, 0.45, p.exiting.t); h.body.position.y -= 0.22 * k; h.body.rotation.x += 0.18 * k; h.armR.rotation.x = Math.min(h.armR.rotation.x, -0.5 * k); if (p.exiting.t > 0.5) p.exiting = null; }
   // idle life: weight shifts, looking around, a stretch now and then
