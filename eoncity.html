@@ -1382,82 +1382,224 @@ function animMarker(m, t) { if (m.userData.arrow) { m.userData.arrow.position.y 
 function removeObj(o) { if (o && o.parent) o.parent.remove(o); }
 
 // ---------------------------------------------------------------- humans
-const HG = {
-  torso: new THREE.BoxGeometry(0.52, 0.62, 0.28),
-  head: new THREE.BoxGeometry(0.28, 0.3, 0.28),
-  hair: (() => mergeGeos([new THREE.BoxGeometry(0.3, 0.1, 0.3), new THREE.BoxGeometry(0.3, 0.24, 0.06).translate(0, -0.15, -0.13)]))(),
-  cap: (() => mergeGeos([new THREE.BoxGeometry(0.32, 0.1, 0.32), new THREE.BoxGeometry(0.3, 0.03, 0.18).translate(0, -0.03, 0.2)]))(),
-  arm: new THREE.BoxGeometry(0.15, 0.64, 0.15).translate(0, -0.3, 0),
-  leg: new THREE.BoxGeometry(0.2, 0.9, 0.22).translate(0, -0.45, 0),
-  gun: new THREE.BoxGeometry(0.07, 0.12, 0.34).translate(0, -0.6, 0.12),
-  hat: (() => mergeGeos([new THREE.BoxGeometry(0.46, 0.03, 0.46), new THREE.BoxGeometry(0.3, 0.17, 0.3).translate(0, 0.09, 0)]))(),
-  beanie: (() => mergeGeos([new THREE.BoxGeometry(0.31, 0.16, 0.31), new THREE.BoxGeometry(0.31, 0.12, 0.08).translate(0, -0.12, -0.12)]))(),
-  shades: new THREE.BoxGeometry(0.27, 0.065, 0.025),
-};
+// Rounded, jointed characters (hips/knees/shoulders/elbows) with faces, hair styles and outfits.
+// Every body part is one vertex-coloured merged mesh sharing a single material, cached per look.
 const SKINS = [0xf1c9a5, 0xd8a47f, 0xb07a55, 0x8a5a3c, 0x5c3a26, 0xe6b89a];
-const SHIRTS = [0xd94040, 0x3b6fd1, 0xe0e0e0, 0x2f2f2f, 0x4fa36a, 0xe6b13a, 0x8a4fc4, 0xe07a3a, 0x3ab3c4, 0xc44f84, 0x777777, 0x99582f];
-const PANTS = [0x22304a, 0x2b2b2b, 0x5a4a3a, 0x3d3d48, 0x7a6a52, 0x1f2a22];
-const HAIRS = [0x1a1410, 0x3a2516, 0x6a4a2a, 0xc9a35a, 0x888888, 0x111111];
+const SHIRTS = [0xd94040, 0x3b6fd1, 0xe0e0e0, 0x2f2f2f, 0x4fa36a, 0xe6b13a, 0x8a4fc4, 0xe07a3a, 0x3ab3c4, 0xc44f84, 0x777777, 0x99582f, 0xf2f2f2, 0x1f3f75];
+const PANTS = [0x22304a, 0x2b2b2b, 0x5a4a3a, 0x3d3d48, 0x7a6a52, 0x1f2a22, 0x3a4f78];
+const HAIRS = [0x1a1410, 0x3a2516, 0x6a4a2a, 0xc9a35a, 0x888888, 0x111111, 0x8a3b1e];
+const JACKETS = [0x2a2d33, 0x5a3a22, 0x3b4a5c, 0x6b6b5a, 0x8a1f2a, 0x1f3a2a, 0xc9b28a];
+const SHOES = [0x151515, 0xf2f2f2, 0x5a3a22, 0x2a2d33, 0xe0e0e0];
+const humanMat = new THREE.MeshLambertMaterial({ vertexColors: true });
+const _hc = new THREE.Color();
+function hpart(geo, color, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) {
+  const g = (geo.index ? geo.toNonIndexed() : geo.clone()); if (g.attributes.uv) g.deleteAttribute('uv');
+  g.scale(sx, sy, sz); if (rx || ry || rz) g.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx, ry, rz))); g.translate(x, y, z);
+  _hc.set(color); const n = g.attributes.position.count, a = new Float32Array(n * 3); for (let k = 0; k < n; k++) { a[k * 3] = _hc.r; a[k * 3 + 1] = _hc.g; a[k * 3 + 2] = _hc.b; }
+  g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g;
+}
+const HPRIM = {
+  cap: (r, l, rs = 10) => new THREE.CapsuleGeometry(r, l, 4, rs),
+  sph: (r, w = 14, h = 10) => new THREE.SphereGeometry(r, w, h),
+  dome: (r, t = 0.55) => new THREE.SphereGeometry(r, 16, 8, 0, Math.PI * 2, 0, Math.PI * t),
+  cyl: (rt, rb, h, rs = 12) => new THREE.CylinderGeometry(rt, rb, h, rs),
+  box: (w, h, d) => new THREE.BoxGeometry(w, h, d),
+};
+const shade = (c, k) => { _hc.set(c); return new THREE.Color(_hc.r * k, _hc.g * k, _hc.b * k).getHex(); };
+const HGEO_CACHE = new Map();
+function buildHumanGeos(o) {
+  const key = JSON.stringify(o); let G = HGEO_CACHE.get(key); if (G) return G;
+  const P = HPRIM, f = o.female, skin = o.skin, shirt = o.shirt, pants = o.pants, hair = o.hair !== undefined ? o.hair : 0x1a1410;
+  const jacket = o.jacket, top = jacket !== undefined ? jacket : shirt;
+  const shortSleeve = o.sleeves !== undefined && o.sleeves === skin, sleeve = shortSleeve ? top : (o.sleeves !== undefined ? o.sleeves : top);
+  const shoes = o.shoes !== undefined ? o.shoes : 0x151515, sw = f ? 0.88 : 1, hw = f ? 1.08 : 1;
+  // torso (waist to shoulders), with chest, collar, belt
+  const T = [];
+  T.push(hpart(P.cyl(0.19 * sw, 0.15 * hw, 0.44, 14), top, 0, 1.25, 0, 0, 0, 0, 1, 1, 0.62));
+  T.push(hpart(P.cap(0.068, 0.27 * sw, 10), top, 0, 1.44, 0, 0, 0, Math.PI / 2, 1, 0.85, 1.0));
+  T.push(hpart(P.sph(0.12, 12, 8), top, 0, 1.36, 0.01, 0, 0, 0, 1.45 * sw, 0.75, 0.95));
+  if (f) for (const s of [-1, 1]) T.push(hpart(P.sph(0.062, 10, 8), top, s * 0.065, 1.33, 0.085, 0, 0, 0, 1, 0.9, 0.85));
+  if (jacket !== undefined) {
+    T.push(hpart(P.box(0.13 * sw, 0.42, 0.02), shirt, 0, 1.25, 0.112));                                     // shirt showing through
+    for (const s of [-1, 1]) T.push(hpart(P.box(0.045, 0.24, 0.025), shade(jacket, 0.8), s * 0.075, 1.36, 0.115, 0, 0, s * 0.35)); // lapels
+  } else T.push(hpart(P.cyl(0.07, 0.075, 0.035, 12), shade(top, 0.85), 0, 1.47, 0.01));                // collar
+  if (o.badge) T.push(hpart(P.box(0.05, 0.06, 0.015), 0xe0c04a, 0.08, 1.37, 0.1));
+  T.push(hpart(P.cyl(0.152 * hw, 0.152 * hw, 0.045, 14), o.belt !== undefined ? o.belt : 0x1a1a1a, 0, 1.04, 0, 0, 0, 0, 1, 1, 0.66));
+  if (o.belt !== undefined && o.badge) T.push(hpart(P.box(0.06, 0.1, 0.05), 0x111111, 0.15, 0.99, 0.02));          // holster
+  // pelvis
+  const H = [hpart(P.sph(0.165, 14, 8), pants, 0, 0.97, 0, 0, 0, 0, 1.0 * hw, 0.55, 0.62)];
+  if (o.skirt) H.push(hpart(P.cyl(0.165 * hw, 0.23 * hw, 0.34, 14), pants, 0, 0.84, 0, 0, 0, 0, 1, 1, 0.75));
+  // neck + head with face
+  const N = [hpart(P.cyl(0.056, 0.064, 0.11, 10), skin, 0, 1.53, 0)];
+  const Hd = [];
+  Hd.push(hpart(P.sph(0.108, 18, 14), skin, 0, 0.12, 0, 0, 0, 0, 0.93, 1.12, 1.0));
+  Hd.push(hpart(P.sph(0.08, 12, 8), skin, 0, 0.065, 0.025, 0, 0, 0, f ? 0.95 : 1.08, 0.8, 1.0));                     // jaw
+  for (const s of [-1, 1]) {
+    Hd.push(hpart(P.sph(0.024, 8, 6), skin, s * 0.1, 0.115, -0.005, 0, 0, 0, 0.55, 1, 0.9));                     // ears
+    Hd.push(hpart(P.sph(0.016, 10, 8), 0xf2efe8, s * 0.037, 0.134, 0.091, 0, 0, 0, 1.15, 0.62, 0.5));             // eye whites
+    Hd.push(hpart(P.sph(0.0085, 8, 6), 0x2a1a10, s * 0.037, 0.134, 0.0985, 0, 0, 0, 1, 1, 0.4));                  // irises
+    Hd.push(hpart(P.box(0.036, 0.006, 0.01), shade(skin, 0.7), s * 0.037, 0.1445, 0.098));                        // upper lids
+    Hd.push(hpart(P.box(0.042, 0.01, 0.012), shade(hair, 0.9), s * 0.04, 0.163, 0.098, 0, 0, s * -0.12));       // brows
+    if (f) Hd.push(hpart(P.box(0.03, 0.006, 0.01), 0x111111, s * 0.041, 0.149, 0.1, 0, 0, s * -0.2));          // lashes
+  }
+  Hd.push(hpart(P.sph(0.02, 10, 8), shade(skin, 0.94), 0, 0.112, 0.1, -0.2, 0, 0, 0.75, 1.45, 0.9)); Hd.push(hpart(P.sph(0.014, 8, 6), shade(skin, 0.92), 0, 0.097, 0.112)); // nose
+  Hd.push(hpart(P.box(0.048, 0.011, 0.012), f ? 0xa8434a : shade(skin, 0.68), 0, 0.068, 0.1));                       // mouth
+  if (o.beard) Hd.push(hpart(P.sph(0.082, 12, 8), hair, 0, 0.055, 0.03, 0, 0, 0, 1.12, 0.78, 1.02));
+  else if (o.stubble) Hd.push(hpart(P.sph(0.081, 12, 8), shade(skin, 0.72), 0, 0.058, 0.028, 0, 0, 0, 1.1, 0.74, 1.0));
+  // hair / hats
+  const style = o.hairStyle || 'short', hat = o.hat !== undefined, beanie = o.beanie !== undefined, cap = !!o.cap;
+  const hairCap = (t = 0.5, sc = 1.07) => hpart(P.dome(0.108, t), hair, 0, 0.122, -0.004, -0.45, 0, 0, 0.95 * sc, 1.14 * sc, 1.04 * sc);
+  if (!hat && !beanie && !cap) {
+    if (style === 'short') { Hd.push(hairCap(0.5)); Hd.push(hpart(P.sph(0.1, 12, 8), hair, 0, 0.12, -0.035, 0, 0, 0, 0.95, 1.02, 0.85)); }
+    else if (style === 'buzz') Hd.push(hairCap(0.47, 1.04));
+    else if (style === 'quiff') { Hd.push(hairCap(0.5)); Hd.push(hpart(P.sph(0.1, 12, 8), hair, 0, 0.12, -0.035, 0, 0, 0, 0.95, 1.02, 0.85)); Hd.push(hpart(P.sph(0.07, 12, 8), hair, 0, 0.2, 0.04, -0.3, 0, 0, 1.3, 0.55, 1.2)); }
+    else if (style === 'slick') { Hd.push(hairCap(0.5, 1.02)); Hd.push(hpart(P.sph(0.1, 12, 8), hair, 0, 0.13, -0.04, 0, 0, 0, 0.96, 1.05, 0.88)); }
+    else if (style === 'long') { Hd.push(hairCap(0.5, 1.1)); Hd.push(hpart(P.cap(0.1, 0.16, 12), hair, 0, 0.03, -0.055, 0.15, 0, 0, 1.05, 1, 0.6)); for (const s of [-1, 1]) Hd.push(hpart(P.cap(0.035, 0.16, 8), hair, s * 0.098, 0.04, -0.01, 0.1, 0, s * -0.06)); }
+    else if (style === 'pony') { Hd.push(hairCap(0.5, 1.04)); Hd.push(hpart(P.sph(0.045, 8, 6), hair, 0, 0.14, -0.12)); Hd.push(hpart(P.cap(0.035, 0.16, 8), hair, 0, 0.03, -0.15, 0.25)); }
+    else if (style === 'bun') { Hd.push(hairCap(0.5, 1.04)); Hd.push(hpart(P.sph(0.06, 10, 8), hair, 0, 0.24, -0.06)); }
+    else if (style === 'afro') Hd.push(hpart(P.sph(0.155, 14, 10), hair, 0, 0.16, -0.015, 0, 0, 0, 1, 0.95, 1));
+    else if (style === 'mohawk') Hd.push(hpart(P.box(0.035, 0.07, 0.22), hair, 0, 0.23, -0.01));
+  }
+  if (cap) { const c = o.capColor !== undefined ? o.capColor : 0x222222; Hd.push(hpart(P.dome(0.112, 0.5), c, 0, 0.15, 0, -0.1)); Hd.push(hpart(P.box(0.16, 0.012, 0.11), shade(c, 0.85), 0, 0.165, 0.12, 0.12)); if (o.badge) Hd.push(hpart(P.box(0.04, 0.035, 0.01), 0xe0c04a, 0, 0.2, 0.105)); }
+  if (beanie) { Hd.push(hpart(P.dome(0.118, 0.58), o.beanie, 0, 0.13, -0.004, -0.15, 0, 0, 1, 1.18, 1.05)); Hd.push(hpart(P.cyl(0.113, 0.113, 0.04, 14), shade(o.beanie, 0.8), 0, 0.15, 0, -0.15, 0, 0, 1, 1, 1.02)); }
+  if (hat) { Hd.push(hpart(P.cyl(0.2, 0.2, 0.012, 18), o.hat, 0, 0.19, 0)); Hd.push(hpart(P.cyl(0.098, 0.112, 0.11, 14), o.hat, 0, 0.25, 0)); Hd.push(hpart(P.cyl(0.113, 0.113, 0.025, 14), 0x111111, 0, 0.21, 0)); }
+  if (o.shades) { for (const s of [-1, 1]) Hd.push(hpart(P.box(0.06, 0.035, 0.012), 0x0a0a0a, s * 0.04, 0.138, 0.108)); Hd.push(hpart(P.box(0.13, 0.008, 0.01), 0x0a0a0a, 0, 0.152, 0.108)); }
+  // arms (upper / forearm+hand), legs (thigh / shin+shoe)
+  const UA = [hpart(P.cap(0.058, 0.2), shortSleeve ? skin : sleeve, 0, -0.14, 0)];
+  if (shortSleeve) UA.push(hpart(P.cyl(0.068, 0.064, 0.14, 12), top, 0, -0.06, 0));
+  UA.push(hpart(P.sph(0.064, 12, 8), top, 0, -0.01, 0, 0, 0, 0, 1, 0.9, 1));
+  const FA = [hpart(P.cap(0.05, 0.17), shortSleeve ? skin : sleeve, 0, -0.12, 0), hpart(P.sph(0.048, 10, 8), skin, 0, -0.29, 0.005, 0, 0, 0, 0.75, 1.1, 0.55)];
+  if (!shortSleeve) FA.push(hpart(P.cyl(0.054, 0.054, 0.03, 10), shade(sleeve, 0.85), 0, -0.235, 0));
+  const FAL = FA.slice(); if (o.watch) FAL.push(hpart(P.cyl(0.054, 0.054, 0.025, 10), o.watch, 0, -0.215, 0));
+  const shorts = !!o.shorts, bare = shorts || o.skirt;
+  const TH = [hpart(P.cap(0.082, 0.28), bare ? skin : pants, 0, -0.22, 0)];
+  if (shorts) TH.push(hpart(P.cyl(0.092, 0.088, 0.24, 12), pants, 0, -0.11, 0));
+  const SH = [hpart(P.cap(0.065, 0.3), o.skirt || o.shorts ? skin : pants, 0, -0.2, 0), hpart(P.box(0.105, 0.08, 0.24), shoes, 0, -0.43, 0.045), hpart(P.box(0.11, 0.025, 0.25), shoes === 0xf2f2f2 ? 0xdddddd : 0xf0f0f0, 0, -0.462, 0.045)];
+  G = { torso: mergeGeos(T.concat(N)), hips: mergeGeos(H), head: mergeGeos(Hd), upper: mergeGeos(UA), fore: mergeGeos(FA), foreL: mergeGeos(FAL), thigh: mergeGeos(TH), shin: mergeGeos(SH), sw, hw };
+  if (HGEO_CACHE.size > 160) HGEO_CACHE.clear();
+  HGEO_CACHE.set(key, G); return G;
+}
+const gunGeo = mergeGeos([hpart(HPRIM.box(0.042, 0.22, 0.055), 0x1c1c1c, 0, -0.1, 0.035), hpart(HPRIM.box(0.036, 0.055, 0.11), 0x2a2a2a, 0, 0.0, -0.035, 0.2), hpart(HPRIM.box(0.03, 0.03, 0.02), 0x3a3a3a, 0, -0.04, -0.005)]);
+const HG = { gun: gunGeo };
+// a random everyday look for civilians
+function randomCivLook() {
+  const f = Math.random() < 0.46, skin = pick(SKINS), r = Math.random();
+  const o = { female: f, skin, shirt: pick(SHIRTS), pants: pick(PANTS), hair: Math.random() < 0.1 ? 0x888888 : pick(HAIRS), shoes: pick(SHOES) };
+  o.hairStyle = f ? pick(['long', 'long', 'pony', 'bun', 'short', 'afro']) : pick(['short', 'short', 'buzz', 'quiff', 'slick', 'afro', 'bald', 'mohawk']);
+  if (r < 0.3) o.jacket = pick(JACKETS); else if (Math.random() < 0.35) o.sleeves = skin;
+  if (f && Math.random() < 0.3) o.skirt = true; else if (Math.random() < 0.1) o.shorts = true;
+  if (!f && Math.random() < 0.2) o.beard = true; else if (!f && Math.random() < 0.25) o.stubble = true;
+  if (Math.random() < 0.08) o.shades = true;
+  if (Math.random() < 0.1) { o.cap = true; o.capColor = pick(SHIRTS); } else if (Math.random() < 0.05) o.beanie = pick(SHIRTS);
+  if (Math.random() < 0.25) o.watch = 0xc9c9c9;
+  o.build = rand(0.94, 1.06) * (f ? 0.95 : 1);
+  return o;
+}
 class Human {
   constructor(o = {}) {
+    if (o.skin === undefined) o = Object.assign(randomCivLook(), o);
+    const G = buildHumanGeos(o), cast = HQ();
     const g = this.g = new THREE.Group(); const body = this.body = new THREE.Group(); g.add(body);
-    const mk = (geo, color, x, y, z, parent = body) => { const m = new THREE.Mesh(geo, lambert(color)); m.position.set(x, y, z); m.castShadow = HQ(); parent.add(m); return m; };
-    this.torso = mk(HG.torso, o.shirt, 0, 1.27, 0);
-    this.headG = new THREE.Group(); this.headG.position.set(0, 1.74, 0); body.add(this.headG);
-    this.head = mk(HG.head, o.skin, 0, 0, 0, this.headG);
-    if (o.hat !== undefined) { mk(HG.hair, o.hair !== undefined ? o.hair : 0x111111, 0, 0.18, 0, this.headG); mk(HG.hat, o.hat, 0, 0.2, 0, this.headG); }
-    else if (o.beanie !== undefined) mk(HG.beanie, o.beanie, 0, 0.16, 0, this.headG);
-    else mk(o.cap ? HG.cap : HG.hair, o.cap ? o.capColor : o.hair, 0, 0.18, 0, this.headG);
-    if (o.shades) mk(HG.shades, 0x0a0a0a, 0, 0.03, 0.145, this.headG);
-    this.armL = new THREE.Group(); this.armL.position.set(-0.34, 1.54, 0); body.add(this.armL); mk(HG.arm, o.sleeves || o.shirt, 0, 0, 0, this.armL);
-    this.armR = new THREE.Group(); this.armR.position.set(0.34, 1.54, 0); body.add(this.armR); mk(HG.arm, o.sleeves || o.shirt, 0, 0, 0, this.armR);
-    this.legL = new THREE.Group(); this.legL.position.set(-0.13, 0.94, 0); body.add(this.legL); mk(HG.leg, o.pants, 0, 0, 0, this.legL);
-    this.legR = new THREE.Group(); this.legR.position.set(0.13, 0.94, 0); body.add(this.legR); mk(HG.leg, o.pants, 0, 0, 0, this.legR);
-    this.gun = new THREE.Mesh(HG.gun, lambert(0x1c1c1c)); this.armR.add(this.gun); this.gun.visible = !!o.armed;
-    this.phase = Math.random() * 6; this.fall = 0;
+    if (o.build) body.scale.setScalar(o.build);
+    const mk = (geo, parent, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(geo, humanMat); m.position.set(x, y, z); m.castShadow = cast; parent.add(m); return m; };
+    this.hips = new THREE.Group(); this.hips.position.y = 0.95; body.add(this.hips); mk(G.hips, this.hips, 0, -0.95, 0).castShadow = false;
+    this.chest = new THREE.Group(); this.chest.position.y = 0.05; this.hips.add(this.chest);
+    this.torso = mk(G.torso, this.chest, 0, -1.0, 0);
+    this.headG = new THREE.Group(); this.headG.position.set(0, 0.565, 0); this.chest.add(this.headG);
+    this.head = mk(G.head, this.headG);
+    this.head.scale.setScalar(1.07); this.head.position.y = -0.008;
+    const sx = 0.215 * G.sw;
+    this.armL = new THREE.Group(); this.armL.position.set(-sx, 0.44, 0); this.chest.add(this.armL); mk(G.upper, this.armL);
+    this.armR = new THREE.Group(); this.armR.position.set(sx, 0.44, 0); this.chest.add(this.armR); mk(G.upper, this.armR);
+    this.foreL = new THREE.Group(); this.foreL.position.y = -0.29; this.armL.add(this.foreL); mk(G.foreL, this.foreL).castShadow = false;
+    this.foreR = new THREE.Group(); this.foreR.position.y = -0.29; this.armR.add(this.foreR); mk(G.fore, this.foreR).castShadow = false;
+    const lx = 0.095 * G.hw;
+    this.legL = new THREE.Group(); this.legL.position.set(-lx, 0.95, 0); body.add(this.legL); mk(G.thigh, this.legL);
+    this.legR = new THREE.Group(); this.legR.position.set(lx, 0.95, 0); body.add(this.legR); mk(G.thigh, this.legR);
+    this.kneeL = new THREE.Group(); this.kneeL.position.y = -0.45; this.legL.add(this.kneeL); mk(G.shin, this.kneeL);
+    this.kneeR = new THREE.Group(); this.kneeR.position.y = -0.45; this.legR.add(this.kneeR); mk(G.shin, this.kneeR);
+    // gun in the right hand (forearm space); with a straight arm the muzzle sits ~0.62 down the arm as before
+    this.gun = new THREE.Mesh(HG.gun, humanMat); this.gun.position.set(0, -0.29, 0); this.foreR.add(this.gun); this.gun.visible = !!o.armed;
+    this.phase = Math.random() * 6; this.fall = 0; this.look = o;
     scene.add(g);
+  }
+  // relaxed joints: slight bends so nobody stands like a mannequin
+  relax(t = 0) {
+    this.kneeL.rotation.set(0.04, 0, 0); this.kneeR.rotation.set(0.04, 0, 0);
+    this.foreL.rotation.set(-0.18, 0, 0); this.foreR.rotation.set(-0.18, 0, 0);
+    this.chest.rotation.set(0, 0, 0); this.hips.rotation.set(0, 0, 0); this.chest.position.y = 0.05;
+    const br = Math.sin(t * 1.7) * 0.012; this.chest.scale.set(1 + br * 0.5, 1 + br * 0.3, 1 + br);
   }
   animate(speed, dt, aim = false, airborne = false) {
     this.phase += dt * (2.2 + speed * 1.55);
-    const amp = clamp(speed / 6, 0, 1) * 0.95, s = Math.sin(this.phase) * amp;
-    this.legL.rotation.x = airborne ? -0.5 : s; this.legR.rotation.x = airborne ? 0.3 : -s;
-    this.armL.rotation.x = -s * 0.8; this.armL.rotation.z = 0;
-    if (aim) { this.armR.rotation.x = -Math.PI / 2 + 0.05; this.armL.rotation.x = -1.2; this.armL.rotation.z = -0.4; }
-    else this.armR.rotation.x = s * 0.8;
-    this.body.position.y = Math.abs(Math.cos(this.phase)) * 0.07 * amp;
+    const amp = clamp(speed / 6, 0, 1), run = clamp((speed - 3.5) / 3, 0, 1), c = Math.cos(this.phase), s = Math.sin(this.phase) * amp;
+    this.relax(this.phase);
+    // legs: thigh swing, knee bends while the leg swings through
+    const sw = 0.75 + run * 0.25;
+    this.legL.rotation.set(airborne ? -0.6 : s * sw, 0, 0); this.legR.rotation.set(airborne ? 0.35 : -s * sw, 0, 0);
+    this.kneeL.rotation.x = airborne ? 1.1 : 0.06 + amp * (0.2 + (0.9 + run * 0.7) * Math.max(0, -c));
+    this.kneeR.rotation.x = airborne ? 0.4 : 0.06 + amp * (0.2 + (0.9 + run * 0.7) * Math.max(0, c));
+    // arms swing opposite, elbows bend more when running
+    this.armL.rotation.set(-s * (0.7 + run * 0.3), 0, 0.06); this.armR.rotation.set(s * (0.7 + run * 0.3), 0, -0.06);
+    this.foreL.rotation.x = -(0.2 + amp * 0.35 + run * 1.0); this.foreR.rotation.x = -(0.2 + amp * 0.35 + run * 1.0);
+    if (aim) {
+      this.armR.rotation.set(-Math.PI / 2 + 0.05, 0, 0); this.foreR.rotation.set(0, 0, 0);
+      this.armL.rotation.set(-1.25, 0.6, 0); this.foreL.rotation.set(-0.45, 0, 0);
+      this.chest.rotation.y = 0.12;
+    }
+    // hips bob and sway, torso counter-rotates
+    this.body.position.y = Math.abs(c) * 0.05 * amp - run * 0.03;
     this.body.rotation.x = clamp(speed / 9, 0, 1) * 0.12;
+    this.hips.rotation.y = s * 0.12; if (!aim) this.chest.rotation.y = -s * 0.2;
+    this.hips.rotation.z = (this.look.female ? 0.05 : 0.025) * Math.sin(this.phase) * amp;
+    this.headG.rotation.set(-this.body.rotation.x * 0.6, -this.chest.rotation.y * 0.6, 0);
   }
-  // cutscene poses: talk / idle / cross / point / shrug / wave / surrender
+  // cutscene poses: talk / idle / cross / point / shrug / wave / surrender / hips
   pose(anim, t, talking) {
-    const L = this.legL, R = this.legR, aL = this.armL, aR = this.armR, hd = this.headG;
-    L.rotation.x = R.rotation.x = 0; aL.rotation.set(0, 0, 0.06); aR.rotation.set(0, 0, -0.06);
-    this.body.position.y = Math.sin(t * 1.6) * 0.008; this.body.rotation.x = 0; this.body.rotation.z = 0;
+    const L = this.legL, R = this.legR, aL = this.armL, aR = this.armR, fL = this.foreL, fR = this.foreR, hd = this.headG;
+    this.relax(t);
+    L.rotation.set(0, 0, 0.02); R.rotation.set(0, 0, -0.02); aL.rotation.set(0.02, 0, 0.07); aR.rotation.set(0.02, 0, -0.07);
+    this.body.position.y = Math.sin(t * 1.6) * 0.006; this.body.rotation.x = 0; this.body.rotation.z = 0;
+    this.hips.rotation.z = Math.sin(t * 0.6) * 0.02;
     hd.rotation.set(Math.sin(t * 0.9) * 0.03, Math.sin(t * 0.5) * 0.08, 0);
-    if (anim === 'cross') { aR.rotation.set(-1.15, 0, -0.62); aL.rotation.set(-1.05, 0, 0.62); }
-    else if (anim === 'point') { aR.rotation.set(-1.5, 0, -0.1); }
-    else if (anim === 'shrug') { const k = 0.5 + Math.sin(t * 3) * 0.1; aL.rotation.set(-0.7, 0, k); aR.rotation.set(-0.7, 0, -k); }
-    else if (anim === 'wave') { aR.rotation.set(-2.7 + Math.sin(t * 9) * 0.25, 0, -0.2); }
-    else if (anim === 'surrender') { aR.rotation.set(-2.9, 0, -0.25); aL.rotation.set(-2.9, 0, 0.25); }
-    else if (anim === 'hips') { aR.rotation.set(-0.2, 0, -0.55); aL.rotation.set(-0.2, 0, 0.55); }
+    if (anim === 'cross') { aR.rotation.set(-0.3, -1.05, -0.05); fR.rotation.set(-1.55, 0, 0); aL.rotation.set(-0.3, 1.05, 0.05); fL.rotation.set(-1.45, 0, 0); }
+    else if (anim === 'point') { aR.rotation.set(-1.5, 0, -0.1); fR.rotation.set(-0.05, 0, 0); }
+    else if (anim === 'shrug') { const k = 0.45 + Math.sin(t * 3) * 0.08; aL.rotation.set(-0.25, 0, k); aR.rotation.set(-0.25, 0, -k); fL.rotation.set(-1.4, -0.5, 0); fR.rotation.set(-1.4, 0.5, 0); this.chest.position.y = 0.05 + Math.max(0, Math.sin(t * 3)) * 0.02; }
+    else if (anim === 'wave') { aR.rotation.set(0, 0, -2.2); fR.rotation.set(0, 0, Math.sin(t * 9) * 0.35 - 0.2); }
+    else if (anim === 'surrender') { aR.rotation.set(-0.15, 0, -1.65); fR.rotation.set(0, 0, -1.4); aL.rotation.set(-0.15, 0, 1.65); fL.rotation.set(0, 0, 1.4); }
+    else if (anim === 'hips') { aR.rotation.set(0.25, 0.4, -0.7); fR.rotation.set(-1.5, 0, 0); aL.rotation.set(0.25, -0.4, 0.7); fL.rotation.set(-1.5, 0, 0); }
     if (talking) {
-      if (anim === 'idle' || anim === 'talk') { aR.rotation.x = -0.55 + Math.sin(t * 5.5) * 0.3; aL.rotation.x = -0.2 + Math.sin(t * 4.3 + 1) * 0.18; }
+      if (anim === 'idle' || anim === 'talk') { aR.rotation.x = -0.35 + Math.sin(t * 5.5) * 0.25; fR.rotation.x = -0.9 + Math.sin(t * 4.1) * 0.35; aL.rotation.x = -0.1 + Math.sin(t * 4.3 + 1) * 0.12; fL.rotation.x = -0.6 + Math.sin(t * 3.7 + 2) * 0.25; }
       hd.rotation.x = Math.sin(t * 8) * 0.05; hd.rotation.y = Math.sin(t * 1.9) * 0.16;
     }
   }
   dance(t, style = 0) {
+    this.relax(t);
     const L = this.legL, R = this.legR, aL = this.armL, aR = this.armR, b = Math.sin(t * 6.2);
-    L.rotation.x = Math.max(0, b) * -0.45; R.rotation.x = Math.max(0, -b) * -0.45;
-    this.body.position.y = Math.abs(b) * 0.06; this.body.rotation.x = 0; this.body.rotation.z = Math.sin(t * 3.1) * 0.12;
-    if (style === 0) { aL.rotation.set(-2.6 + Math.sin(t * 3.1) * 0.4, 0, 0.35); aR.rotation.set(-2.6 + Math.cos(t * 3.1) * 0.4, 0, -0.35); }
-    else if (style === 1) { aL.rotation.set(-1.1 + Math.sin(t * 6.2) * 0.5, 0, 0.45); aR.rotation.set(-1.1 - Math.sin(t * 6.2) * 0.5, 0, -0.45); }
-    else { aR.rotation.set(-2.85, 0, -0.15); aL.rotation.set(-0.5, 0, 0.7 + Math.sin(t * 3.1) * 0.25); }
+    L.rotation.set(Math.max(0, b) * -0.4, 0, 0); R.rotation.set(Math.max(0, -b) * -0.4, 0, 0);
+    this.kneeL.rotation.x = 0.15 + Math.max(0, b) * 0.6; this.kneeR.rotation.x = 0.15 + Math.max(0, -b) * 0.6;
+    this.body.position.y = -0.03 + Math.abs(b) * 0.05; this.body.rotation.x = 0; this.body.rotation.z = Math.sin(t * 3.1) * 0.1;
+    this.hips.rotation.y = Math.sin(t * 3.1) * 0.25; this.chest.rotation.y = -Math.sin(t * 3.1) * 0.3;
+    if (style === 0) { aL.rotation.set(-2.5 + Math.sin(t * 3.1) * 0.4, 0, 0.35); aR.rotation.set(-2.5 + Math.cos(t * 3.1) * 0.4, 0, -0.35); this.foreL.rotation.x = -0.5; this.foreR.rotation.x = -0.5; }
+    else if (style === 1) { aL.rotation.set(-0.9 + Math.sin(t * 6.2) * 0.5, 0, 0.45); aR.rotation.set(-0.9 - Math.sin(t * 6.2) * 0.5, 0, -0.45); this.foreL.rotation.x = -1.3; this.foreR.rotation.x = -1.3; }
+    else { aR.rotation.set(-2.85, 0, -0.15); aL.rotation.set(-0.4, 0, 0.6 + Math.sin(t * 3.1) * 0.25); this.foreL.rotation.x = -1.2; this.foreR.rotation.x = -0.2; }
     this.headG.rotation.set(Math.sin(t * 6.2) * 0.08, Math.sin(t * 1.5) * 0.3, 0);
   }
   sit(t) {
-    this.legL.rotation.x = this.legR.rotation.x = -1.45; this.body.position.y = -0.42; this.body.rotation.set(0, 0, 0);
-    this.armL.rotation.set(-0.5, 0, 0.1); this.armR.rotation.set(-0.5 + Math.sin(t * 0.7) * 0.1, 0, -0.1); this.headG.rotation.set(0, Math.sin(t * 0.4) * 0.4, 0);
+    this.relax(t);
+    this.legL.rotation.set(-1.5, 0, 0.06); this.legR.rotation.set(-1.5, 0, -0.06); this.kneeL.rotation.x = 1.5; this.kneeR.rotation.x = 1.5;
+    this.body.position.y = -0.45; this.body.rotation.set(0, 0, 0);
+    this.armL.rotation.set(-0.45, 0, 0.12); this.armR.rotation.set(-0.45 + Math.sin(t * 0.7) * 0.08, 0, -0.12); this.foreL.rotation.x = -0.7; this.foreR.rotation.x = -0.7;
+    this.headG.rotation.set(0, Math.sin(t * 0.4) * 0.4, 0);
   }
-  die(dt) { this.fall = Math.min(1, this.fall + dt * 3.2); this.body.rotation.x = -Math.PI / 2 * smooth(0, 1, this.fall); this.body.position.y = 0.16 * this.fall; this.armR.rotation.x = -2.6 * this.fall; this.armL.rotation.x = -2.4 * this.fall; this.legL.rotation.x = 0.1; this.legR.rotation.x = -0.15; }
+  die(dt) {
+    this.fall = Math.min(1, this.fall + dt * 3.2); const k = smooth(0, 1, this.fall);
+    this.body.rotation.x = -Math.PI / 2 * k; this.body.position.y = 0.14 * this.fall;
+    this.armR.rotation.set(-2.6 * this.fall, 0, -0.3 * k); this.armL.rotation.set(-2.4 * this.fall, 0, 0.4 * k);
+    this.foreL.rotation.x = -0.4 * k; this.foreR.rotation.x = -0.7 * k;
+    this.legL.rotation.x = 0.1 * k; this.legR.rotation.x = -0.15 * k; this.kneeL.rotation.x = 0.3 * k; this.kneeR.rotation.x = 0.1 * k;
+    this.headG.rotation.set(0.3 * k, 0.4 * k, 0);
+  }
   dispose() { removeObj(this.g); }
 }
 
@@ -1966,7 +2108,7 @@ function playerFire() {
   camera.getWorldDirection(_d);
   if ((touchMode || gamepadActive) && !p.car) { const t = aimTarget(I.aim ? 0.2 : 0.12, w.range); if (t) _d.set(t.pos.x - camera.position.x, t.pos.y + 1.3 - camera.position.y, t.pos.z - camera.position.z).normalize(); }
   if (p.car) { const v = p.car, [fx, fz] = v.fwd(); const side = Math.sign(-(_d.x * -fz + _d.z * fx)) || 1; _m.set(v.pos.x - fz * side * 0 + _d.x * 1.5, v.pos.y + 1.5, v.pos.z + _d.z * 1.5); }
-  else { p.human.g.updateMatrixWorld(true); _m.set(0, -0.62, 0.32); p.human.armR.localToWorld(_m); }
+  else { p.human.g.updateMatrixWorld(true); _m.set(0, -0.8, 0.035); p.human.armR.localToWorld(_m); }
   const pc = p.car ? p.car.pos : p.pos;
   const minT = Math.max(0, (pc.x - camera.position.x) * _d.x + (pc.y + 1.2 - camera.position.y) * _d.y + (pc.z - camera.position.z) * _d.z) + (p.car ? p.car.t.L * 0.5 : 0.3);
   let hitAny = false;
@@ -2025,11 +2167,11 @@ class Ped {
   constructor(kind, x, z, opts = {}) {
     this.kind = kind;
     const skin = pick(SKINS);
-    const look = opts.look ? opts.look : kind === 'cop' ? { shirt: 0x2b4c8c, pants: 0x161d2e, skin, cap: true, capColor: 0x101a33, armed: true }
-      : kind === 'guard' ? { shirt: 0x1c1c1c, pants: 0x222222, skin, hair: pick(HAIRS), armed: true, sleeves: 0x1c1c1c }
-        : kind === 'target' ? { shirt: 0xf4f4f4, pants: 0xd8c9a0, skin, hair: 0x1a1410, sleeves: 0xf4f4f4 }
-          : { shirt: pick(SHIRTS), pants: pick(PANTS), skin, hair: pick(HAIRS) };
-    if (kind === 'civ' && Math.random() < 0.25) look.sleeves = skin;
+    const f = Math.random() < 0.3;
+    const look = opts.look ? opts.look : kind === 'cop' ? { shirt: 0x2b4c8c, pants: 0x161d2e, skin, cap: true, capColor: 0x101a33, armed: true, badge: true, belt: 0x111111, shoes: 0x0a0a0a, female: f, hairStyle: f ? 'bun' : 'short', hair: pick(HAIRS), sleeves: Math.random() < 0.5 ? skin : undefined, build: rand(0.97, 1.06) }
+      : kind === 'guard' ? { shirt: 0x1c1c1c, pants: 0x222222, skin, hair: pick(HAIRS), hairStyle: pick(['buzz', 'short', 'slick']), armed: true, jacket: 0x1c1c1c, shoes: 0x0a0a0a, shades: Math.random() < 0.5, build: rand(1.0, 1.08) }
+        : kind === 'target' ? { shirt: 0xf4f4f4, pants: 0xd8c9a0, skin, hair: 0x1a1410, hairStyle: 'slick', jacket: 0xd8c9a0, shoes: 0x5a3a22, watch: 0xe0c04a }
+          : randomCivLook();
     this.h = new Human(look); this.pos = this.h.g.position; this.pos.set(x, groundAt(x, z), z);
     this.vel = new V3(); this.heading = rand(0, 6.28); this.alive = true;
     this.health = { cop: 70, guard: 90, target: 60 }[kind] || 35;
@@ -2161,7 +2303,7 @@ class Ped {
     const d = Math.hypot(tp.x - this.pos.x, tp.z - this.pos.z);
     const pv = player.car ? player.car.speed : Math.hypot(player.vel.x, player.vel.z);
     const chance = clamp(acc - d * 0.011 - pv * 0.025, 0.1, 0.65);
-    _m.set(0, -0.62, 0.32); this.h.g.updateMatrixWorld(true); this.h.armR.localToWorld(_m);
+    _m.set(0, -0.8, 0.035); this.h.g.updateMatrixWorld(true); this.h.armR.localToWorld(_m);
     const hit = Math.random() < chance;
     _hp.set(tp.x + (hit ? 0 : rand(-1.5, 1.5)), tp.y + (inCar ? 1 : 1.2) + (hit ? 0 : rand(-0.4, 1.2)), tp.z + (hit ? 0 : rand(-1.5, 1.5)));
     addTracer(_m, _hp); glow.emit(_m.x, _m.y, _m.z, { life: 0.05, size: 0.6, end: 0.2, color: 0xffd080 });
@@ -3009,7 +3151,7 @@ function newGame(save) {
   setChips(save && save.chips || []);
   clearWaypoint();
   game.time = save && typeof save.time === 'number' ? save.time : 12;
-  if (!player.human) player.human = new Human({ shirt: 0x17a398, sleeves: 0x17a398, pants: 0x1f2a44, skin: 0xc68a5e, hair: 0x141010, armed: true });
+  if (!player.human) player.human = new Human(PLAYER_LOOK);
   const h = player.human; h.fall = 0; h.body.rotation.set(0, 0, 0); h.body.position.y = 0; h.g.visible = true;
   const safe = POI.find(o => o.type === 'safe').pos;
   const spawn = new V3(safe.x, 0, safe.z - 3.5); let yaw = Math.PI;
@@ -3355,7 +3497,7 @@ function boot() {
   showMenu();
   requestAnimationFrame(frame);
 }
-window.__eon = { game, player, vehicles, peds, wanted, POI, blocks, startMission, newGame, setStars, crime, I, get mission() { return mission; }, endMission, enterVehicle, exitVehicle, cam, settings, renderer, camera, mouse, get glbParts() { return glbParts; }, playerFire, switchWeapon, simulate, openShop, closeShop, pickups, updateVehicles, keys, get chips() { return chips; }, openMap, closeMap, startSide, saveTo, readSlot, get gps() { return gps; }, setWaypoint, get menuMusic() { return menuMusic; }, storeCar, openGarage, touch, buildSave, get STORY() { return STORY; }, get meet() { return meet; }, openPhone, closePhone, spotOf, get SPOTS() { return SPOTS; }, get CLUB() { return CLUB; }, get heli() { return heli; }, get weather() { return weather; }, get dynRes() { return dynRes; }, get navEl() { return navEl; }, get mapCursor() { return mapCursor; }, updateSky, heliSees, lineClear, get RAMPS() { return RAMPS; }, Vehicle, get BIZ() { return BIZ; }, get DEALER() { return DEALER; }, get stunt() { return stunt; }, get METRO() { return METRO; }, get GANGS() { return GANGS; }, get TAGS() { return TAGS; }, get GANGSTATE() { return GANGSTATE; }, get ROADBLOCKS() { return ROADBLOCKS; }, get SIG() { return SIG; }, sigState, spawnGangster, gangAlert, spawnRoadblock, get witness() { return witness; }, copTarget, get REACT() { return REACT; }, get TOWER() { return TOWER; }, get STORE() { return STORE; }, rideLift, useScope, surfaceAt, get glbParts() { return glbParts; }, startRide, metroAt, owns: id => owns(id), buildSave, saveTo, readSlot, get POIs() { return POI; }, tick(n, dt = 1 / 60) { for (let i = 0; i < n; i++) { if (game.state === 'play') { readInput(dt, !!player.car); playStep(dt); } else if (game.state === 'down') { simulate(dt); updateDown(dt); } } } };
+window.__eon = { game, player, vehicles, peds, wanted, POI, blocks, startMission, newGame, setStars, crime, I, get mission() { return mission; }, endMission, enterVehicle, exitVehicle, cam, settings, renderer, camera, mouse, get glbParts() { return glbParts; }, playerFire, switchWeapon, simulate, openShop, closeShop, pickups, updateVehicles, keys, get chips() { return chips; }, openMap, closeMap, startSide, saveTo, readSlot, get gps() { return gps; }, setWaypoint, get menuMusic() { return menuMusic; }, storeCar, openGarage, touch, buildSave, get STORY() { return STORY; }, get meet() { return meet; }, openPhone, closePhone, spotOf, get SPOTS() { return SPOTS; }, get CLUB() { return CLUB; }, get heli() { return heli; }, get weather() { return weather; }, get dynRes() { return dynRes; }, get navEl() { return navEl; }, get mapCursor() { return mapCursor; }, updateSky, heliSees, lineClear, get RAMPS() { return RAMPS; }, Vehicle, get BIZ() { return BIZ; }, get DEALER() { return DEALER; }, get stunt() { return stunt; }, get METRO() { return METRO; }, Human, randomCivLook, get CAST() { return CAST; }, get PLAYER_LOOK() { return PLAYER_LOOK; }, get GANGS() { return GANGS; }, get TAGS() { return TAGS; }, get GANGSTATE() { return GANGSTATE; }, get ROADBLOCKS() { return ROADBLOCKS; }, get SIG() { return SIG; }, sigState, spawnGangster, gangAlert, spawnRoadblock, get witness() { return witness; }, copTarget, get REACT() { return REACT; }, get TOWER() { return TOWER; }, get STORE() { return STORE; }, rideLift, useScope, surfaceAt, get glbParts() { return glbParts; }, startRide, metroAt, owns: id => owns(id), buildSave, saveTo, readSlot, get POIs() { return POI; }, tick(n, dt = 1 / 60) { for (let i = 0; i < n; i++) { if (game.state === 'play') { readInput(dt, !!player.car); playStep(dt); } else if (game.state === 'down') { simulate(dt); updateDown(dt); } } } };
 requestAnimationFrame(() => setTimeout(() => {
   try { boot(); }
   catch (e) { console.error(e); $('loading').innerHTML = '<div style="max-width:80vw;text-align:center;line-height:1.4">Eon City could not start on this device.<br><small style="font-family:var(--ui);letter-spacing:0">' + (e && e.message || e) + '</small></div>'; }
@@ -3744,16 +3886,17 @@ function updateTouchUI() {
 // =====================================================================
 
 // ---------------------------------------------------------------- cast
+const PLAYER_LOOK = { shirt: 0x17a398, jacket: 0x23262d, pants: 0x1f2a44, shoes: 0xf2f2f2, skin: 0xc68a5e, hair: 0x141010, hairStyle: 'quiff', stubble: true, watch: 0xd8d8d8, belt: 0x3a2516, build: 1.03, armed: true };
 const CAST = {
   you: { name: 'YOU', color: '#2fd4c4', pitch: 0.95, look: null },
-  rosa: { name: 'ROSA VEGA', color: '#ff4d6d', pitch: 1.35, look: { shirt: 0xb3122e, sleeves: 0xb3122e, pants: 0x1a1a1a, skin: 0xd8a47f, hair: 0x1a1010, shades: true } },
-  vinnie: { name: 'VINNIE RUSSO', color: '#ff9a3d', pitch: 0.8, look: { shirt: 0x34507a, sleeves: 0x34507a, pants: 0x34507a, skin: 0xf1c9a5, cap: true, capColor: 0x6a6a6a } },
-  hale: { name: 'CAPTAIN HALE', color: '#6cb6ff', pitch: 0.7, look: { shirt: 0x2b4c8c, sleeves: 0x2b4c8c, pants: 0x161d2e, skin: 0xe6b89a, cap: true, capColor: 0x101a33 } },
-  dex: { name: 'DEX', color: '#5cff8a', pitch: 1.55, look: { shirt: 0x2f8a5a, sleeves: 0x2f8a5a, pants: 0x3d3d48, skin: 0x8a5a3c, beanie: 0x1c1c1c } },
-  lin: { name: 'MAMA LIN', color: '#c38bff', pitch: 1.2, look: { shirt: 0x6a2f8a, sleeves: 0x6a2f8a, pants: 0x111111, skin: 0xf1c9a5, hair: 0x9a9a9a } },
-  viktor: { name: 'VIKTOR KRANE', color: '#ff3b3b', pitch: 0.6, look: { shirt: 0xeeeeee, sleeves: 0xeeeeee, pants: 0xeeeeee, skin: 0xe6b89a, hair: 0x0a0a0a, shades: true, hat: 0x222222, armed: true } },
-  tito: { name: 'TITO', color: '#ffd23d', pitch: 1.6, look: { shirt: 0xffc23d, pants: 0x3a5a8a, skin: 0xd8a47f, hair: 0x2a1a10 } },
-  moss: { name: 'DET. MOSS', color: '#9fb3c8', pitch: 0.85, look: { shirt: 0x5a5148, sleeves: 0x5a5148, pants: 0x2b2b2b, skin: 0xe6b89a, hair: 0x6a4a2a, armed: true } },
+  rosa: { name: 'ROSA VEGA', color: '#ff4d6d', pitch: 1.35, look: { shirt: 0xb3122e, sleeves: 0xb3122e, pants: 0x1a1a1a, skin: 0xd8a47f, hair: 0x1a1010, shades: true, female: true, hairStyle: 'long', jacket: 0x1a1a1a, shoes: 0x1a1a1a } },
+  vinnie: { name: 'VINNIE RUSSO', color: '#ff9a3d', pitch: 0.8, look: { shirt: 0x34507a, sleeves: 0x34507a, pants: 0x34507a, skin: 0xf1c9a5, cap: true, capColor: 0x6a6a6a, beard: true, hair: 0x3a2516, shoes: 0x5a3a22, build: 1.07 } },
+  hale: { name: 'CAPTAIN HALE', color: '#6cb6ff', pitch: 0.7, look: { shirt: 0x2b4c8c, sleeves: 0x2b4c8c, pants: 0x161d2e, skin: 0xe6b89a, cap: true, capColor: 0x101a33, badge: true, belt: 0x111111, hair: 0x888888, stubble: true, build: 1.05 } },
+  dex: { name: 'DEX', color: '#5cff8a', pitch: 1.55, look: { shirt: 0x2f8a5a, sleeves: 0x2f8a5a, pants: 0x3d3d48, skin: 0x8a5a3c, beanie: 0x1c1c1c, sleeves: 0x8a5a3c, shorts: true, shoes: 0xf2f2f2, build: 0.95 } },
+  lin: { name: 'MAMA LIN', color: '#c38bff', pitch: 1.2, look: { shirt: 0x6a2f8a, sleeves: 0x6a2f8a, pants: 0x111111, skin: 0xf1c9a5, hair: 0x9a9a9a, female: true, hairStyle: 'bun', skirt: true, build: 0.92 } },
+  viktor: { name: 'VIKTOR KRANE', color: '#ff3b3b', pitch: 0.6, look: { shirt: 0x1a1a1a, sleeves: 0xeeeeee, pants: 0xeeeeee, skin: 0xe6b89a, hair: 0x0a0a0a, shades: true, hat: 0x222222, armed: true, jacket: 0xeeeeee, hairStyle: 'slick', beard: true, shoes: 0x111111, watch: 0xe0c04a, build: 1.06 } },
+  tito: { name: 'TITO', color: '#ffd23d', pitch: 1.6, look: { shirt: 0xffc23d, pants: 0x3a5a8a, skin: 0xd8a47f, hair: 0x2a1a10, hairStyle: 'afro', sleeves: 0xd8a47f, shoes: 0xf2f2f2, build: 0.96 } },
+  moss: { name: 'DET. MOSS', color: '#9fb3c8', pitch: 0.85, look: { shirt: 0x5a5148, sleeves: 0x5a5148, pants: 0x2b2b2b, skin: 0xe6b89a, hair: 0x6a4a2a, armed: true, jacket: 0x7a6a52, hairStyle: 'short', stubble: true, shoes: 0x3a2516 } },
   shop: { name: 'SHOPKEEPER', color: '#ffd23d', pitch: 1.1 },
   dealer: { name: 'DEALER', color: '#ff8a8a', pitch: 0.9 },
   serpent: { name: 'SERPENT', color: '#5cff8a', pitch: 0.8 },
@@ -6115,6 +6258,7 @@ function updateInteriors(dt) { updateStore(dt); updateHigh(dt); }
 // =====================================================================
 
 // ---------------------------------------------------------------- traffic lights
+const _off = new THREE.Color(0x1c1f22);
 const SIG = { cycle: 30, green: 12.5, half: 15, nodes: new Set(), lenses: null, heads: [], t: 0 };
 const sigKey = (i, j) => i * 100 + j;
 const hasSignal = (i, j) => SIG.nodes.has(sigKey(i, j));
@@ -6135,31 +6279,44 @@ function buildSignals() {
     }
   }
   SIG.heads = heads;
-  const n = heads.length, unit = new THREE.BoxGeometry(1, 1, 1), dark = new THREE.MeshLambertMaterial({ color: 0x24282e }), dum = new THREE.Object3D();
-  const pole = new THREE.InstancedMesh(unit, dark, n * 3), lens = new THREE.InstancedMesh(new THREE.BoxGeometry(0.26, 0.26, 0.08), new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }), n * 3);
-  pole.castShadow = HQ();
+  const n = heads.length, dum = new THREE.Object3D();
+  const metal = new THREE.MeshLambertMaterial({ color: 0x2b3036 }), black = new THREE.MeshLambertMaterial({ color: 0x0f1113 }), white = new THREE.MeshLambertMaterial({ color: 0xe9e9e4 });
+  const poleM = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.085, 0.11, 1, 10), metal, n * 2);       // pole + base
+  const armM = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.06, 0.06, 1, 8).rotateZ(Math.PI / 2), metal, n);
+  const houseM = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), black, n * 2 + n * 6);             // housings + visors
+  const boardM = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), white, n * 2);                     // white-bordered backboards
+  const lens = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.105, 0.105, 0.03, 16).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }), n * 6);
+  poleM.castShadow = armM.castShadow = houseM.castShadow = HQ();
+  const put = (im, idx, x, y, z, yaw, sx, sy, sz) => { dum.position.set(x, y, z); dum.rotation.set(0, yaw, 0); dum.scale.set(sx, sy, sz); dum.updateMatrix(); im.setMatrixAt(idx, dum.matrix); };
+  // head-local offset (lx across, lz towards the traffic) -> world
+  const at = (h, bx, bz, lx, lz) => [bx + lx * Math.cos(h.yaw) + lz * Math.sin(h.yaw), bz - lx * Math.sin(h.yaw) + lz * Math.cos(h.yaw)];
+  let vi = n * 2;
   heads.forEach((h, k) => {
-    dum.rotation.set(0, h.yaw, 0);
-    dum.position.set(h.px, CURB + 2.9, h.pz); dum.scale.set(0.18, 5.8, 0.18); dum.updateMatrix(); pole.setMatrixAt(k * 3, dum.matrix);
-    const ax = (h.px + h.hx) / 2, az = (h.pz + h.hz) / 2, al = Math.hypot(h.hx - h.px, h.hz - h.pz) + 0.2;
-    dum.position.set(ax, CURB + 5.7, az); dum.scale.set(al, 0.12, 0.12); dum.rotation.set(0, h.yaw + Math.PI / 2, 0); dum.updateMatrix(); pole.setMatrixAt(k * 3 + 1, dum.matrix);
-    dum.rotation.set(0, h.yaw, 0); dum.position.set(h.hx, CURB + 5.1, h.hz); dum.scale.set(0.42, 1.1, 0.32); dum.updateMatrix(); pole.setMatrixAt(k * 3 + 2, dum.matrix);
-    for (let c = 0; c < 3; c++) {
-      const fx = Math.sin(h.yaw), fz = Math.cos(h.yaw);
-      dum.position.set(h.hx + fx * 0.17, CURB + 5.45 - c * 0.34, h.hz + fz * 0.17); dum.scale.set(1, 1, 1); dum.updateMatrix(); lens.setMatrixAt(k * 3 + c, dum.matrix);
-      lens.setColorAt(k * 3 + c, new THREE.Color(0x111111));
-    }
+    put(poleM, k * 2, h.px, CURB + 3.0, h.pz, 0, 1, 6.0, 1); put(poleM, k * 2 + 1, h.px, CURB + 0.15, h.pz, 0, 2.2, 0.3, 2.2);
+    const al = Math.hypot(h.hx - h.px, h.hz - h.pz) + 0.15; put(armM, k, (h.px + h.hx) / 2, CURB + 5.85, (h.pz + h.hz) / 2, h.yaw, al, 1, 1);
+    // main head over the lane, and a second one on the pole at eye level
+    const H2 = at(h, h.px, h.pz, 0, 0.18);
+    const heads2 = [[h.hx, CURB + 5.15, h.hz, 1.0], [H2[0], CURB + 2.75, H2[1], 0.82]];
+    heads2.forEach(([x, y, z, sc], m) => {
+      put(houseM, k * 2 + m, x, y, z, h.yaw, 0.36 * sc, 1.06 * sc, 0.26 * sc);
+      const [bx, bz] = at(h, x, z, 0, -0.15 * sc); put(boardM, k * 2 + m, bx, y, bz, h.yaw, 0.62 * sc, 1.32 * sc, 0.03);
+      for (let c = 0; c < 3; c++) {
+        const ly = y + (0.33 - c * 0.33) * sc, [lx, lz] = at(h, x, z, 0, 0.135 * sc), [vx, vz] = at(h, x, z, 0, 0.2 * sc);
+        dum.position.set(lx, ly, lz); dum.rotation.set(0, h.yaw, 0); dum.scale.setScalar(sc); dum.updateMatrix(); lens.setMatrixAt(k * 6 + m * 3 + c, dum.matrix); lens.setColorAt(k * 6 + m * 3 + c, _off);
+        put(houseM, vi++, vx, ly + 0.12 * sc, vz, h.yaw, 0.27 * sc, 0.025, 0.16 * sc);
+      }
+    });
   });
-  pole.instanceMatrix.needsUpdate = true; lens.instanceMatrix.needsUpdate = true;
-  worldGroup.add(pole, lens); SIG.lenses = lens;
+  for (const im of [poleM, armM, houseM, boardM, lens]) { im.instanceMatrix.needsUpdate = true; worldGroup.add(im); }
+  SIG.lenses = lens;
 }
-const _lc = [new THREE.Color(0xff2a1a), new THREE.Color(0xffb020), new THREE.Color(0x2bff6a)], _off = new THREE.Color(0x15171a);
+const _lc = [new THREE.Color(0xff2a1a), new THREE.Color(0xffb020), new THREE.Color(0x2bff6a)];
 function updateSignals(dt) {
   SIG.t -= dt; if (SIG.t > 0 || !SIG.lenses) return; SIG.t = 0.2;
   const L = SIG.lenses;
   SIG.heads.forEach((h, k) => {
     const s = sigState(h.i, h.j, h.axis);
-    L.setColorAt(k * 3, s === 2 ? _lc[0] : _off); L.setColorAt(k * 3 + 1, s === 1 ? _lc[1] : _off); L.setColorAt(k * 3 + 2, s === 0 ? _lc[2] : _off);
+    for (let m = 0; m < 2; m++) { const b = k * 6 + m * 3; L.setColorAt(b, s === 2 ? _lc[0] : _off); L.setColorAt(b + 1, s === 1 ? _lc[1] : _off); L.setColorAt(b + 2, s === 0 ? _lc[2] : _off); }
   });
   L.instanceColor.needsUpdate = true;
 }
@@ -6184,8 +6341,8 @@ function pedCrossOK(w) {
 const umbrellaGeo = new THREE.ConeGeometry(0.75, 0.32, 8, 1, true).translate(0, -0.16, 0), shaftGeo = new THREE.CylinderGeometry(0.02, 0.02, 1.0, 5);
 const umbrellaMats = [0x1b1f27, 0xc0283a, 0x2a5ea8, 0xe6c229, 0x2c8a4b].map(c => new THREE.MeshLambertMaterial({ color: c, side: THREE.DoubleSide }));
 function giveUmbrella(p) {
-  const g = new THREE.Group(); g.position.set(0.3, 2.22, 0.18);
-  g.add(new THREE.Mesh(umbrellaGeo, pick(umbrellaMats))); const s = new THREE.Mesh(shaftGeo, umbrellaMats[0]); s.position.y = -0.55; g.add(s);
+  const g = new THREE.Group(); g.position.set(0.22, 2.25, 0.42);
+  g.add(new THREE.Mesh(umbrellaGeo, pick(umbrellaMats))); const s = new THREE.Mesh(shaftGeo, umbrellaMats[0]); s.position.y = -0.48; g.add(s);
   p.h.g.add(g); p.umbrella = g; g.visible = false;
 }
 // a civilian who saw a crime with no cop around phones it in
@@ -6230,10 +6387,10 @@ function civExtra(p, dt) {
 }
 function pedAfterAnimate(p) {
   if (p.state === 'handsup') p.h.pose('surrender', game.elapsed, false);
-  if (p.state === 'calling') { p.h.armR.rotation.set(-2.2, 0, -0.9); }
+  if (p.state === 'calling') { p.h.armR.rotation.set(-0.45, 0, -0.5); p.h.foreR.rotation.set(-2.35, 0, 0); p.h.headG.rotation.z = -0.15; }
   if (p.umbrella) {
     const on = weather.rain > 0.25 && p.alive && p.state !== 'flee' && p.state !== 'calling' && p.state !== 'handsup';
-    p.umbrella.visible = on; if (on) p.h.armR.rotation.set(-1.55, 0, -0.15);
+    p.umbrella.visible = on; if (on) { p.h.armR.rotation.set(-0.5, 0, -0.08); p.h.foreR.rotation.set(-1.4, 0, 0); }
   }
 }
 
@@ -6250,7 +6407,8 @@ const turfOwner = id => { const t = TAGS.filter(q => q.gang === id), mine = t.fi
 const turfHeld = id => TAGS.every(q => q.gang !== id || q.owner === 'player');
 function gangLook(id) {
   const G = GANGS[id], r = Math.random();
-  const look = { shirt: r < 0.6 ? G.shirt : 0x1a1a1a, sleeves: G.shirt, pants: G.pants, skin: pick(SKINS), hair: pick(HAIRS) };
+  const skin = pick(SKINS), look = { shirt: r < 0.6 ? G.shirt : 0x1a1a1a, sleeves: Math.random() < 0.4 ? skin : G.shirt, pants: G.pants, skin, hair: pick(HAIRS), hairStyle: pick(['buzz', 'short', 'afro', 'mohawk', 'slick']), shoes: pick([0xf2f2f2, 0x151515, G.color]), build: rand(0.98, 1.07) };
+  if (Math.random() < 0.3) look.jacket = Math.random() < 0.5 ? G.shirt : 0x1a1a1a; if (Math.random() < 0.3) look.beard = true;
   if (r < 0.35) { look.cap = true; look.capColor = G.color; } else if (r < 0.75) look.beanie = G.color; else look.shades = true;
   return look;
 }
@@ -6320,7 +6478,7 @@ function updateSpray(dt) {
   const t = SPRAY.tag; if (!t) return;
   if (player.car || player.dead || game.state !== 'play' || Math.hypot(I.mx || 0, I.my || 0) > 0.3 || dist2(player.pos.x, player.pos.z, t.standX, t.standZ) > 9) { SPRAY.tag = null; return; }
   SPRAY.t += dt; player.vel.x = player.vel.z = 0; player.heading = Math.atan2(-t.nx, -t.nz);
-  const h = player.human; h.armR.rotation.set(-1.6 + Math.sin(SPRAY.t * 9) * 0.25, 0, Math.cos(SPRAY.t * 7) * 0.3);
+  const h = player.human; h.armR.rotation.set(-1.6 + Math.sin(SPRAY.t * 9) * 0.25, 0, Math.cos(SPRAY.t * 7) * 0.3); h.foreR.rotation.set(-0.15, 0, 0);
   sprayMist(player.pos.x + Math.sin(player.heading) * 0.6, CURB + 1.6 + Math.sin(SPRAY.t * 5) * 0.4, player.pos.z + Math.cos(player.heading) * 0.6, -t.nx, -t.nz, 0x22e4ff);
   if (SPRAY.t > 0.3 && SPRAY.t - dt <= 0.3) sprayHiss(player.pos);
   t.mat.opacity = SPRAY.t < SPRAY.dur * 0.5 ? 1 - SPRAY.t / (SPRAY.dur * 0.5) : 0;
@@ -6366,7 +6524,7 @@ function shootPed(p, dt, q, rate = 1, acc = 0.45, dmg = 14) {
   p.heading = lerpAngle(p.heading, Math.atan2(q.pos.x - p.pos.x, q.pos.z - p.pos.z), 1 - Math.exp(-12 * dt));
   p.shootT -= dt; if (p.shootT > 0) return;
   p.shootT = rand(0.8, 1.4) / rate;
-  _m.set(0, -0.62, 0.32); p.h.g.updateMatrixWorld(true); p.h.armR.localToWorld(_m);
+  _m.set(0, -0.8, 0.035); p.h.g.updateMatrixWorld(true); p.h.armR.localToWorld(_m);
   const d = Math.hypot(q.pos.x - p.pos.x, q.pos.z - p.pos.z), hit = Math.random() < clamp(acc - d * 0.01, 0.12, 0.6);
   _hp.set(q.pos.x + (hit ? 0 : rand(-1.2, 1.2)), q.pos.y + 1.2 + (hit ? 0 : rand(-0.3, 0.8)), q.pos.z + (hit ? 0 : rand(-1.2, 1.2)));
   addTracer(_m, _hp); glow.emit(_m.x, _m.y, _m.z, { life: 0.05, size: 0.6, end: 0.2, color: 0xffd080 });
@@ -6425,8 +6583,8 @@ function gangAI(p, dt) {
   return false;
 }
 function gangAfterAnimate(p) {
-  if (p.state === 'tagging') { const s = Math.sin(p.t * 9); p.h.armR.rotation.set(-1.6 + s * 0.25, 0, Math.cos(p.t * 7) * 0.3); }
-  else if (p.state === 'hang' && p.speedNow < 0.1) { const k = Math.sin(game.elapsed * 1.3 + p.pos.x); if (k > 0.6) p.h.armR.rotation.set(-0.9 - (k - 0.6) * 1.5, 0, -0.3); p.h.armL.rotation.set(-0.2, 0, 0.35); }
+  if (p.state === 'tagging') { const s = Math.sin(p.t * 9); p.h.armR.rotation.set(-1.6 + s * 0.25, 0, Math.cos(p.t * 7) * 0.3); p.h.foreR.rotation.set(-0.15, 0, 0); }
+  else if (p.state === 'hang' && p.speedNow < 0.1) { const k = Math.sin(game.elapsed * 1.3 + p.pos.x); if (k > 0.6) { p.h.armR.rotation.set(-0.6 - (k - 0.6) * 1.2, 0, -0.25); p.h.foreR.rotation.set(-1.2, 0, 0); } p.h.armL.rotation.set(0.15, -0.35, 0.45); p.h.foreL.rotation.set(-1.4, 0, 0); }
 }
 // keep crews on the corners of gang turf near the player; tagging, wars and raids
 function manageGangs(dt) {
