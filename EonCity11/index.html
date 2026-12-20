@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0b0d14">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Eon City — Eon Games</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="loading"><div>BUILDING EON CITY</div><div class="barL"><i id="loadBar"></i></div><div id="loadTxt"></div></div>
+
+<div id="hud" class="hidden">
+  <div id="dmg"></div>
+  <div id="mission" class="hidden"><div id="mTitle"></div><div id="mObj"></div><div id="mTimer"></div><div id="mMeterWrap" class="hidden"><div id="mMeter"><div class="z" id="mMeterZ"></div><i id="mMeterI"></i></div><div id="mMeterLbl"></div></div></div>
+  <div id="topRight" class="txtshadow">
+    <div id="clock">17:30</div>
+    <div id="money">$0</div>
+    <div id="stars"><span>★</span><span>★</span><span>★</span><span>★</span><span>★</span></div>
+    <div id="weapon"><div id="wName">PISTOL</div><div id="wAmmo"></div></div>
+    <div id="phoneBadge" class="hidden">✉ <span id="phoneN">1</span><small id="phoneKey">TAB</small></div>
+  </div>
+  <div id="mapWrap"><canvas id="minimap" width="420" height="420"></canvas>
+    <div id="bars"><div class="bar" id="hpWrap"><i id="hpBar"></i></div><div class="bar armor"><i id="arBar"></i></div></div></div>
+  <div id="carHud" class="hidden txtshadow"><div id="speed">0</div><div class="unit">KM/H</div><div id="carName"></div><div class="bar"><i id="carHp"></i></div><div id="radio"></div></div>
+  <div id="prompt" class="hidden"></div>
+  <div id="crosshair" class="small"></div>
+  <div id="hitmarker"></div>
+  <div id="toasts"></div>
+  <div id="bigText"></div>
+</div>
+<div id="fade"></div>
+<div id="liftUI" class="hidden"></div>
+<div id="scopeUI" class="hidden"><div class="ring"></div><div id="scopeHint"></div></div>
+<div id="holdUI" class="hidden"><div class="hl">HOLD-UP · keep aiming</div><div class="hb"><div id="holdBar"></div></div></div>
+<div id="cine" class="hidden"><div class="bar t"></div><div class="bar b"></div><div id="cineTitle"><div class="a"></div><div class="b"></div></div><div id="cineSkip">CLICK / TAP: NEXT LINE &nbsp;·&nbsp; ESC: SKIP</div></div>
+<div id="sub" class="hidden"></div>
+<div id="phonePeek" class="hidden"></div>
+<div id="phone" class="screen hidden"><div class="handset"><div class="ph-top"><span id="phClock">17:30</span><span>EON MOBILE</span><span>▮▮▮ ◔</span></div><div class="ph-head">MESSAGES</div><div id="phList"></div><button class="ph-btn" id="phClose">CLOSE</button></div></div>
+
+<div id="touchUI" class="hidden">
+  <div id="lookZone"></div>
+  <div id="stickZone"></div>
+  <div id="stickBase"><div id="stickKnob"></div></div>
+  <div class="tb foot" data-b="fire" data-look style="--sz:104;--r:26;--b:70;border-color:var(--pink);font-size:calc(var(--u)*20)">FIRE</div>
+  <div class="tb foot" data-b="jump" style="--sz:66;--r:146;--b:28">JUMP</div>
+  <div class="tb foot" data-b="aim" data-look style="--sz:62;--r:142;--b:120">AIM</div>
+  <div class="tb foot sm" data-b="reload" style="--sz:48;--r:220;--b:84">RELOAD</div>
+  <div class="tb car" data-b="gas" data-look style="--sz:104;--r:26;--b:70;border-color:#5cff8a;font-size:calc(var(--u)*20)">GAS</div>
+  <div class="tb car" data-b="brake" style="--sz:72;--r:142;--b:36">BRAKE</div>
+  <div class="tb car sm" data-b="hand" style="--sz:58;--r:150;--b:122">DRIFT</div>
+  <div class="tb car sm" data-b="cfire" style="--sz:48;--r:222;--b:96">SHOOT</div>
+  <div class="tb car sm" data-b="radio" style="--sz:44;--r:282;--b:44">RADIO</div>
+  <div class="tb car sm off" data-b="job" style="--sz:54;--r:286;--b:158;border-color:var(--gold)">JOB</div>
+  <div class="tb sm off" data-b="car" style="--sz:58;--r:226;--b:160;border-color:var(--cyan)">ENTER</div>
+  <div class="tb sm off" data-b="use" style="--sz:58;--r:292;--b:96;border-color:var(--gold)">USE</div>
+  <div class="tb foot sm off" data-b="greet" style="--sz:50;--r:296;--b:226;border-color:#5cff8a">HI</div>
+  <div class="tb foot sm off" data-b="insult" style="--sz:50;--r:236;--b:226;border-color:var(--pink)">OI!</div>
+  <div class="tb top" data-b="pause" style="--sz:44;left:calc(50% + var(--u)*24)">II</div>
+  <div class="tb top" data-b="map" style="--sz:44;left:calc(50% + var(--u)*78)">MAP</div>
+  <div class="tb top" data-b="phone" style="--sz:44;left:calc(50% + var(--u)*132)">✉</div>
+  <div class="tb" id="weapBtn" data-b="weap"></div>
+</div>
+<div id="saveIcon">● SAVED</div>
+
+<div id="menu" class="screen hidden">
+  <div class="menuInner">
+    <div class="logo"><small>EON GAMES PRESENTS</small>EON CITY</div>
+    <div class="tag">Steal it. Drive it. Own the city.</div>
+    <div id="soundHint" class="hidden">♪ TAP ANYWHERE FOR SOUND</div>
+    <div id="padHint" class="hidden">🎮 CONTROLLER READY · Ⓐ SELECT · Ⓑ BACK</div>
+    <button class="btn" id="bContinue">CONTINUE</button>
+    <button class="btn" id="bNew">NEW GAME</button>
+    <button class="btn alt" id="bLoad">LOAD GAME</button>
+    <button class="btn alt" id="bControls">CONTROLS</button>
+    <button class="btn alt" id="bSettings">SETTINGS</button>
+    <a class="backlink" href="../index.html">← BACK TO EON GAMES</a>
+  </div>
+</div>
+
+<div id="controls" class="screen hidden"><div class="panel">
+  <h2>CONTROLS</h2>
+  <h3>ON FOOT</h3>
+  <div class="ctl">
+    <b>WASD</b><span>Move &nbsp;·&nbsp; <b>SHIFT</b> sprint &nbsp;·&nbsp; <b>SPACE</b> jump</span>
+    <b>MOUSE</b><span>Look &nbsp;·&nbsp; <b>LEFT CLICK</b> shoot / punch &nbsp;·&nbsp; <b>RIGHT CLICK</b> aim</span>
+    <b>F</b><span>Steal / enter / exit a vehicle</span>
+    <b>E</b><span>Start jobs, use shops and the safehouse</span>
+    <b>R</b><span>Reload &nbsp;·&nbsp; <b>Q / WHEEL / 1-4</b> switch weapon</span>
+    <b>M</b><span>Full map — click to set a GPS waypoint</span>
+    <b>TAB</b><span>Phone — read texts from your contacts and set GPS to meet them</span>
+  </div>
+  <h3>DRIVING</h3>
+  <div class="ctl">
+    <b>W / S</b><span>Accelerate / brake &amp; reverse</span>
+    <b>A / D</b><span>Steer &nbsp;·&nbsp; <b>SPACE</b> handbrake (drift)</span>
+    <b>CLICK</b><span>Drive-by shooting &nbsp;·&nbsp; <b>H</b> horn &nbsp;·&nbsp; <b>T</b> change radio station</span>
+    <b>C</b><span>Change camera distance &nbsp;·&nbsp; <b>ESC</b> pause</span>
+    <b>J</b><span>Start / stop a side job in a taxi (fares) or police car (vigilante)</span>
+  </div>
+  <h3>PHONE &amp; TABLET</h3>
+  <div class="ctl">
+    <b>LEFT THUMB</b><span>Drag anywhere on the left to move or steer — push to the edge to sprint</span>
+    <b>RIGHT THUMB</b><span>Drag to look (you can drag on FIRE and GAS too) &nbsp;·&nbsp; AIM locks on to targets</span>
+    <b>BUTTONS</b><span>ENTER / EXIT and USE appear when there's something to do &nbsp;·&nbsp; tap your weapon to switch</span>
+  </div>
+  <h3>GAMEPAD</h3>
+  <div class="ctl">
+    <b>STICKS</b><span>Move / look &nbsp;·&nbsp; <b>RT</b> shoot or accelerate &nbsp;·&nbsp; <b>LT</b> aim or brake</span>
+    <b>A</b><span>Jump / handbrake &nbsp;·&nbsp; <b>B</b> sprint &nbsp;·&nbsp; <b>Y</b> vehicle &nbsp;·&nbsp; <b>X</b> use / reload</span>
+    <b>LB / RB</b><span>Switch weapon (RB fires in a car) &nbsp;·&nbsp; <b>D-PAD ↑</b> radio &nbsp;·&nbsp; <b>D-PAD ↓</b> side job</span>
+    <b>BACK</b><span>Map (stick moves the cursor, <b>A</b> sets a waypoint) &nbsp;·&nbsp; <b>D-PAD ←</b> phone &nbsp;·&nbsp; <b>START</b> pause</span>
+    <b>MENUS</b><span>D-pad or stick to move &nbsp;·&nbsp; <b>A</b> select &nbsp;·&nbsp; <b>B</b> back &nbsp;·&nbsp; works with Xbox, PlayStation and most USB / Bluetooth pads</span>
+  </div>
+  <h3>THE CITY</h3>
+  <div class="ctl">
+    <b style="color:var(--pink)">STORY</b><span>Your phone buzzes when someone wants to meet. Find them (lettered marker on the map) to start a story job.</span>
+    <b style="color:var(--pink)">PINK</b><span>Odd-job contacts — races, car theft and hits for cash</span>
+    <b style="color:#5cff8a">GREEN</b><span>Armory (weapons) &nbsp;·&nbsp; <b style="color:#b06cff">PURPLE</b> Spray shop — clears your wanted level</span>
+    <b style="color:var(--cyan)">CYAN</b><span>Safehouse — save, heal, and keep up to 3 cars in your garage</span>
+    <b style="color:#ff6fb5">CHIPS</b><span>30 Eon Chips are hidden in alleys, parks and on the beach. Find them all.</span>
+    <b style="color:#ff4fd8">CLUB</b><span>The Velvet Room (magenta) — drinks, dancers, a DJ and a VIP show</span>
+    <b style="color:#ffd23d">JUMPS</b><span>10 roadworks sites with ramps (J on the map). Smash through the ROAD CLOSED sign and hit the ramp fast for a Unique Stunt Bonus.</span>
+    <b style="color:#22e4ff">EON TOWER</b><span>Walk into the glass lobby and take the lift (▲ on the map) to the Observation Deck. Use the telescopes up there. Hold aim to zoom.</span>
+    <b style="color:#ff9a3d">EON 24/7</b><span>A walk-in store (7 on the map). Buy snacks for health, or aim a gun at the cashier to empty the till.</span>
+    <b style="color:#2ee06a">GANGS</b><span>The Serpents, Westside Kings and Crows hold turf (shaded on the map). Leave them alone and they leave you alone. Point a gun at them and it's war. Walk up to a gang tag and press E to spray over it. Spray every tag in a turf to take it for the Eon crew. Expect them to come back and re-tag it.</span>
+    <b style="color:#ff5c5c">POLICE</b><span>When the cops lose sight of you, the stars flash and they search the area where you were last seen (circle on the map). Get out of the circle and stay hidden to escape. At 3 stars they set up roadblocks. Witnesses will phone the police.</span>
+    <b style="color:#ffcf6b">SUNSET ISLE</b><span>Take the Eon Bay Bridge east out of the city to a hilly island with a harbour village, villas, beaches, a marina and a lighthouse. Try the Hill Climb time trial (H on the map) and the Lighthouse Lookout telescope.</span>
+    <b style="color:#b8e07a">DRIVING</b><span>Cars now hold the road on hills and only take off from real crests, ramps and cliffs. Grass, dirt and sand have less grip and slow you down (and kick up dust); hills slow you climbing and speed you up going down. Hard braking and handbrake turns leave skid marks.</span>
+    <b style="color:#ffa21a">INDICATORS</b><span><b>Z</b> left · <b>X</b> right · <b>B</b> hazards (pad: LB cycles). They cancel themselves after the turn. Traffic signals its turns too.</span>
+    <b style="color:#5ac8ff">WATER</b><span>The sea is real now: cars splash in, float for a moment and sink — get out and swim (WASD, Shift to swim faster). Shallow water slows you down.</span>
+    <b style="color:#6cb6ff">POLICE CARS</b><span>Locked. If officers are inside they jump out and fight. An empty one has to be broken into — 3 seconds without moving, and the alarm brings 3★.</span>
+    <b style="color:#9fd8ff">EON INTERNATIONAL</b><span>The airport is on the mainland north of the city (✈ on the map). Walk up to a parked plane and press F / CAR / Y to steal it (2★). <b>W/S</b> throttle · <b>A/D</b> bank &amp; steer · <b>↓ or Space</b> climb · <b>↑ or Shift</b> dive · <b>Q/E</b> rudder. Pads: RT/LT throttle, left stick. Touch: GAS/BRAKE + stick. Press F in the air to bail out with a parachute.</span>
+    <b style="color:#2f8bff">METRO</b><span>Elevated railway around the seafront. Walk up to a station (T on the map) and pay $5 to ride to another station. While riding, press E to fast-forward or Esc to skip.</span>
+    <b style="color:#5cff8a">$</b><span>Businesses for sale. Buy them to earn money every hour, plus a perk. Collect your earnings in person.</span>
+    <b style="color:var(--cyan)">M</b><span>Eon Motors, next to the safehouse — buy any car, including the Badlander.</span>
+    <b>SAVING</b><span>The game autosaves every minute. Save to a slot any time from the pause menu.</span>
+  </div>
+  <button class="btn" style="margin-top:18px" id="bCtlBack">BACK</button>
+</div></div>
+
+<div id="pause" class="screen hidden" style="background:rgba(5,6,10,.6)"><div class="panel pauseP">
+  <div><h2>PAUSED</h2><div class="stats" id="statsList"></div></div>
+  <div class="pbtns">
+    <button class="btn" id="bResume">RESUME</button>
+    <button class="btn alt" id="bSave">SAVE GAME</button>
+    <button class="btn alt" id="bPLoad">LOAD GAME</button>
+    <button class="btn alt" id="bPMap">MAP</button>
+    <button class="btn alt" id="bPControls">CONTROLS</button>
+    <button class="btn alt" id="bPSettings">SETTINGS</button>
+    <button class="btn alt" id="bQuit">QUIT TO MENU</button>
+  </div>
+</div></div>
+
+<div id="settings" class="screen hidden" style="background:rgba(5,6,10,.72);z-index:12"><div class="panel" style="max-width:560px">
+  <h2>SETTINGS</h2>
+    <div class="row" style="margin:10px 0 0">
+      <span style="font-weight:700;letter-spacing:2px;opacity:.7;align-self:center">GRAPHICS</span>
+      <button class="chip" data-q="low">LOW</button><button class="chip" data-q="high">HIGH</button>
+    </div>
+    <div class="row" style="margin:10px 0 0">
+      <span style="font-weight:700;letter-spacing:2px;opacity:.7;align-self:center">MUSIC&nbsp;&nbsp;&nbsp;</span>
+      <button class="chip" data-m="0">OFF</button><button class="chip" data-m="0.35">LOW</button><button class="chip" data-m="0.7">HIGH</button>
+    </div>
+    <div class="row" style="margin:10px 0 0">
+      <span style="font-weight:700;letter-spacing:2px;opacity:.7;align-self:center">VOICES</span>
+      <button class="chip" data-v="1">ON</button><button class="chip" data-v="0">OFF</button>
+    </div>
+    <div class="row" style="margin:10px 0 0">
+      <span style="font-weight:700;letter-spacing:2px;opacity:.7;align-self:center">LOOK&nbsp;&nbsp;&nbsp;&nbsp;</span>
+      <button class="chip" data-sens="0.6">SLOW</button><button class="chip" data-sens="1">MED</button><button class="chip" data-sens="1.5">FAST</button>
+    </div>
+    <div class="row" style="margin:10px 0 0">
+      <span style="font-weight:700;letter-spacing:2px;opacity:.7;align-self:center">INVERT Y</span>
+      <button class="chip" data-inv="0">OFF</button><button class="chip" data-inv="1">ON</button>
+      <span style="font-weight:700;letter-spacing:2px;opacity:.7;align-self:center;margin-left:8px">RUMBLE</span>
+      <button class="chip" data-vibe="1">ON</button><button class="chip" data-vibe="0">OFF</button>
+    </div>
+    <button class="btn" style="margin-top:18px" id="bSetBack">BACK</button>
+</div></div>
+
+<div id="slots" class="screen hidden" style="background:rgba(5,6,10,.6);z-index:12"><div class="panel" id="slotsPanel"></div></div>
+
+<div id="bigmap" class="screen hidden"><canvas id="bigmapC"></canvas>
+  <div class="legend"><span><i style="background:#ff2e88"></i>Jobs</span><span><i style="background:#5cff8a"></i>Armory</span><span><i style="background:#b06cff"></i>Spray shop</span><span><i style="background:#22e4ff"></i>Safehouse / garage</span><span><i style="background:#2f8bff"></i>T Metro</span><span><i style="background:#9fd8ff"></i>✈ Airport</span><span><i style="background:#ffd23d"></i>J Jump</span><span><i style="background:#c9ced6"></i>$ Business</span><span><i style="background:#c38bff"></i>Waypoint</span><span><i style="background:#ffd23d"></i>Objective</span></div>
+  <div class="hint" id="mapHint">Click the map to set a waypoint · click it again to clear · M / Esc to close</div>
+  <button class="btn alt" id="bMapClose" style="max-width:200px;text-align:center">CLOSE</button>
+</div>
+
+<div id="rotate" class="screen hidden"><div class="panel" style="text-align:center;max-width:420px"><h2>TURN YOUR PHONE</h2><p style="font-size:18px;margin-bottom:16px">Eon City plays best in landscape.</p><button class="btn" id="bRotateOk" style="margin:0 auto;text-align:center">PLAY ANYWAY</button></div></div>
+
+<div id="shop" class="screen hidden" style="background:rgba(5,6,10,.5)"><div class="panel" id="shopPanel"></div></div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
