@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>eon games: free 3D games in your browser</title>
+  <meta name="description" content="Seven free 3D games that open straight in your browser: open-world crime, a multiplayer shooter, neon racing, car football, island survival and a to-scale solar system. Nothing to install." />
+  <meta name="theme-color" content="#1c0e22" />
+  <link rel="canonical" href="https://eongames.co.uk/" />
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="icon" href="favicon.ico" sizes="32x32" />
+
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://eongames.co.uk/" />
+  <meta property="og:title" content="eon games" />
+  <meta property="og:description" content="Free 3D games that open straight in your browser. Nothing to install." />
+  <meta property="og:image" content="https://eongames.co.uk/home/img/share.jpg" />
+  <meta name="twitter:card" content="summary_large_image" />
+
+  <link rel="preload" href="home/fonts/unbounded-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="home/home.css?v=1" />
+  <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-app-compat.js" defer></script>
+  <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-auth-compat.js" defer></script>
+  <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-firestore-compat.js" defer></script>
+  <script src="home/home.js?v=1" defer></script>
+</head>
+<body>
+  <a class="skip" href="#games">Skip to the games</a>
+
+  <!-- ============================== GAMES ============================== -->
+  <div class="stage" id="top" style="--ink:#1c0e22">
+    <div class="stage-art" aria-hidden="true">
+      <picture>
+        <source media="(max-width: 819px)" srcset="home/img/eon-underground-m.webp" />
+        <img class="art" src="home/img/eon-underground.webp" alt="" width="1920" height="1080" fetchpriority="high" />
+      </picture>
+      <i class="iris"></i>
+    </div>
+
+    <header class="top">
+      <a class="logo" href="#top"><img src="home/img/eon-games.svg" alt="eon games" width="802" height="430" /></a>
+      <button class="menu-btn" type="button" aria-expanded="false" aria-controls="nav">Menu</button>
+      <nav class="nav" id="nav" aria-label="Main">
+        <a href="#games">Games</a>
+        <a href="#brothers">Brother platforms</a>
+        <a href="#comments">Comments</a>
+        <a href="#about">About</a>
+      </nav>
+      <div class="account">
+        <span class="who" id="who" hidden></span>
+        <button class="btn btn-line" id="loginBtn" type="button">Log in</button>
+        <button class="btn btn-line" id="logoutBtn" type="button" hidden>Log out</button>
+      </div>
+    </header>
+
+    <main class="select" id="games">
+      <h1 class="pick">Free 3D games. Pick one and it opens right here, with nothing to install.</h1>
+
+      <!-- The big panel. home.js fills it from whichever game is picked below. -->
+      <section class="now" id="now" aria-label="Selected game">
+        <h2 class="now-name" id="nowName">Eon Underground</h2>
+        <p class="now-about" id="nowAbout">A crime story in the port city of Harrowmouth. Take on six missions, win street races, run taxi fares, or just drive.</p>
+        <div class="now-go">
+          <a class="btn btn-play" id="nowPlay" href="EonUnderground%203/"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 2.6v14.8a1 1 0 0 0 1.5.9l12-7.4a1 1 0 0 0 0-1.8l-12-7.4A1 1 0 0 0 5 2.6Z" /></svg><span id="nowVerb">Play Eon Underground</span></a>
+          <p class="now-with" id="nowWith">Keyboard, controller or touch</p>
+        </div>
+      </section>
+
+      <!--
+        THE GAMES LIST. Each game is one <li> block. To add a game, copy a whole block and change:
+          href         the game's page or folder
+          data-about   the sentence shown in the big panel
+          data-with    who and what you can play with
+          data-ink     a very dark colour that suits the picture
+          data-art     name of the big picture in home/img (1920 x 1080 .webp)
+          img src      the small picture (480 x 300 .webp)
+        The first game in the list is the one shown when the page opens.
+      -->
+      <ul class="rail" id="rail">
+        <li><a class="tile" aria-current="true" href="EonUnderground%203/" data-art="eon-underground" data-ink="#1c0e22"
+            data-about="A crime story in the port city of Harrowmouth. Take on six missions, win street races, run taxi fares, or just drive."
+            data-with="Keyboard, controller or touch">
+          <img src="home/img/eon-underground-s.webp" alt="" width="480" height="300" />
+          <span class="new">New</span>
+          <span class="tile-name">Eon Underground</span>
+          <span class="tile-kind">Open-world crime</span>
+        </a></li>
+
+        <li><a class="tile" href="EonCity12/" data-art="eon-city" data-ink="#0b0d24"
+            data-about="Steal cars, fly planes, take jobs from the bosses and try to lose the police. The city, the island and the coast are all yours to roam."
+            data-with="Keyboard, controller or touch">
+          <img src="home/img/eon-city-s.webp" alt="" width="480" height="300" />
+          <span class="tile-name">Eon City</span>
+          <span class="tile-kind">Open-world crime</span>
+        </a></li>
+
+        <li><a class="tile" href="EonArena/Arena.html" data-art="eon-arena" data-ink="#080c2b"
+            data-about="A fast online shooter. First to 25 frags wins, or team up and hold out against waves of drones."
+            data-with="Online or solo. Keyboard, controller or touch">
+          <img src="home/img/eon-arena-s.webp" alt="" width="480" height="300" />
+          <span class="tile-name">Eon Arena</span>
+          <span class="tile-kind">Multiplayer shooter</span>
+        </a></li>
+
+        <li><a class="tile" href="EonLeague.html" data-art="eon-league" data-ink="#0a1916"
+            data-about="Car football. Boost, jump and blast the ball into the goal against AI bots or players online."
+            data-with="Online or solo. Keyboard, controller or touch">
+          <img src="home/img/eon-league-s.webp" alt="" width="480" height="300" />
+          <span class="tile-name">Eon League</span>
+          <span class="tile-kind">Car football</span>
+        </a></li>
+
+        <li><a class="tile" href="VELOCITY/index.html" data-art="velocity" data-ink="#12072b"
+            data-about="Race through a lost neon city with no traffic laws. Six tracks, a championship, and your own fastest-lap ghost to chase."
+            data-with="Keyboard, controller or touch">
+          <img src="home/img/velocity-s.webp" alt="" width="480" height="300" />
+          <span class="tile-name">Velocity</span>
+          <span class="tile-kind">Neon racing</span>
+        </a></li>
+
+        <li><a class="tile" href="Expanse.html" data-art="eon-expanse" data-ink="#0c2013"
+            data-about="Explore the island, find all twelve relics, and watch out for Chris."
+            data-with="Online or solo. Keyboard or touch">
+          <img src="home/img/eon-expanse-s.webp" alt="" width="480" height="300" />
+          <span class="tile-name">Eon Expanse</span>
+          <span class="tile-kind">Island survival</span>
+        </a></li>
+
+        <li><a class="tile" href="Orrery/Orrery.html" data-art="eon-orrery" data-ink="#07070b" data-verb="Open"
+            data-about="Fly the solar system at true scale, with real orbits, real distances and the stars in their true positions."
+            data-with="Keyboard, controller or touch">
+          <img src="home/img/eon-orrery-s.webp" alt="" width="480" height="300" />
+          <span class="tile-name">Eon Orrery</span>
+          <span class="tile-kind">Space flight</span>
+        </a></li>
+      </ul>
+    </main>
+  </div>
+
+  <!-- ==================== BROTHER GAME PLATFORMS ==================== -->
+  <section class="brothers" id="brothers" aria-labelledby="brothersTitle">
+    <div class="brothers-head">
+      <h2 id="brothersTitle">Brother Game Platforms</h2>
+      <p>More free browser games from people we're proud to stand alongside.</p>
+    </div>
+    <div class="doors">
+      <a class="door door-moonweave" href="https://moonweave.net" target="_blank" rel="noopener">
+        <span class="door-logo"><img src="home/img/moonweave.svg" alt="" width="400" height="400" loading="lazy" /></span>
+        <span class="door-name">Moonweave</span>
+        <span class="door-about">A growing collection of browser games.</span>
+        <span class="door-link">moonweave.net<span class="sr"> (opens in a new tab)</span></span>
+      </a>
+      <a class="door door-pockets" href="https://mrpocketsgames.com" target="_blank" rel="noopener">
+        <span class="door-logo"><img src="home/img/mr-pockets-games.webp" alt="" width="640" height="640" loading="lazy" /></span>
+        <span class="door-name">Mr Pockets Games</span>
+        <span class="door-about">Stickman RPGs, ant wars and jet racing.</span>
+        <span class="door-link">mrpocketsgames.com<span class="sr"> (opens in a new tab)</span></span>
+      </a>
+      <a class="door door-bracket" href="https://bracketgames.co.uk" target="_blank" rel="noopener">
+        <span class="door-logo"><img src="home/img/bracket-games.webp" alt="" width="640" height="640" loading="lazy" /></span>
+        <span class="door-name">Bracket Games</span>
+        <span class="door-about">Storm chasing, survival and space tycoons.</span>
+        <span class="door-link">bracketgames.co.uk<span class="sr"> (opens in a new tab)</span></span>
+      </a>
+    </div>
+  </section>
+
+  <!-- ============================ COMMENTS ============================ -->
+  <section class="comments" id="comments" aria-labelledby="commentsTitle">
+    <div class="comments-in">
+      <div class="say">
+        <h2 id="commentsTitle">Player comments</h2>
+        <form id="commentForm">
+          <label for="commentText">Beaten a lap time? Got an idea for the next game?</label>
+          <textarea id="commentText" maxlength="1000" rows="4"></textarea>
+          <button class="btn btn-play" id="commentBtn" type="submit">Log in to comment</button>
+          <p class="note" id="commentNote" role="status"></p>
+        </form>
+      </div>
+      <div>
+        <ol class="talk" id="talk" aria-label="Latest comments"></ol>
+        <p class="talk-state" id="talkState">Loading comments…</p>
+        <button class="btn btn-more" id="moreBtn" type="button" hidden>Show more comments</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================== ABOUT ============================== -->
+  <section class="about" id="about" aria-labelledby="aboutTitle">
+    <div class="about-in">
+      <div class="film">
+        <video id="film" poster="home/img/logo-poster.webp" width="1280" height="720" muted playsinline preload="none" data-src="home/eon-logo.mp4" aria-label="eon games logo animation"></video>
+        <button class="btn btn-line" id="filmBtn" type="button">Play with sound</button>
+      </div>
+      <div class="about-text">
+        <h2 id="aboutTitle">About eon games</h2>
+        <p>A one-person studio, making games that run entirely in your browser since 2021. Every one of them is free.</p>
+      </div>
+    </div>
+    <footer class="foot">
+      <p>© <span id="year">2026</span> eon games. All rights reserved.</p>
+      <a href="#top">Back to the games</a>
+    </footer>
+  </section>
+
+  <!-- ============================== LOG IN ============================== -->
+  <dialog class="login" id="login" aria-labelledby="loginTitle">
+    <button class="login-close" type="button" id="loginClose" aria-label="Close">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m4 4 12 12M16 4 4 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" /></svg>
+    </button>
+    <h2 id="loginTitle">Log in</h2>
+    <p id="loginLead">Log in to post comments.</p>
+    <form id="loginForm">
+      <label for="email">Email</label>
+      <input id="email" name="email" type="email" autocomplete="email" required />
+      <label for="password">Password</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" minlength="6" required />
+      <p class="note" id="loginNote" role="alert"></p>
+      <button class="btn btn-play" id="loginGo" type="submit">Log in</button>
+    </form>
+    <p class="login-swap"><span id="swapText">No account yet?</span> <button type="button" id="swapBtn">Create one</button></p>
+  </dialog>
+</body>
+</html>
