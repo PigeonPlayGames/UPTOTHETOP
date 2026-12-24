@@ -1,0 +1,14 @@
+Put your music in this folder, with exactly these names (capitals matter on GitHub):
+
+EonUnderground2.mp3     title screen theme
+
+EonRadio1.mp3           songs on the Eon Radio station
+EonRadio2.mp3
+EonRadio3.mp3
+EonRadio4.mp3
+
+EonRadioSpeech1.mp3     played between the songs
+EonRadioSpeech2.mp3
+EonRadioSpeech3.mp3
+
+Any file that is missing is skipped.
