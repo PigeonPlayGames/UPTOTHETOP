@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Eon Undertow — Eon Games</title>
+<meta name="description" content="Eon Undertow: a 3D open-world crime game set in Harrowmouth, a rain-soaked British port city. Play free in your browser.">
+<meta name="theme-color" content="#0b1418">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="preload" href="assets/fonts/big-shoulders-display-latin-900-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">{ "imports": { "three": "./lib/three.module.js" } }</script>
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="Eon Undertow game view"></canvas>
+
+<div id="hud" hidden>
+  <div id="dial"><canvas id="mini" width="420" height="420"></canvas><svg viewBox="0 0 220 220" aria-hidden="true"><path id="arcHpBg"/><path id="arcArBg"/><path id="arcHp"/><path id="arcAr"/><path id="arcSt"/></svg><span id="north">N</span></div>
+  <div id="purse"><b id="cash">£0</b><i id="cashDelta"></i><div id="lamps" aria-label="Police attention"></div></div>
+  <div id="arms"><span id="gunName"></span><b id="ammo"></b></div>
+  <div id="place"><b id="street"></b><span id="district"></span></div>
+  <div id="carName"></div>
+  <div id="speedo" hidden><b id="mph">0</b><span>mph</span><i id="gear">1</i><em><u id="revs"></u></em></div>
+  <div id="cross"><i></i></div>
+  <div id="objective" role="status"></div>
+  <div id="timer" hidden><span></span><b></b></div>
+  <div id="bar" hidden><span></span><i><u></u></i></div>
+  <div id="subs" role="status"></div>
+  <div id="hint"></div>
+  <div id="prompt"></div>
+  <div id="toasts"></div>
+  <div id="barks"></div>
+  <div id="radio"></div>
+</div>
+<div id="hurtDirs"></div>
+<div id="card" hidden><small></small><h2></h2><p></p></div>
+<div class="boxbar top"></div><div class="boxbar bot"></div>
+<div id="fade"></div>
+
+<div id="touch" hidden>
+  <div class="stick" id="stick"><i></i></div>
+  <div class="tfoot"><button data-b="fire" class="big">Fire</button><button data-b="aim" data-toggle="1">Aim</button><button data-b="jump">Jump</button><button data-b="sprint" data-toggle="1">Run</button><button data-b="enter">Car</button><button data-b="use">Use</button><button data-b="next">Swap</button><button data-b="reload">Load</button></div>
+  <div class="tcar"><button data-b="gas" class="big">Go</button><button data-b="brake" class="big">Brake</button><button data-b="hand">Drift</button><button data-b="enter">Exit</button><button data-b="horn">Horn</button><button data-b="radio">Radio</button><button data-b="fire">Fire</button><button data-b="job">Job</button></div>
+  <button id="tpause" aria-label="Pause">II</button><button id="tmap" aria-label="Map">Map</button>
+</div>
+
+<main id="menu">
+  <div class="wash"></div>
+  <header><p class="by">Eon Games presents</p><h1 aria-label="Eon Undertow"><span class="eon">Eon</span><span class="word"><span class="above">Undertow</span><span class="below" aria-hidden="true">Undertow</span></span></h1><p class="line">Harrowmouth. Six missions, one city, and a tide that takes everything it isn’t tied to.</p></header>
+  <nav id="items"></nav>
+  <section id="panel" hidden></section>
+  <footer id="foot"></footer>
+</main>
+<div id="load"><h2>Eon Undertow</h2><p id="loadText">Starting up</p><i><u id="loadBar"></u></i></div>
+<noscript><p style="color:#fff;padding:2rem">Eon Undertow needs JavaScript and WebGL 2.</p></noscript>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
