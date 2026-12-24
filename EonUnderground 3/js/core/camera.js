@@ -1,0 +1,37 @@
+// Third-person camera: shoulder view on foot, chase view in vehicles, and scripted shots.
+import * as THREE from 'three';
+import { clamp, damp, follow, lerp, sat, wrapAngle, rand } from './util.js';
+const v = new THREE.Vector3(), t = new THREE.Vector3(), d = new THREE.Vector3(), w = new THREE.Vector3(), f = new THREE.Vector3(), e = new THREE.Euler(0, 0, 0, 'YXZ');
+export class Camera {
+  constructor(g, cam) { this.g = g; this.cam = cam; this.yaw = Math.PI; this.pitch = 0.12; this.dist = 4.2; this.shake = 0; this.free = 0; this.fov = 62; this.side = -1; this.pos = new THREE.Vector3(); this.look = new THREE.Vector3(); this.mode = 0; this.lag = new THREE.Vector3(); this.cut = 4.2; this.rec = 0; }
+  snap(yaw) { this.yaw = yaw; this.pitch = 0.12; this.first = true; }
+  toVehicle() { this.free = 0; } toFoot() { this.pitch = clamp(this.pitch, -0.2, 0.4); }
+  kick(n) { this.shake = Math.min(1.3, this.shake + n); }
+  recoil(k) { this.pitch -= k * 0.011; this.yaw += rand(-1, 1) * k * 0.004; this.shake = Math.min(1, this.shake + k * 0.07); }
+  /** Mild aim help for touch and gamepad. */
+  assist(o, dir) { const g = this.g; if (g.input.mode === 'mouse') return null; let best = null, bd = g.input.mode === 'touch' ? 0.17 : 0.09; for (const a of g.targets()) { if (a.dead || a === g.player || a.inCar || a.kind === 'civ') continue; v.copy(a.pos).y += 1.2; v.sub(o); const l = v.length(); if (l > 60) continue; v.multiplyScalar(1 / l); const an = Math.acos(clamp(v.dot(dir), -1, 1)); if (an < bd) { bd = an; best = v.clone(); } } return best; }
+  update(dt, inp) {
+    const g = this.g, p = g.player, c = this.cam; if (g.shot) return this.scripted(dt); const sens = g.settings.sens, inv = g.settings.invert ? -1 : 1, aimS = g.input.aimHeld ? 0.55 : 1; const mx = inp.lx * sens * aimS, my = inp.ly * sens * aimS * inv; if (Math.abs(mx) + Math.abs(my) > 0.0004) this.free = 1.6; this.free -= dt; this.yaw = wrapAngle(this.yaw - mx); this.pitch = clamp(this.pitch + my, -0.95, 1.15); const car = p.vehicle, L = this.lag, o = (this.was ??= new THREE.Vector3());
+    if (car) {
+      const s = car.spec, base = car.vis.group.position, back = inp.back ? Math.PI : 0; f.set(0, 0, 1).applyQuaternion(car.vis.group.quaternion); const h = Math.atan2(f.x, f.z), vh = car.speed > 4 && car.vlong > 0 ? Math.atan2(car.vel.x, car.vel.z) : h;
+      if (this.free <= 0 || back) { const goal = (car.vlong < -2 && !back ? h : h + wrapAngle(vh - h) * 0.45) + back, now = this.yaw + wrapAngle(goal - this.yaw), old = this.goal === undefined || Math.abs(wrapAngle(goal - this.goal)) > 0.6 ? now : now - wrapAngle(goal - this.goal); this.yaw = wrapAngle(follow(this.yaw, old, now, back ? 30 : 3.6 + car.speed * 0.04, dt)); this.goal = goal; this.pitch = damp(this.pitch, 0.13 - Math.asin(clamp(f.y, -0.5, 0.5)) * 0.5, 2.6, dt); } else this.goal = undefined;
+      const want = [s.L * 0.72 + 3.1, s.L * 0.5 + 1.9, s.L * 1.1 + 5.2][this.mode]; this.dist = damp(this.dist, want + car.speed * 0.028, 5, dt); t.set(base.x, base.y + s.H * 0.72 + 0.55, base.z); this.fov = damp(this.fov, 63 + Math.min(25, car.speed * 0.42), 3, dt); if (car.speed > 32) this.shake = Math.max(this.shake, (car.speed - 32) * 0.0035);
+      if (this.first || !this.inCar) { if (this.first) L.copy(t); this.blend = this.first ? 0 : 1; o.copy(t); } this.blend = Math.max(0, (this.blend || 0) - dt * 2.2); const k = this.blend * this.blend; L.y = follow(L.y, o.y, t.y, 12, dt); L.x = lerp(t.x, follow(L.x, o.x, t.x, 9, dt), k > 0.001 ? 1 : 0); L.z = lerp(t.z, follow(L.z, o.z, t.z, 9, dt), k > 0.001 ? 1 : 0); if (k > 0.001) { L.x = lerp(t.x, L.x, Math.min(1, k * 3)); L.z = lerp(t.z, L.z, Math.min(1, k * 3)); } o.copy(t); t.copy(L);
+    } else {
+      this.goal = undefined; const q = p.rag ? p.rag.s[0] : p.pos, aim = p.aimPose || (g.input.aimHeld && !p.swimming); this.dist = damp(this.dist, aim ? 1.75 : p.crouched ? 3 : 3.7 + sat((p.speed - 3.6) / 2.7) * 0.5, 6, dt); const h = p.rag ? 0.7 : p.swimming ? 1.35 : p.crouched ? 1.12 : 1.55; this.hy = damp(this.hy ?? h, h, 7, dt); this.fov = damp(this.fov, aim ? 47 : p.speed > 5 ? 66 : 61, aim ? 9 : 3.5, dt);
+      t.set(q.x, q.y + this.hy, q.z); if (this.first || o.distanceToSquared(t) > 16) { if (this.first) L.copy(t); o.copy(t); } const k = aim ? 26 : 17; L.x = follow(L.x, o.x, t.x, k, dt); L.z = follow(L.z, o.z, t.z, k, dt); L.y = follow(L.y, o.y, t.y, 9, dt); o.copy(t); t.copy(L);
+      // over the shoulder, but never with the camera's pivot inside a wall
+      let off = p.rag ? 0 : aim ? 0.52 : 0.34; w.set(Math.cos(this.yaw) * this.side, 0, -Math.sin(this.yaw) * this.side); const gap = g.city.raycast(t, w, off + 0.3); if (gap < off + 0.3) off = Math.max(0, gap - 0.3); this.off = damp(this.off ?? off, off, off < (this.off ?? off) ? 18 : 6, dt); t.addScaledVector(w, this.off);
+    }
+    this.inCar = !!car;
+    // walls: ease in before the view reaches them, ease out slowly, and never let the camera go through one
+    const cp = Math.cos(this.pitch), aimAt = (yaw, out) => out.set(-Math.sin(yaw) * cp, Math.sin(this.pitch), -Math.cos(yaw) * cp); aimAt(this.yaw, d); const D = this.dist, R = D + 0.4, hit = g.city.raycast(t, d, R), wall = hit < R ? Math.max(0.45, hit - 0.3) : D; let soft = wall;
+    if (!this.first) for (const [a, m] of [[0.2, 0.75], [-0.2, 0.75], [0.45, 0.4], [-0.45, 0.4]]) { const r = g.city.raycast(t, aimAt(this.yaw + a, w), R); if (r < R) soft = Math.min(soft, lerp(D, Math.max(0.6, r - 0.3), m)); }
+    if (this.first) this.cut = wall; else { this.hold = soft < this.cut - 0.02 ? 0.35 : Math.max(0, (this.hold || 0) - dt); this.cut = soft < this.cut ? damp(this.cut, soft, 11, dt) : this.hold > 0 && soft < D - 0.05 ? this.cut : damp(this.cut, soft, 3.2, dt); this.cut = Math.min(this.cut, wall); }
+    this.pos.copy(t).addScaledVector(d, this.cut); const gy = Math.max(g.city.ground(this.pos.x, this.pos.z), -0.4) + 0.28, up = Math.max(0, gy - this.pos.y); this.rise = up > (this.rise || 0) ? up : damp(this.rise || 0, up, 8, dt); this.pos.y += this.rise;
+    c.position.copy(this.pos); e.set(-this.pitch, this.yaw + Math.PI, 0); if (car) { v.copy(t).y += 0.1; c.lookAt(v.addScaledVector(d, -4)); } else c.quaternion.setFromEuler(e); this.wobble(dt); c.fov = this.fov * (g.settings.fov || 1); c.updateProjectionMatrix(); c.updateMatrixWorld(); this.first = false; if (!car) p.root.visible = this.cut > 0.6;
+  }
+  wobble(dt) { this.shake = Math.max(0, this.shake - dt * 1.9); const s = this.shake * this.shake, T = performance.now() * 0.001; if (s > 0.0001) { this.cam.rotateX(Math.sin(T * 47) * s * 0.03); this.cam.rotateY(Math.sin(T * 39 + 1) * s * 0.03); this.cam.rotateZ(Math.sin(T * 31 + 2) * s * 0.03); } }
+  /** g.shot = { from, to, look, look2, fov, time } with optional functions for moving targets. */
+  scripted(dt) { const s = this.g.shot, c = this.cam; s.t = (s.t || 0) + dt; const k = sat(s.t / (s.time || 4)), q = s.linear ? k : k * k * (3 - 2 * k), get = (a) => (typeof a === 'function' ? a() : a); const a = get(s.from), b = get(s.to) || a, l = get(s.look), l2 = get(s.look2) || l; c.position.set(lerp(a.x, b.x, q), lerp(a.y, b.y, q), lerp(a.z, b.z, q)); const gy = this.g.city.ground(c.position.x, c.position.z) + 0.25; if (c.position.y < gy) c.position.y = gy; v.set(lerp(l.x, l2.x, q), lerp(l.y, l2.y, q), lerp(l.z, l2.z, q)); c.lookAt(v); c.fov = s.fov || 45; this.wobble(dt); c.updateProjectionMatrix(); c.updateMatrixWorld(); this.g.player.root.visible = true; }
+}

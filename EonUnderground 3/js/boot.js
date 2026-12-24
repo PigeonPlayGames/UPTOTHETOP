@@ -1,0 +1,19 @@
+// Starts the game. After an update, browsers can hold on to some old files for a while and run a mix of two versions,
+// which misbehaves in strange ways. So the first time a new version is seen, every file is fetched afresh.
+// Change VERSION whenever you change any of the files listed here.
+const VERSION = '3.0', KEY = 'eon-underground-version';
+const FILES = [
+  'audio/audio.js', 'audio/radio.js', 'audio/tracks.js', 'core/camera.js', 'core/input.js', 'core/physics.js', 'core/quality.js', 'core/save.js',
+  'core/util.js', 'entities/actor.js', 'entities/looks.js', 'entities/models.js', 'entities/moves.js', 'entities/people.js', 'entities/person.js',
+  'entities/player.js', 'entities/police.js', 'entities/ragdoll.js', 'entities/traffic.js', 'entities/vehicle.js', 'entities/weapons.js', 'game.js',
+  'main.js', 'missions/engine.js', 'missions/side.js', 'missions/story.js', 'missions/world.js', 'render/fx.js', 'render/materials.js',
+  'render/post.js', 'render/shadows.js', 'render/sky.js', 'render/textures.js', 'render/water.js', 'ui/chart.js', 'ui/hud.js', 'ui/menu.js',
+  'ui/touch.js', 'world/builder.js', 'world/buildings.js', 'world/city.js', 'world/ground.js', 'world/landmarks.js', 'world/layout.js',
+  'world/nav.js', 'world/props.js',
+];
+let seen = null; try { seen = localStorage.getItem(KEY); } catch { /* private window */ }
+if (seen !== VERSION && location.protocol !== 'file:') {
+  await Promise.all([...FILES.map((f) => 'js/' + f), 'css/style.css', 'assets/people/moves.bin'].map((f) => fetch(f, { cache: 'reload' }).then((r) => r.arrayBuffer()).catch(() => {})));
+  try { localStorage.setItem(KEY, VERSION); } catch { /* fine, it will simply check again next time */ }
+}
+await import('./main.js');
