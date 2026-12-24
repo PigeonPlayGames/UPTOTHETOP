@@ -1,1054 +1,226 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-GB">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>eon games — free browser games, no install</title>
-  <meta name="description" content="Hand-built browser games you can play instantly: a 3D arena shooter, a neon racer, a to-scale solar system, an open-world island and car football. No downloads, no launchers, free." />
-  <meta name="theme-color" content="#050816" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>eon games: free 3D games in your browser</title>
+  <meta name="description" content="Seven free 3D games that open straight in your browser: open-world crime, a multiplayer shooter, neon racing, car football, island survival and a to-scale solar system. Nothing to install." />
+  <meta name="theme-color" content="#1c0e22" />
+  <link rel="canonical" href="https://eongames.co.uk/" />
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="icon" href="favicon.ico" sizes="32x32" />
 
-  <!-- Open Graph / social sharing -->
-  <meta property="og:title" content="eon games" />
-  <meta property="og:description" content="Free browser games you can play in a tab. No installs, no launchers." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://eongames.co.uk/" />
-  <meta property="og:image" content="https://eongames.co.uk/eon-logo-poster.jpg" />
+  <meta property="og:title" content="eon games" />
+  <meta property="og:description" content="Free 3D games that open straight in your browser. Nothing to install." />
+  <meta property="og:image" content="https://eongames.co.uk/IndexEonGames/home/img/share.jpg" />
   <meta name="twitter:card" content="summary_large_image" />
 
-  <link rel="canonical" href="https://eongames.co.uk/" />
-
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
-
-  <link rel="stylesheet" href="styles.css" />
-  <noscript><style>.reveal{opacity:1 !important;transform:none !important;}</style></noscript>
-
-  <!--
-    ─────────────────────────────────────────────────────────────
-    HOME PAGE LAYER — loaded last so it wins over styles.css.
-    The hero and the game lineup use their own class names
-    (.stage-*, .lineup-*, .friend-*) so nothing in the older
-    stylesheets can fight them. Header, buttons, modals and the
-    comment section keep their original classes and IDs so
-    script.js carries on working untouched.
-    ─────────────────────────────────────────────────────────────
-  -->
-  <style>
-    :root {
-      --void:   #050816;
-      --deep:   #0a1028;
-      --cyan:   #26d0ff;
-      --violet: #7c5cff;
-      --ember:  #ff9f43;
-      --paper:  #eef2ff;
-      --muted:  rgba(238, 242, 255, .66);
-      --hair:   rgba(255, 255, 255, .09);
-
-      --font-display: "Outfit", "Segoe UI", system-ui, sans-serif;
-      --font-body: "Inter", "Segoe UI", system-ui, sans-serif;
-
-      --gap-xs: .4rem;
-      --gap-s:  .75rem;
-      --gap-m:  1.25rem;
-      --gap-l:  2rem;
-      --gap-xl: 2.5rem;
-      --gap-2xl: 4rem;
-
-      --shell: 1200px;
-    }
-
-    /* ───────────────── Typography ───────────────── */
-
-    html { scroll-behavior: smooth; }
-
-    body {
-      font-family: var(--font-body);
-      background: var(--void);
-    }
-
-    h1, h2, h3, .wordmark, .btn {
-      font-family: var(--font-display);
-    }
-
-    /* Anchored sections shouldn't hide under the sticky header. */
-    section[id] { scroll-margin-top: 5rem; }
-
-    .sr-only {
-      position: absolute;
-      width: 1px; height: 1px;
-      padding: 0; margin: -1px;
-      overflow: hidden;
-      clip: rect(0 0 0 0);
-      white-space: nowrap;
-      border: 0;
-    }
-
-    /* ───────────────── Hero: the logo film ─────────────────
-       The animation is the one loud moment on the page.
-       Everything below it stays deliberately quiet.          */
-
-    .stage {
-      position: relative;
-      max-width: var(--shell);
-      margin: 0 auto;
-      padding: clamp(1rem, 3vw, 2rem) clamp(1rem, 4vw, 2rem) var(--gap-l);
-      text-align: center;
-    }
-
-    .stage-film-frame {
-      position: relative;
-      width: 100%;
-      aspect-ratio: 16 / 9;
-      max-height: 52vh;
-      margin: 0 auto;
-      border-radius: 24px;
-      overflow: hidden;
-      background: #04060f;
-      isolation: isolate;
-    }
-
-    .stage-film {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-    }
-
-    /* The film ends on a dark field, so it dissolves into the
-       page instead of sitting in a hard-edged box. */
-    .stage-film-frame::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-      background:
-        linear-gradient(to bottom, transparent 55%, rgba(5, 8, 22, .55) 82%, var(--void) 100%),
-        linear-gradient(to right, var(--void), transparent 14%, transparent 86%, var(--void));
-      z-index: 1;
-    }
-
-    .stage-replay {
-      position: absolute;
-      right: .9rem;
-      bottom: .9rem;
-      z-index: 2;
-      display: none;
-      align-items: center;
-      gap: .45rem;
-      padding: .5rem .85rem;
-      font: 500 .82rem/1 var(--font-body);
-      color: var(--paper);
-      background: rgba(10, 16, 40, .62);
-      border: 1px solid var(--hair);
-      border-radius: 999px;
-      cursor: pointer;
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-      transition: border-color .2s ease, background .2s ease;
-    }
-    .stage-replay[data-ready="true"] { display: inline-flex; }
-    .stage-replay:hover { border-color: rgba(38, 208, 255, .5); background: rgba(10, 16, 40, .85); }
-    .stage-replay svg { width: 13px; height: 13px; flex: none; }
-
-    .stage-copy {
-      max-width: 60ch;
-      margin: clamp(-2.5rem, -4vw, -1rem) auto 0;
-      position: relative;
-      z-index: 2;
-    }
-
-    .stage-copy h1 {
-      margin: 0 0 var(--gap-s);
-      font-size: clamp(2.2rem, 5.2vw, 3.6rem);
-      font-weight: 600;
-      line-height: 1.04;
-      letter-spacing: -.035em;
-      text-wrap: balance;
-      color: var(--paper);
-    }
-
-    .stage-copy h1 em {
-      font-style: normal;
-      background: linear-gradient(90deg, var(--cyan), var(--violet));
-      -webkit-background-clip: text;
-      background-clip: text;
-      color: transparent;
-    }
-
-    .stage-copy p {
-      margin: 0 auto var(--gap-l);
-      max-width: 54ch;
-      font-size: clamp(1rem, 1.6vw, 1.14rem);
-      line-height: 1.6;
-      color: var(--muted);
-    }
-
-    .stage-actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: var(--gap-s);
-      justify-content: center;
-    }
-
-    /* ───────────────── Section frame ───────────────── */
-
-    .shell {
-      max-width: var(--shell);
-      margin: 0 auto;
-      padding: 0 clamp(1rem, 4vw, 2rem);
-    }
-
-    .band { padding-block: var(--gap-2xl); }
-
-    .band-head { margin-bottom: var(--gap-l); }
-
-    /* The lineup follows straight on from the hero, so it needs
-       less air above it than the bands further down the page. */
-    #games { padding-top: var(--gap-l); }
-
-    .band-head h2 {
-      margin: 0 0 var(--gap-xs);
-      font-size: clamp(1.85rem, 4vw, 2.6rem);
-      font-weight: 600;
-      letter-spacing: -.03em;
-      line-height: 1.1;
-      color: var(--paper);
-    }
-
-    .band-head p {
-      margin: 0;
-      max-width: 56ch;
-      color: var(--muted);
-      line-height: 1.6;
-    }
-
-    /* ───────────────── The lineup ─────────────────
-       Rank is carried by size, not by a number badge:
-       Eon Arena takes the full width, the others
-       share a row beneath it.                        */
-
-    .lineup { display: grid; gap: var(--gap-m); }
-
-    .lineup-rest {
-      display: grid;
-      gap: var(--gap-m);
-      grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
-    }
-
-    .title-card {
-      --accent: var(--cyan);
-      position: relative;
-      display: flex;
-      flex-direction: column;
-      min-width: 0;
-      overflow: hidden;
-      border: 1px solid var(--hair);
-      border-radius: 16px;
-      background: linear-gradient(180deg, rgba(255, 255, 255, .035), rgba(255, 255, 255, .012));
-      transition: border-color .25s ease, transform .25s ease, box-shadow .25s ease;
-    }
-
-    .title-card:hover,
-    .title-card:focus-within {
-      border-color: color-mix(in srgb, var(--accent) 45%, transparent);
-      transform: translateY(-3px);
-      box-shadow: 0 18px 40px -22px color-mix(in srgb, var(--accent) 60%, transparent);
-    }
-
-    .title-card:hover .card-cover { transform: scale(1.04); }
-
-    .title-card--feature {
-      border-radius: 22px;
-      flex-direction: row;
-      align-items: stretch;
-    }
-
-    .card-art {
-      position: relative;
-      width: 100%;
-      aspect-ratio: 16 / 9;
-      overflow: hidden;
-      flex: none;
-      background:
-        radial-gradient(circle at 30% 28%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 62%),
-        radial-gradient(circle at 76% 74%, rgba(124, 92, 255, .2), transparent 60%),
-        var(--deep);
-    }
-
-    .title-card--feature .card-art {
-      width: 58%;
-      aspect-ratio: auto;
-      min-height: 340px;
-    }
-
-    .card-cover {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      max-width: none;
-      object-fit: cover;
-      object-position: center;
-      display: block;
-      z-index: 1;
-      transition: opacity .25s ease, transform .5s ease;
-    }
-
-    .card-fallback {
-      position: absolute;
-      inset: 0;
-      display: grid;
-      place-items: center;
-      padding: 1rem;
-      text-align: center;
-      font: 600 1.1rem/1.2 var(--font-display);
-      color: rgba(238, 242, 255, .5);
-      z-index: 0;
-    }
-
-    .card-flag {
-      position: absolute;
-      top: .7rem;
-      left: .7rem;
-      z-index: 2;
-      display: inline-flex;
-      align-items: center;
-      gap: .4rem;
-      padding: .34rem .7rem .34rem .6rem;
-      font: 500 .74rem/1 var(--font-body);
-      color: var(--paper);
-      background: rgba(5, 8, 22, .62);
-      border: 1px solid var(--hair);
-      border-radius: 999px;
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-    }
-
-    .card-flag::before {
-      content: "";
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      background: var(--accent);
-      box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
-    }
-
-    .card-body {
-      display: flex;
-      flex-direction: column;
-      flex: 1;
-      min-width: 0;
-      gap: var(--gap-s);
-      padding: var(--gap-m);
-    }
-
-    .title-card--feature .card-body {
-      justify-content: center;
-      padding: clamp(1.5rem, 3vw, 2.5rem);
-      gap: var(--gap-m);
-    }
-
-    .card-body h3 {
-      margin: 0;
-      font-size: 1.3rem;
-      font-weight: 600;
-      letter-spacing: -.02em;
-      color: var(--paper);
-    }
-
-    .title-card--feature .card-body h3 {
-      font-size: clamp(1.7rem, 3.2vw, 2.3rem);
-      letter-spacing: -.03em;
-      line-height: 1.05;
-    }
-
-    .card-body p {
-      margin: 0;
-      font-size: .94rem;
-      line-height: 1.6;
-      color: var(--muted);
-      max-width: 48ch;
-    }
-
-    .title-card--feature .card-body p { font-size: 1.04rem; }
-
-    .card-tags {
-      list-style: none;
-      margin: 0;
-      padding: 0;
-      display: flex;
-      flex-wrap: wrap;
-      gap: var(--gap-xs);
-    }
-
-    .card-tags li {
-      font-size: .72rem;
-      line-height: 1;
-      padding: .36rem .62rem;
-      border-radius: 999px;
-      border: 1px solid var(--hair);
-      background: rgba(255, 255, 255, .04);
-      color: rgba(238, 242, 255, .78);
-    }
-
-    .card-body .btn {
-      margin-top: auto;
-      align-self: flex-start;
-    }
-
-    .title-card--feature .card-body .btn { margin-top: var(--gap-xs); }
-
-    /* Make the whole card clickable without nesting links. */
-    .card-link::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      z-index: 3;
-    }
-
-    /* ───────────────── Nav: brother platform logos ───────────────── */
-
-    .nav-brothers {
-      display: inline-flex;
-      align-items: center;
-      gap: .45rem;
-    }
-
-    .nav .nav-logo {
-      display: inline-grid;
-      place-items: center;
-      flex: none;
-      width: 28px;
-      height: 28px;
-      padding: 2px;
-      border-radius: 8px;
-      overflow: hidden;
-      background: rgba(5, 8, 22, .55);
-      border: 1px solid var(--hair);
-      transition: border-color .2s ease, transform .2s ease;
-    }
-
-    .nav .nav-logo:hover { border-color: rgba(38, 208, 255, .5); transform: translateY(-1px); }
-
-    .nav .nav-logo img {
-      width: 100%;
-      height: 100%;
-      max-width: none;
-      object-fit: contain;
-      display: block;
-    }
-
-    .nav .nav-logo.is-missing { display: none; }
-
-    /* ───────────────── Brother Game Platforms ───────────────── */
-
-    .friends-grid {
-      display: grid;
-      gap: var(--gap-m);
-      grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
-    }
-
-    .friend-card {
-      --accent: var(--violet);
-      position: relative;
-      display: flex;
-      align-items: center;
-      gap: var(--gap-m);
-      padding: clamp(1.1rem, 2.5vw, 1.5rem);
-      border: 1px solid var(--hair);
-      border-radius: 18px;
-      background:
-        radial-gradient(circle at 0% 0%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 55%),
-        linear-gradient(180deg, rgba(255, 255, 255, .035), rgba(255, 255, 255, .012));
-      color: var(--paper);
-      text-decoration: none;
-      transition: border-color .25s ease, transform .25s ease;
-    }
-
-    .friend-card:hover,
-    .friend-card:focus-visible {
-      border-color: color-mix(in srgb, var(--accent) 50%, transparent);
-      transform: translateY(-2px);
-    }
-
-    /* Logo tile: every logo sits in the same square box and is
-       scaled to fit inside it, so different image sizes and shapes
-       line up neatly. If an image is missing, initials show instead. */
-    .friend-mark {
-      position: relative;
-      flex: none;
-      display: grid;
-      place-items: center;
-      width: 104px;
-      height: 104px;
-      padding: 12px;
-      border-radius: 18px;
-      overflow: hidden;
-      background: rgba(5, 8, 22, .55);
-      border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
-    }
-
-    .friend-mark::before {
-      content: attr(data-initials);
-      position: absolute;
-      inset: 0;
-      display: grid;
-      place-items: center;
-      font: 700 1.5rem/1 var(--font-display);
-      color: var(--accent);
-      z-index: 0;
-    }
-
-    .friend-mark img {
-      position: relative;
-      z-index: 1;
-      width: 100%;
-      height: 100%;
-      max-width: none;
-      object-fit: contain;
-      object-position: center;
-      display: block;
-      background: var(--deep);
-    }
-
-    @media (max-width: 420px) {
-      .friend-mark { width: 84px; height: 84px; padding: 10px; border-radius: 16px; }
-    }
-
-    .friend-text { flex: 1; min-width: 0; }
-
-    .friend-text h3 {
-      margin: 0 0 .2rem;
-      font-size: 1.12rem;
-      font-weight: 600;
-      color: var(--paper);
-    }
-
-    .friend-text > span {
-      font-size: .86rem;
-      color: var(--muted);
-    }
-
-    .friend-arrow {
-      flex: none;
-      width: 20px;
-      height: 20px;
-      color: var(--muted);
-      transition: transform .25s ease, color .25s ease;
-    }
-
-    .friend-card:hover .friend-arrow {
-      transform: translate(2px, -2px);
-      color: var(--accent);
-    }
-
-    /* ───────────────── Community + about ───────────────── */
-
-    .community-layout {
-      display: grid;
-      gap: var(--gap-m);
-      grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
-      align-items: start;
-    }
-
-    .panel {
-      border: 1px solid var(--hair);
-      border-radius: 18px;
-      padding: clamp(1.25rem, 2.5vw, 1.75rem);
-      background: linear-gradient(180deg, rgba(255, 255, 255, .035), rgba(255, 255, 255, .012));
-    }
-
-    .panel h3 {
-      margin: 0 0 var(--gap-m);
-      font-size: 1.1rem;
-      font-weight: 600;
-      color: var(--paper);
-    }
-
-    .panel textarea {
-      width: 100%;
-      min-height: 120px;
-      resize: vertical;
-      margin-bottom: var(--gap-s);
-      padding: .8rem .9rem;
-      font: 400 .95rem/1.55 var(--font-body);
-      color: var(--paper);
-      background: rgba(5, 8, 22, .5);
-      border: 1px solid var(--hair);
-      border-radius: 12px;
-    }
-
-    .panel textarea::placeholder { color: rgba(238, 242, 255, .42); }
-    .panel textarea:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
-
-    /* ───────────────── Footer ───────────────── */
-
-    .footer-inner {
-      display: flex;
-      flex-wrap: wrap;
-      gap: var(--gap-m);
-      align-items: center;
-      justify-content: space-between;
-    }
-
-    .footer-links {
-      display: flex;
-      flex-wrap: wrap;
-      gap: var(--gap-xs) var(--gap-m);
-      margin: 0;
-      padding: 0;
-      list-style: none;
-      font-size: .9rem;
-    }
-
-    .footer-links a {
-      color: var(--muted);
-      text-decoration: none;
-    }
-    .footer-links a:hover { color: var(--paper); }
-
-    .footer-label {
-      color: rgba(238, 242, 255, .45);
-      font-size: .9rem;
-    }
-
-    /* ───────────────── Shared polish ───────────────── */
-
-    a:focus-visible,
-    button:focus-visible,
-    .card-link:focus-visible::after {
-      outline: 2px solid var(--cyan);
-      outline-offset: 3px;
-      border-radius: 6px;
-    }
-
-    .reveal {
-      opacity: 0;
-      transform: translateY(14px);
-      transition: opacity .55s ease, transform .55s ease;
-    }
-    .reveal.is-visible { opacity: 1; transform: none; }
-    .title-card.reveal.is-visible:hover,
-    .title-card.reveal.is-visible:focus-within { transform: translateY(-3px); }
-
-    @media (max-width: 860px) {
-      .title-card--feature { flex-direction: column; }
-      .title-card--feature .card-art {
-        width: 100%;
-        aspect-ratio: 16 / 9;
-        min-height: 0;
-      }
-    }
-
-    @media (max-width: 600px) {
-      :root { --gap-2xl: 3.5rem; --gap-xl: 2.25rem; }
-      .stage-film-frame { border-radius: 18px; max-height: none; }
-      .stage-copy { margin-top: -.5rem; }
-      .footer-inner { justify-content: center; text-align: center; }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      html { scroll-behavior: auto; }
-      .reveal { opacity: 1; transform: none; transition: none; }
-      .title-card, .stage-replay, .card-cover, .friend-card, .friend-arrow, .nav .nav-logo { transition: none; }
-      .title-card:hover, .title-card:focus-within,
-      .title-card.reveal.is-visible:hover,
-      .friend-card:hover { transform: none; }
-      .title-card:hover .card-cover { transform: none; }
-    }
-  </style>
+  <link rel="preload" href="IndexEonGames/home/fonts/unbounded-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="IndexEonGames/home/home.css?v=1" />
+  <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-app-compat.js" defer></script>
+  <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-auth-compat.js" defer></script>
+  <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-firestore-compat.js" defer></script>
+  <script src="IndexEonGames/home/home.js?v=1" defer></script>
 </head>
 <body>
-  <a class="skip-link" href="#games">Skip to games</a>
+  <a class="skip" href="#games">Skip to the games</a>
 
-  <canvas id="starfield" aria-hidden="true"></canvas>
-  <div class="background-glow glow-1" aria-hidden="true"></div>
-  <div class="background-glow glow-2" aria-hidden="true"></div>
-
-  <header class="site-header">
-    <a href="index.html" class="logo-wrap" aria-label="eon games home">
-      <span class="wordmark">eon<span>games</span></span>
-    </a>
-
-    <nav class="nav" aria-label="Main">
-      <a href="#games">Games</a>
-      <span class="nav-brothers">
-        <a class="nav-logo" href="https://mrpocketsgames.com" target="_blank" rel="noopener" aria-label="Mr Pockets Games (opens in a new tab)" title="Mr Pockets Games">
-          <img src="Mrpocketsgames.png" alt="" width="26" height="26" decoding="async" onerror="this.parentNode.classList.add('is-missing');this.remove()" />
-        </a>
-        <a href="#friends">Brother Game Platforms</a>
-        <a class="nav-logo" href="https://moonweave.net" target="_blank" rel="noopener" aria-label="Moonweave (opens in a new tab)" title="Moonweave">
-          <img src="moonweave1.png" alt="" width="26" height="26" decoding="async" onerror="this.parentNode.classList.add('is-missing');this.remove()" />
-        </a>
-      </span>
-      <a href="#community">Community</a>
-      <a href="#about">About</a>
-    </nav>
-
-    <div class="auth-area">
-      <span id="welcome-user" class="welcome-user"></span>
-      <button id="login-btn" class="btn btn-primary" type="button" onclick="openModal()">Log in</button>
-      <button id="logout-btn" class="btn btn-secondary" type="button" onclick="logout()">Log out</button>
+  <!-- ============================== GAMES ============================== -->
+  <div class="stage" id="top" style="--ink:#1c0e22">
+    <div class="stage-art" aria-hidden="true">
+      <picture>
+        <source media="(max-width: 819px)" srcset="IndexEonGames/home/img/eon-underground-m.webp" />
+        <img class="art" src="IndexEonGames/home/img/eon-underground.webp" alt="" width="1920" height="1080" fetchpriority="high" />
+      </picture>
+      <i class="iris"></i>
     </div>
-  </header>
 
-  <main>
-    <!-- ───────────────────────── HERO ───────────────────────── -->
-    <section class="stage">
-      <div class="stage-film-frame">
-        <video
-          id="brandFilm"
-          class="stage-film"
-          poster="eon-logo-poster.jpg"
-          muted
-          playsinline
-          preload="none"
-          aria-label="eon games logo animation"></video>
-
-        <button id="replayFilm" class="stage-replay" type="button">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
-               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M3 12a9 9 0 1 0 3-6.7" />
-            <path d="M3 4v5h5" />
-          </svg>
-          Replay
-        </button>
+    <header class="top">
+      <a class="logo" href="#top"><img src="IndexEonGames/home/img/eon-games.svg" alt="eon games" width="802" height="430" /></a>
+      <button class="menu-btn" type="button" aria-expanded="false" aria-controls="nav">Menu</button>
+      <nav class="nav" id="nav" aria-label="Main">
+        <a href="#games">Games</a>
+        <a href="#brothers">Brother platforms</a>
+        <a href="#comments">Comments</a>
+        <a href="#about">About</a>
+      </nav>
+      <div class="account">
+        <span class="who" id="who" hidden></span>
+        <button class="btn btn-line" id="loginBtn" type="button">Log in</button>
+        <button class="btn btn-line" id="logoutBtn" type="button" hidden>Log out</button>
       </div>
+    </header>
 
-      <div class="stage-copy">
-        <h1>Games that play <em>in a tab</em>.</h1>
-        <p>Five hand-built 3D games. No downloads, no launchers, no catch. Pick one and you're playing in seconds.</p>
-        <div class="stage-actions">
-          <a href="EonArena/Arena.html" class="btn btn-primary">Play Eon Arena</a>
-          <a href="#games" class="btn btn-glass">See all games</a>
+    <main class="select" id="games">
+      <h1 class="pick">Free 3D games. Pick one and it opens right here, with nothing to install.</h1>
+
+      <!-- This page lives beside the games. Its pictures, styles and script are in the IndexEonGames folder. -->
+      <!-- The big panel. home.js fills it from whichever game is picked below. -->
+      <section class="now" id="now" aria-label="Selected game">
+        <h2 class="now-name" id="nowName">Eon Underground</h2>
+        <p class="now-about" id="nowAbout">A crime story in the port city of Harrowmouth. Take on six missions, win street races, run taxi fares, or just drive.</p>
+        <div class="now-go">
+          <a class="btn btn-play" id="nowPlay" href="EonUnderground%203/"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 2.6v14.8a1 1 0 0 0 1.5.9l12-7.4a1 1 0 0 0 0-1.8l-12-7.4A1 1 0 0 0 5 2.6Z" /></svg><span id="nowVerb">Play Eon Underground</span></a>
+          <p class="now-with" id="nowWith">Keyboard, controller or touch</p>
         </div>
-      </div>
-    </section>
+      </section>
 
-    <!-- ───────────────────────── GAMES ───────────────────────── -->
-    <section id="games" class="band">
-      <div class="shell">
-        <div class="band-head">
-          <h2>The lineup</h2>
-          <p>Everything here runs in your browser on desktop, tablet or phone.</p>
-        </div>
+      <!--
+        THE GAMES LIST. Each game is one <li> block. To add a game, copy a whole block and change:
+          href         the game's page or folder
+          data-about   the sentence shown in the big panel
+          data-with    who and what you can play with
+          data-ink     a very dark colour that suits the picture
+          data-art     the big picture in IndexEonGames/home/img (1920 x 1080 .webp). Keep the
+                       "../../IndexEonGames/home/img/" part and change only the name after it, without .webp
+          img src      the small picture (480 x 300 .webp)
+        The first game in the list is the one shown when the page opens.
+      -->
+      <ul class="rail" id="rail">
+        <li><a class="tile" aria-current="true" href="EonUnderground%203/" data-art="../../IndexEonGames/home/img/eon-underground" data-ink="#1c0e22"
+            data-about="A crime story in the port city of Harrowmouth. Take on six missions, win street races, run taxi fares, or just drive."
+            data-with="Keyboard, controller or touch">
+          <img src="IndexEonGames/home/img/eon-underground-s.webp" alt="" width="480" height="300" />
+          <span class="new">New</span>
+          <span class="tile-name">Eon Underground</span>
+          <span class="tile-kind">Open-world crime</span>
+        </a></li>
 
-        <div class="lineup">
+        <li><a class="tile" href="EonCity12/" data-art="../../IndexEonGames/home/img/eon-city" data-ink="#0b0d24"
+            data-about="Steal cars, fly planes, take jobs from the bosses and try to lose the police. The city, the island and the coast are all yours to roam."
+            data-with="Keyboard, controller or touch">
+          <img src="IndexEonGames/home/img/eon-city-s.webp" alt="" width="480" height="300" />
+          <span class="tile-name">Eon City</span>
+          <span class="tile-kind">Open-world crime</span>
+        </a></li>
 
-          <!-- 1 — Eon Arena -->
-          <article class="title-card title-card--feature reveal" style="--accent: #26d0ff;">
-            <div class="card-art">
-              <span class="card-fallback" aria-hidden="true">Eon Arena</span>
-              <img class="card-cover" src="Eon_Images/EonArena1.png" alt="" loading="eager"
-                   decoding="async" width="1280" height="720" onerror="this.remove()" />
-              <span class="card-flag">Playable now</span>
-            </div>
-            <div class="card-body">
-              <h3>Eon Arena</h3>
-              <p>A fast 3D deathmatch. Drop in, grab a weapon and out-shoot everyone else in the arena.</p>
-              <ul class="card-tags">
-                <li>3D shooter</li><li>Multiplayer</li><li>Touch ready</li>
-              </ul>
-              <a href="EonArena/Arena.html" class="btn btn-primary card-link">Play Eon Arena</a>
-            </div>
-          </article>
+        <li><a class="tile" href="EonArena/Arena.html" data-art="../../IndexEonGames/home/img/eon-arena" data-ink="#080c2b"
+            data-about="A fast online shooter. First to 25 frags wins, or team up and hold out against waves of drones."
+            data-with="Online or solo. Keyboard, controller or touch">
+          <img src="IndexEonGames/home/img/eon-arena-s.webp" alt="" width="480" height="300" />
+          <span class="tile-name">Eon Arena</span>
+          <span class="tile-kind">Multiplayer shooter</span>
+        </a></li>
 
-          <div class="lineup-rest">
+        <li><a class="tile" href="EonLeague.html" data-art="../../IndexEonGames/home/img/eon-league" data-ink="#0a1916"
+            data-about="Car football. Boost, jump and blast the ball into the goal against AI bots or players online."
+            data-with="Online or solo. Keyboard, controller or touch">
+          <img src="IndexEonGames/home/img/eon-league-s.webp" alt="" width="480" height="300" />
+          <span class="tile-name">Eon League</span>
+          <span class="tile-kind">Car football</span>
+        </a></li>
 
-            <!-- 2 — Velocity -->
-            <article class="title-card reveal" style="--accent: #7c5cff;">
-              <div class="card-art">
-                <span class="card-fallback" aria-hidden="true">Velocity</span>
-                <img class="card-cover" src="VELOCITY/Velocity.jpg" alt="" loading="lazy"
-                     decoding="async" width="1280" height="720" onerror="this.remove()" />
-                <span class="card-flag">Playable now</span>
-              </div>
-              <div class="card-body">
-                <h3>Velocity</h3>
-                <p>Race through a lost neon city with no traffic laws, and chase your fastest-lap ghost.</p>
-                <ul class="card-tags"><li>Racing</li><li>3D</li><li>Controller ready</li></ul>
-                <a href="VELOCITY/index.html" class="btn btn-glass card-link">Play Velocity</a>
-              </div>
-            </article>
+        <li><a class="tile" href="VELOCITY/index.html" data-art="../../IndexEonGames/home/img/velocity" data-ink="#12072b"
+            data-about="Race through a lost neon city with no traffic laws. Six tracks, a championship, and your own fastest-lap ghost to chase."
+            data-with="Keyboard, controller or touch">
+          <img src="IndexEonGames/home/img/velocity-s.webp" alt="" width="480" height="300" />
+          <span class="tile-name">Velocity</span>
+          <span class="tile-kind">Neon racing</span>
+        </a></li>
 
-            <!-- 3 — Eon Orrery -->
-            <article class="title-card reveal" style="--accent: #ff9f43;">
-              <div class="card-art">
-                <span class="card-fallback" aria-hidden="true">Eon Orrery</span>
-                <img class="card-cover" src="Orrery/Orrery.png" alt="" loading="lazy"
-                     decoding="async" width="1280" height="720" onerror="this.remove()" />
-                <span class="card-flag">Playable now</span>
-              </div>
-              <div class="card-body">
-                <h3>Eon Orrery</h3>
-                <p>Fly the solar system at true scale: real orbits, real distances and stars in their true positions. Explore the planets, their moons and beyond.</p>
-                <ul class="card-tags"><li>Space</li><li>To scale</li><li>Free flight</li></ul>
-                <a href="Orrery/Orrery.html" class="btn btn-glass card-link">Open the Orrery</a>
-              </div>
-            </article>
+        <li><a class="tile" href="Expanse.html" data-art="../../IndexEonGames/home/img/eon-expanse" data-ink="#0c2013"
+            data-about="Explore the island, find all twelve relics, and watch out for Chris."
+            data-with="Online or solo. Keyboard or touch">
+          <img src="IndexEonGames/home/img/eon-expanse-s.webp" alt="" width="480" height="300" />
+          <span class="tile-name">Eon Expanse</span>
+          <span class="tile-kind">Island survival</span>
+        </a></li>
 
-            <!-- 4 — Eon Expanse -->
-            <article class="title-card reveal" style="--accent: #e8b06a;">
-              <div class="card-art">
-                <span class="card-fallback" aria-hidden="true">Eon Expanse</span>
-                <img class="card-cover" src="EonExpanse.png" alt="" loading="lazy"
-                     decoding="async" width="1280" height="720" onerror="this.remove()" />
-                <span class="card-flag">Playable now</span>
-              </div>
-              <div class="card-body">
-                <h3>Eon Expanse</h3>
-                <p>Explore the island, find the relics, and watch out for Chris.</p>
-                <ul class="card-tags"><li>Survival</li><li>Open world</li><li>3D</li></ul>
-                <a href="Expanse.html" class="btn btn-glass card-link">Play Eon Expanse</a>
-              </div>
-            </article>
-
-            <!-- 5 — Eon League -->
-            <article class="title-card reveal" style="--accent: #3ee08f;">
-              <div class="card-art">
-                <span class="card-fallback" aria-hidden="true">Eon League</span>
-                <img class="card-cover" src="EonLeague.png" alt="" loading="lazy"
-                     decoding="async" width="1280" height="720" onerror="this.remove()" />
-                <span class="card-flag">Playable now</span>
-              </div>
-              <div class="card-body">
-                <h3>Eon League</h3>
-                <p>Car football. Boost, jump and blast the ball into the goal against AI bots or players online.</p>
-                <ul class="card-tags"><li>Sports</li><li>3D</li><li>Online play</li></ul>
-                <a href="EonLeague.html" class="btn btn-glass card-link">Play Eon League</a>
-              </div>
-            </article>
-
-            <!-- 5 — Eon City EonCityTitle1.png -->
-            <article class="title-card reveal" style="--accent: #3ee08f;">
-              <div class="card-art">
-                <span class="card-fallback" aria-hidden="true">Eon City</span>
-                <img class="card-cover" src="EonCityTitle1.png alt="" loading="lazy"
-                     decoding="async" width="1280" height="720" onerror="this.remove()" />
-                <span class="card-flag">Playable now</span>
-              </div>
-              <div class="card-body">
-                <h3>Eon City</h3>
-                <p>Streenlife is tough on Eon City, Can you handle the heat?.</p>
-                <ul class="card-tags"><li>Sports</li><li>3D</li><li>Online play</li></ul>
-                <a href="EonUnderground%203/" class="btn btn-glass card-link">Play Eon City/a>
-              </div>
-            </article>
-
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ───────────────────────── FRIENDS ───────────────────────── -->
-    <section id="friends" class="band">
-      <div class="shell">
-        <div class="band-head">
-          <h2>Brother Game Platforms</h2>
-          <p>More free games from platforms we're proud to stand alongside. Go and give them a visit.</p>
-        </div>
-
-        <div class="friends-grid">
-          <a class="friend-card reveal" href="https://mrpocketsgames.com" target="_blank" rel="noopener" style="--accent: #ff9f43;">
-            <span class="friend-mark" data-initials="MP"><img src="Mrpocketsgames.png" alt="" width="200" height="200" loading="lazy" decoding="async" onerror="this.remove()" /></span>
-            <div class="friend-text">
-              <h3>Mr Pockets Games</h3>
-              <span>mrpocketsgames.com</span>
-            </div>
-            <svg class="friend-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M7 17 17 7" /><path d="M8 7h9v9" />
-            </svg>
-            <span class="sr-only">(opens in a new tab)</span>
-          </a>
-
-          <a class="friend-card reveal" href="https://moonweave.net" target="_blank" rel="noopener" style="--accent: #a78bfa;">
-            <span class="friend-mark" data-initials="MW"><img src="moonweave1.png" alt="" width="200" height="200" loading="lazy" decoding="async" onerror="this.remove()" /></span>
-            <div class="friend-text">
-              <h3>Moonweave</h3>
-              <span>moonweave.net</span>
-            </div>
-            <svg class="friend-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M7 17 17 7" /><path d="M8 7h9v9" />
-            </svg>
-            <span class="sr-only">(opens in a new tab)</span>
-          </a>
-        </div>
-      </div>
-    </section>
-
-    <!-- ───────────────────────── COMMUNITY ───────────────────────── -->
-    <section id="community" class="band">
-      <div class="shell">
-        <div class="band-head">
-          <h2>Player comments</h2>
-          <p>Log in to post a comment, and give a thumbs up to the ones you like.</p>
-        </div>
-
-        <div class="community-layout">
-          <div class="panel comment-form-card">
-            <h3>Leave a comment</h3>
-            <form id="commentForm">
-              <label class="sr-only" for="commentText">Your comment</label>
-              <textarea id="commentText" placeholder="Which game should get built next?"></textarea>
-              <button type="submit" class="btn btn-primary full-width">Post comment</button>
-            </form>
-          </div>
-
-          <div class="panel comment-list-card">
-            <h3>Latest comments</h3>
-            <div id="commentList" class="comment-list" aria-live="polite">
-              <p class="comment-text empty-note">Loading comments…</p>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ───────────────────────── ABOUT ───────────────────────── -->
-    <section id="about" class="band">
-      <div class="shell">
-        <div class="band-head">
-          <h2>About eon games</h2>
-          <p>
-            A one-person studio, running since 2021, building games that run entirely in a browser tab. Every title here is free.
-          </p>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <footer class="site-footer">
-    <div class="shell footer-inner">
-      <p>© <span id="year">2026</span> eon games · est. 2021. All rights reserved.</p>
-      <ul class="footer-links" aria-label="Brother game platforms">
-        <li class="footer-label">Brother Game Platforms:</li>
-        <li><a href="https://mrpocketsgames.com" target="_blank" rel="noopener">Mr Pockets Games</a></li>
-        <li><a href="https://moonweave.net" target="_blank" rel="noopener">Moonweave</a></li>
+        <li><a class="tile" href="Orrery/Orrery.html" data-art="../../IndexEonGames/home/img/eon-orrery" data-ink="#07070b" data-verb="Open"
+            data-about="Fly the solar system at true scale, with real orbits, real distances and the stars in their true positions."
+            data-with="Keyboard, controller or touch">
+          <img src="IndexEonGames/home/img/eon-orrery-s.webp" alt="" width="480" height="300" />
+          <span class="tile-name">Eon Orrery</span>
+          <span class="tile-kind">Space flight</span>
+        </a></li>
       </ul>
-    </div>
-  </footer>
-
-  <!-- ───────────────────────── AUTH MODALS ───────────────────────── -->
-  <div id="login-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="login-title">
-    <div class="modal-content auth-modal-card">
-      <button class="close-btn" type="button" onclick="closeModal()" aria-label="Close">&times;</button>
-      <div class="auth-modal-head">
-        <div class="auth-orb" aria-hidden="true"></div>
-        <h2 id="login-title">Welcome back</h2>
-        <p>Log in to post comments and keep your name on the board.</p>
-      </div>
-      <form id="login-form" class="auth-form">
-        <label class="sr-only" for="email">Email</label>
-        <input id="email" type="email" placeholder="Email" autocomplete="email" required />
-        <label class="sr-only" for="password">Password</label>
-        <input id="password" type="password" placeholder="Password" autocomplete="current-password" required />
-        <button type="submit" class="btn btn-primary full-width">Log in</button>
-      </form>
-      <p class="modal-switch">No account yet? <button class="text-btn" type="button" onclick="showSignup()">Create one</button></p>
-    </div>
+    </main>
   </div>
 
-  <div id="signup-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="signup-title">
-    <div class="modal-content auth-modal-card">
-      <button class="close-btn" type="button" onclick="closeSignupModal()" aria-label="Close">&times;</button>
-      <div class="auth-modal-head">
-        <div class="auth-orb" aria-hidden="true"></div>
-        <h2 id="signup-title">Create an account</h2>
-        <p>One account covers comments across the whole site.</p>
-      </div>
-      <form id="signup-form" class="auth-form">
-        <label class="sr-only" for="signup-email">Email</label>
-        <input id="signup-email" type="email" placeholder="Email" autocomplete="email" required />
-        <label class="sr-only" for="signup-password">Password</label>
-        <input id="signup-password" type="password" placeholder="Password (6+ characters)" autocomplete="new-password" minlength="6" required />
-        <button type="submit" class="btn btn-primary full-width">Create account</button>
-      </form>
-      <p class="modal-switch">Already registered? <button class="text-btn" type="button" onclick="switchToLogin()">Log in</button></p>
+  <!-- ==================== BROTHER GAME PLATFORMS ==================== -->
+  <section class="brothers" id="brothers" aria-labelledby="brothersTitle">
+    <div class="brothers-head">
+      <h2 id="brothersTitle">Brother Game Platforms</h2>
+      <p>More free browser games from people we're proud to stand alongside.</p>
     </div>
-  </div>
+    <div class="doors">
+      <a class="door door-moonweave" href="https://moonweave.net" target="_blank" rel="noopener">
+        <span class="door-logo"><img src="IndexEonGames/home/img/moonweave.svg" alt="" width="400" height="400" loading="lazy" /></span>
+        <span class="door-name">Moonweave</span>
+        <span class="door-about">A growing collection of browser games.</span>
+        <span class="door-link">moonweave.net<span class="sr"> (opens in a new tab)</span></span>
+      </a>
+      <a class="door door-pockets" href="https://mrpocketsgames.com" target="_blank" rel="noopener">
+        <span class="door-logo"><img src="IndexEonGames/home/img/mr-pockets-games.webp" alt="" width="640" height="640" loading="lazy" /></span>
+        <span class="door-name">Mr Pockets Games</span>
+        <span class="door-about">Stickman RPGs, ant wars and jet racing.</span>
+        <span class="door-link">mrpocketsgames.com<span class="sr"> (opens in a new tab)</span></span>
+      </a>
+      <a class="door door-bracket" href="https://bracketgames.co.uk" target="_blank" rel="noopener">
+        <span class="door-logo"><img src="IndexEonGames/home/img/bracket-games.webp" alt="" width="640" height="640" loading="lazy" /></span>
+        <span class="door-name">Bracket Games</span>
+        <span class="door-about">Storm chasing, survival and space tycoons.</span>
+        <span class="door-link">bracketgames.co.uk<span class="sr"> (opens in a new tab)</span></span>
+      </a>
+    </div>
+  </section>
 
-  <!-- Firebase (compat) -->
-  <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-auth-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-firestore-compat.js"></script>
-  <script src="script.js"></script>
+  <!-- ============================ COMMENTS ============================ -->
+  <section class="comments" id="comments" aria-labelledby="commentsTitle">
+    <div class="comments-in">
+      <div class="say">
+        <h2 id="commentsTitle">Player comments</h2>
+        <form id="commentForm">
+          <label for="commentText">Beaten a lap time? Got an idea for the next game?</label>
+          <textarea id="commentText" maxlength="1000" rows="4"></textarea>
+          <button class="btn btn-play" id="commentBtn" type="submit">Log in to comment</button>
+          <p class="note" id="commentNote" role="status"></p>
+        </form>
+      </div>
+      <div>
+        <ol class="talk" id="talk" aria-label="Latest comments"></ol>
+        <p class="talk-state" id="talkState">Loading comments…</p>
+        <button class="btn btn-more" id="moreBtn" type="button" hidden>Show more comments</button>
+      </div>
+    </div>
+  </section>
 
-  <script>
-    // Footer year
-    document.getElementById("year").textContent = new Date().getFullYear();
+  <!-- ============================== ABOUT ============================== -->
+  <section class="about" id="about" aria-labelledby="aboutTitle">
+    <div class="about-in">
+      <div class="film">
+        <video id="film" poster="IndexEonGames/home/img/logo-poster.webp" width="1280" height="720" muted playsinline preload="none" data-src="IndexEonGames/home/eon-logo.mp4" aria-label="eon games logo animation"></video>
+        <button class="btn btn-line" id="filmBtn" type="button">Play with sound</button>
+      </div>
+      <div class="about-text">
+        <h2 id="aboutTitle">About eon games</h2>
+        <p>A one-person studio, making games that run entirely in your browser since 2021. Every one of them is free.</p>
+      </div>
+    </div>
+    <footer class="foot">
+      <p>© <span id="year">2026</span> eon games. All rights reserved.</p>
+      <a href="#top">Back to the games</a>
+    </footer>
+  </section>
 
-    // Close modals with Escape
-    document.addEventListener("keydown", function (e) {
-      if (e.key !== "Escape") return;
-      if (typeof closeModal === "function") closeModal();
-      if (typeof closeSignupModal === "function") closeSignupModal();
-    });
-
-    /* ── Logo film ──────────────────────────────────────────────
-       The video weighs 1.5 MB, so it is only fetched when it is
-       actually going to play. Anyone who prefers reduced motion,
-       or whose browser blocks autoplay, gets the poster frame —
-       which is the finished logo, so nothing looks broken.      */
-    (function () {
-      var film = document.getElementById("brandFilm");
-      var replay = document.getElementById("replayFilm");
-      if (!film) return;
-
-      var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-      function showReplay() { if (replay) replay.setAttribute("data-ready", "true"); }
-      function hideReplay() { if (replay) replay.removeAttribute("data-ready"); }
-
-      function play() {
-        var attempt = film.play();
-        if (attempt && typeof attempt.catch === "function") attempt.catch(showReplay);
-      }
-
-      film.addEventListener("ended", showReplay);
-      film.addEventListener("playing", hideReplay);
-
-      if (reduce) { showReplay(); }
-      else {
-        film.src = "eon-logo.mp4";
-        film.load();
-        play();
-      }
-
-      if (replay) {
-        replay.addEventListener("click", function () {
-          if (!film.getAttribute("src")) { film.src = "eon-logo.mp4"; film.load(); }
-          film.currentTime = 0;
-          play();
-        });
-      }
-    })();
-
-    // Reveal cards on scroll (skipped if the visitor prefers reduced motion)
-    (function () {
-      var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      var items = document.querySelectorAll(".reveal");
-      if (reduce || !("IntersectionObserver" in window)) {
-        items.forEach(function (el) { el.classList.add("is-visible"); });
-        return;
-      }
-      var io = new IntersectionObserver(function (entries) {
-        entries.forEach(function (entry) {
-          if (!entry.isIntersecting) return;
-          var el = entry.target;
-          el.classList.add("is-visible");
-          // Clear the stagger once it's shown so hover feels instant.
-          setTimeout(function () { el.style.transitionDelay = ""; }, 800);
-          io.unobserve(el);
-        });
-      }, { rootMargin: "0px 0px -40px 0px", threshold: 0.1 });
-      items.forEach(function (el, i) {
-        el.style.transitionDelay = Math.min(i, 3) * 70 + "ms";
-        io.observe(el);
-      });
-    })();
-  </script>
+  <!-- ============================== LOG IN ============================== -->
+  <dialog class="login" id="login" aria-labelledby="loginTitle">
+    <button class="login-close" type="button" id="loginClose" aria-label="Close">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m4 4 12 12M16 4 4 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" /></svg>
+    </button>
+    <h2 id="loginTitle">Log in</h2>
+    <p id="loginLead">Log in to post comments.</p>
+    <form id="loginForm">
+      <label for="email">Email</label>
+      <input id="email" name="email" type="email" autocomplete="email" required />
+      <label for="password">Password</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" minlength="6" required />
+      <p class="note" id="loginNote" role="alert"></p>
+      <button class="btn btn-play" id="loginGo" type="submit">Log in</button>
+    </form>
+    <p class="login-swap"><span id="swapText">No account yet?</span> <button type="button" id="swapBtn">Create one</button></p>
+  </dialog>
 </body>
 </html>
