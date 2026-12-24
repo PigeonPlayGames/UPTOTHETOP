@@ -1,0 +1,59 @@
+# Eon Underground
+
+An original 3D open-world crime game for Eon Games, set in the fictional British port city of Harrowmouth.
+Plain HTML, CSS and JavaScript modules. No build step, no server code, no Firebase.
+
+## Put it on your site
+
+1. Unzip, then upload the whole `EonUnderground` folder to your GitHub repository, next to `EonCity12`.
+2. Put your `.mp3` files in the `music` folder (names below).
+3. It will be live at `https://eongames.co.uk/EonUnderground/`. Link to it with `href="EonUnderground/"`.
+
+It has to be opened from a website. Double-clicking `index.html` on your computer will not work, because browsers block modules from local files.
+
+If the earlier `EonUndertow` folder is on your site you can delete it. Saved games made there still load in this version.
+
+## Your music
+
+| File | Where it plays |
+| --- | --- |
+| `music/EonUnderground2.mp3` | Title screen, on a loop, fading out as the game starts |
+| `music/EonRadio1.mp3` to `EonRadio4.mp3` | Eon Radio, the first station in every car, in a shuffled order |
+| `music/EonRadioSpeech1.mp3` to `EonRadioSpeech3.mp3` | Between the songs, taking turns |
+
+Capital letters matter on GitHub Pages. The files also work if you put them right beside `index.html`.
+Any file that is missing is skipped. To use other names or add more songs, edit the lists at the top of `js/audio/tracks.js`.
+
+## Where things are
+
+| Folder | What is in it |
+| --- | --- |
+| `js/game.js` | The main loop, and what happens on explosions, arrests, saving |
+| `js/world/` | City plan (`layout.js`), roads, buildings, landmarks, street furniture |
+| `js/entities/` | Player, people, vehicles, traffic, police, weapons, ragdolls |
+| `js/entities/looks.js` | Who wears what, in which colours, and how they walk |
+| `js/entities/person.js` | The character animator |
+| `js/missions/` | `story.js` (the six missions), `side.js` (races, courier, taxi), `world.js` (pickups, lanterns) |
+| `js/render/` | Sky, weather, materials, water, particles, post effects |
+| `js/ui/`, `css/` | HUD, chart, menus, touch controls |
+| `js/audio/` | Sound effects, the radio dial (`radio.js`) and your music (`tracks.js`) |
+| `assets/people/` | `people.bin` (31 characters and their wardrobe) and `moves.bin` (motion capture) |
+| `assets/models/` | `vehicles.glb` |
+| `lib/` | three.js r188, Rapier physics, the meshoptimizer decoder |
+
+## Easy things to change
+
+- Clothes, hair colours and walks: `js/entities/looks.js`
+- Handling, speed and weight of each car: `HANDLING` at the top of `js/entities/vehicle.js`
+- Traffic and crowd numbers, shadows, resolution: `js/core/quality.js`
+- Weapons and prices: `WEAPONS` in `js/entities/weapons.js`
+- Dialogue: `js/missions/story.js`
+- Length of a day: `dayLength` in `js/render/sky.js`
+
+Add `?q=low`, `?q=medium`, `?q=high` or `?q=ultra` to the address to force a graphics level.
+
+## Credits and licences
+
+- Character bodies, clothes, hair and skin are built from the MakeHuman core assets, which are public domain (CC0).
+- The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217. (BVH conversion by Bruce Hahne. Free to use, including commercially.)
+- three.js (MIT), Rapier (Apache 2.0), meshoptimizer (MIT), Big Shoulders Display and Barlow Semi Condensed (SIL Open Font Licence).

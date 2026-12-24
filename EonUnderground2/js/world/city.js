@@ -1,0 +1,125 @@
+// Assembles Harrowmouth: geometry, street furniture, light map, ground queries and colliders.
+import * as THREE from 'three';
+import { Builder, frame } from './builder.js';
+import { buildGround, KERB } from './ground.js';
+import { Architect, populate, within } from './buildings.js';
+import { buildLandmarks, reserveSites, POI } from './landmarks.js';
+import { Props } from './props.js';
+import { blocks, nodes, edges, edgePoint, blockPoint, blockRing, P, terrain, platformAt, PAVE, RB_IN, COAST_X, COAST_Z, HALF_STREET } from './layout.js';
+import { worldMaterial, U, MAP_SIZE, MAP_ORIGIN } from '../render/materials.js';
+import { rng, sat, smooth } from '../core/util.js';
+
+const SX = -790, SZ = -650, SW = 1570, SH = 1130; // extent of the surface map
+export class City {
+  constructor(scene, quality) { this.scene = scene; this.q = quality; this.solids = []; this.parking = []; this.ramps = []; this.lamps = []; this.anim = []; }
+
+  async build(progress) {
+    const b = new Builder(), props = (this.props = new Props(this.scene, this.q)), sites = reserveSites(), R = rng(2024);
+    const arch = (this.arch = new Architect(b, props)); this.sites = sites;
+    await progress('Laying the streets', 0.1); buildGround(b);
+    await progress('Raising the old town', 0.3); const lm = buildLandmarks(arch, props, this.scene, sites); this.anim = lm.anim; this.ramps = lm.ramps; populate(arch, Object.values(sites)); this.solids = arch.solids;
+    await progress('Planting and lighting', 0.55); this.paintSurface(); this.dress(b, arch, props, R);
+    await progress('Baking street light', 0.7); this.paintLight(arch);
+    this.material = worldMaterial(); this.meshes = b.meshes(this.material); for (const m of this.meshes) this.scene.add(m);
+    props.build(); props.buildLeaves(); this.buildBeacons(props); this.index();
+    await progress('Opening the harbour', 0.8);
+  }
+
+  /** Greenery, lamps, bins, parked-car bays. */
+  dress(b, arch, props, R) {
+    const lamp = (x, z, a, warm = 1) => { props.add('lamp', x, terrain(x, z) + KERB, z, a); this.lamps.push([x + Math.sin(a) * 1.9, z + Math.cos(a) * 1.9, 17, warm]); };
+    for (const e of edges) {
+      const n = Math.max(1, Math.round(e.len / 27)); const outer = (s) => (e.line === 'u' ? (e.idx === 0 && s < 0) || (e.idx === 11 && s > 0) : (e.idx === 0 && s < 0));
+      for (let k = 0; k < n; k++) for (const s of e.main ? [-1, 1] : [k % 2 ? 1 : -1]) { const t = (k + 0.5) / n, p = edgePoint(e, t, s * (e.half + 0.55)), c = edgePoint(e, t, 0); lamp(p[0], p[1], Math.atan2(c[0] - p[0], c[1] - p[1]), e.idx === 9 && e.line === 'v' ? 2 : 1); }
+      const at = (t, s, off) => { const p = edgePoint(e, t, s * (e.half + off)), c = edgePoint(e, t, 0); return [p[0], terrain(...p) + KERB, p[1], Math.atan2(c[0] - p[0], c[1] - p[1])]; };
+      for (const s of [-1, 1]) {
+        for (let d = 12; d < e.len - 12; d += R.range(16, 38)) { const [x, y, z, a] = at(d / e.len, s, 0.7), r = R(); if (r < 0.3) props.add('bin', x, y, z, a); else if (r < 0.36) props.add('kiosk', x, y, z, a); else if (r < 0.42) props.add('postbox', x, y, z, a); else if (r < 0.52 && e.main) for (let k = 0; k < 4; k++) { const q = at((d + k * 1.6) / e.len, s, 0.35); props.add('bollard', q[0], q[1], q[2], 0); } }
+        if (!outer(s) && e.main && e.idx !== 9) for (let d = 14; d < e.len - 10; d += 21) { const [x, y, z] = at(d / e.len, s, 1.1); if (R.chance(0.6)) props.tree(b, x, y, z, R.range(0.75, 0.95), R); }
+        if (!e.main) for (let d = 13; d < e.len - 13; d += 6.4) if (R.chance(0.34)) { const p = edgePoint(e, d / e.len, s * (e.half - 1.05)), q = edgePoint(e, d / e.len + 0.01, s * (e.half - 1.05)); const dir = s > 0 === (e.line === 'u') ? 1 : -1; /* parked facing the flow, British side */ this.parking.push({ x: p[0], z: p[1], a: Math.atan2((q[0] - p[0]) * dir, (q[1] - p[1]) * dir), e }); }
+      }
+    }
+    for (const n of nodes) { if (!n.signal) continue; n.lights = []; for (const [arm, ox, oz, a] of [['n', 1, -1, Math.PI], ['s', -1, 1, 0], ['e', 1, 1, Math.PI / 2], ['w', -1, -1, -Math.PI / 2]]) { if (!n[arm]) continue; const hu = 8.4, hv = 8.4; const px = n.x + ox * (arm === 'n' || arm === 's' ? hu : 14.5), pz = n.z + oz * (arm === 'e' || arm === 'w' ? hv : 14.5); const it = props.add('signal', px, terrain(px, pz) + KERB, pz, a, { node: n, arm }); n.lights.push(it); } }
+    for (const n of nodes) if (n.rb) { props.tree(b, n.x + 2, n.y + 0.7, n.z + 1, 1.25, R); props.tree(b, n.x - 2.4, n.y + 0.7, n.z - 1.6, 1.05, R); }
+    // block interiors
+    const clear = (bl, x, z, m) => !(bl.placed || []).some((p) => { const c = Math.cos(p.a), s = Math.sin(p.a), dx = x - p.x, dz = z - p.z; return Math.abs(dx * c - dz * s) < p.w / 2 + m && Math.abs(dx * s + dz * c) < p.d / 2 + m; }) && within(bl, x, z, PAVE + 1);
+    for (const bl of blocks) {
+      const T = bl.type, n = { T: 12, V: 26, F: 34, S: 3, O: 9, H: 5, I: 5, W: 3 }[T] || 0;
+      for (let i = 0; i < n * bl.w * bl.h; i++) { const p = blockPoint(bl, R(), R(), PAVE + 1.5); if (clear(bl, p[0], p[1], 1.8)) props.tree(b, p[0], terrain(...p) + KERB, p[1], R.range(0.7, 1.35), R, R.pick([[1, 1, 1], [1.12, 1, 0.75], [0.8, 0.95, 0.85]])); }
+      if (T === 'W' || T === 'I' || T === 'D') for (let i = 0; i < 26; i++) { const p = blockPoint(bl, R(), R(), PAVE + 1); if (!clear(bl, p[0], p[1], 0.9)) continue; const k = R.pick(['crate', 'pallet', 'barrel', 'crate', 'cone']); for (let j = 0; j < R.int(1, 3); j++) props.add(k, p[0] + R.range(-1.4, 1.4), terrain(...p) + KERB, p[1] + R.range(-1.4, 1.4), R() * 6); }
+      if (T === 'V') for (let i = 0; i < 90 * bl.h; i++) { const t = i / (90 * bl.h), ring = this.ringCache || null; void ring; void t; }
+      if (T === 'F' || T === 'O') for (let i = 0; i < 6 * bl.w * bl.h; i++) { const p = blockPoint(bl, R(), R(), PAVE + 2); if (clear(bl, p[0], p[1], 1.2)) props.add('bench', p[0], terrain(...p) + KERB, p[1], R() * 6); }
+    }
+    for (let i = 0; i < 420; i++) { const x = R.range(-900, 740), z = -640 - Math.pow(R(), 1.4) * 460; props.tree(b, x, terrain(x, z), z, R.range(1.1, 2.2), R, [0.85, 0.92, 0.8]); }
+    for (let i = 0; i < 90; i++) { const x = R.range(-860, -738), z = R.range(-600, 380); if (terrain(x, z) > 2) props.tree(b, x, terrain(x, z), z, R.range(0.9, 1.5), R, [0.95, 0.95, 0.8]); }
+    for (let x = -735; x < 400; x += 24) { if ((x > -396 && x < -364) || (x > 222 && x < 242)) continue; props.add('globe', x, terrain(x, 458) + KERB, 459.4, 0); this.lamps.push([x, 459.4, 15, 1]); if (Math.floor(x / 24) % 2) props.add('bench', x + 8, terrain(x, 458) + KERB, 457.6, 0); }
+    for (let x = 436; x < 744; x += 32) for (const z of [470, 511, 547, 583, 620]) { props.add('lamp', x + (z % 2) * 3, 3.33, z, Math.PI); this.lamps.push([x + (z % 2) * 3, z - 1.9, 25, 1]); }
+    for (let z = 474; z < 600; z += 14) this.lamps.push([-380, z, 16, 1]); for (let zz = 472; zz < 700; zz += 24) this.lamps.push([233, zz, 15, 1]);
+    for (let i = 0; i < 9; i++) this.lamps.push([-405 + (i % 3) * 25, 612 + Math.floor(i / 3) * 24, 18, 1.2]);
+    const gy = POI.garageYard; for (const [dx, dz] of [[0, 0], [6, -4], [-5, 5]]) this.lamps.push([gy.x + dx, gy.z + dz, 16, 0.9]);
+    const mk = POI.market; for (let k = 0; k < 10; k++) { const a = (k / 10) * 6.283, x = mk.x - 11 + Math.cos(a) * 32, z = mk.z - 2 + Math.sin(a) * 15; props.add('globe', x, terrain(x, z) + KERB, z, a); this.lamps.push([x, z, 17, 1.1]); }
+  }
+
+  /** Half-metre raster telling tyres and feet where the carriageway is. */
+  paintSurface() {
+    const k = (this.sk = this.q.low ? 1 : 2), c = document.createElement('canvas'); c.width = SW * k; c.height = SH * k; const g = c.getContext('2d', { willReadFrequently: true });
+    g.fillStyle = '#000'; g.fillRect(0, 0, c.width, c.height); g.setTransform(k, 0, 0, k, -SX * k, -SZ * k); g.fillStyle = '#fff'; g.strokeStyle = '#fff'; g.lineWidth = 0.3;
+    for (const e of edges) { g.beginPath(); for (let i = 0; i <= 16; i++) g.lineTo(...edgePoint(e, i / 16, -e.half)); for (let i = 16; i >= 0; i--) g.lineTo(...edgePoint(e, i / 16, e.half)); g.closePath(); g.fill(); g.stroke(); }
+    for (const n of nodes) { g.beginPath(); n.ring.forEach((p) => g.lineTo(...p)); g.closePath(); g.fill(); g.stroke(); }
+    const d = g.getImageData(0, 0, c.width, c.height).data, out = (this.surf = new Uint8Array(c.width * c.height)); for (let i = 0; i < out.length; i++) out[i] = d[i * 4]; this.sw = c.width; this.shh = c.height; c.width = 1;
+  }
+  /** 0 on pavement or grass, 1 on the road. */
+  road(x, z) { const px = (x - SX) * this.sk, pz = (z - SZ) * this.sk, i = px | 0, j = pz | 0; if (i < 0 || j < 0 || i >= this.sw - 1 || j >= this.shh - 1) return 0; const fx = px - i, fz = pz - j, o = j * this.sw + i, s = this.surf; return ((s[o] * (1 - fx) + s[o + 1] * fx) * (1 - fz) + (s[o + this.sw] * (1 - fx) + s[o + this.sw + 1] * fx) * fz) / 255; }
+
+  /** Bare land without piers, for the physics terrain. */
+  groundNatural(x, z) { return terrain(x, z) + KERB * (1 - this.road(x, z)); }
+  /** Height of whatever you would stand on at (x, z). */
+  ground(x, z) {
+    let h = terrain(x, z) + KERB * (1 - this.road(x, z)); const p = platformAt(x, z); if (p > h) h = p;
+    for (const n of this.rbs) { const d = Math.hypot(x - n.x, z - n.z); if (d < RB_IN) h = Math.max(h, terrain(x, z) + (d > RB_IN - 1.4 ? 0.24 : 0.26 + 0.5 * sat((RB_IN - 1.4 - d) / 5))); }
+    for (const r of this.ramps) { const dx = x - r.x, dz = z - r.z; if (dx * dx + dz * dz > 200) continue; const c = Math.cos(r.a), s = Math.sin(r.a), lx = dx * c - dz * s, lz = dx * s + dz * c; if (Math.abs(lx) < r.w / 2 && Math.abs(lz) < r.l / 2) h = Math.max(h, r.y + ((lz + r.l / 2) / r.l) * r.h); }
+    return h;
+  }
+  normal(x, z, out) { const e = 0.6, a = this.ground(x - e, z) - this.ground(x + e, z), c = this.ground(x, z - e) - this.ground(x, z + e); return out.set(a, 2 * e, c).normalize(); }
+  /** What tyres and shoes are touching. */
+  surface(x, z) { if (z > COAST_Z || x > COAST_X) { const p = platformAt(x, z); return p > 0 ? (x < -300 || (x > 50 && x < 70) ? 'wood' : 'road') : terrain(x, z) > 0.1 ? 'sand' : 'water'; } if (this.road(x, z) > 0.5) return 'road'; if (z > 447) return 'pave'; const bl = blocks.find((b) => 'PTVFK'.includes(b.type) && within(b, x, z)); return bl || z < -615 || x < -712 ? 'grass' : 'pave'; }
+
+  paintLight(arch) {
+    const S = this.q.low ? 1024 : 2048, k = S / MAP_SIZE, mk = () => { const c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d'); g.setTransform(k, 0, 0, k, -MAP_ORIGIN[0] * k, -MAP_ORIGIN[1] * k); return [c, g]; };
+    const [c, g] = mk(); g.fillStyle = '#000'; g.fillRect(-4000, -4000, 8000, 8000); g.globalCompositeOperation = 'lighter';
+    const pool = (x, z, r, col, a = 1) => { const q = g.createRadialGradient(x, z, 0, x, z, r); q.addColorStop(0, `rgba(${col},${a})`); q.addColorStop(0.25, `rgba(${col},${a * 0.62})`); q.addColorStop(0.6, `rgba(${col},${a * 0.2})`); q.addColorStop(1, `rgba(${col},0)`); g.fillStyle = q; g.fillRect(x - r, z - r, r * 2, r * 2); };
+    for (const [x, z, r, w] of this.lamps) pool(x, z, r, w === 2 ? '255,214,160' : '255,176,98', Math.min(1, w) * 0.92);
+    const R = rng(8); const shopsAt = new Set('SMH'); for (const bl of blocks) if (shopsAt.has(bl.type)) for (const p of bl.placed || []) { const fx = p.x + Math.sin(p.a) * (p.d / 2 + 2), fz = p.z + Math.cos(p.a) * (p.d / 2 + 2); pool(fx, fz, 9, R.pick(['255,205,140', '255,190,120', '120,220,255', '255,110,140', '255,225,170', '120,255,200']), 0.5); }
+    this.lightCanvas = c; const t = new THREE.CanvasTexture(c); t.flipY = false; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.colorSpace = THREE.NoColorSpace; U.uLightMap.value = t;
+    const [c2, h] = mk(); h.fillStyle = '#fff'; h.fillRect(-4000, -4000, 8000, 8000); h.fillStyle = '#4a4a4a'; for (const [x, z, a, w, d] of arch.footprints) { h.save(); h.translate(x, z); h.rotate(-a); h.fillRect(-w / 2 - 0.4, -d / 2 - 0.4, w + 0.8, d + 0.8); h.restore(); } h.fillStyle = 'rgba(70,75,60,.5)'; for (const tr of this.props.trees) { h.beginPath(); h.arc(tr.x, tr.z, tr.r * 6, 0, 7); h.fill(); }
+    const small = document.createElement('canvas'); small.width = small.height = S / 2; const sg = small.getContext('2d'); sg.imageSmoothingQuality = 'high'; sg.drawImage(c2, 0, 0, S / 2, S / 2); const s2 = document.createElement('canvas'); s2.width = s2.height = S / 2; const q2 = s2.getContext('2d'); q2.globalAlpha = 1; q2.drawImage(small, 0, 0); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]]) { q2.globalAlpha = 0.2; q2.drawImage(small, dx * 1.6, dy * 1.6); }
+    const ao = new THREE.CanvasTexture(s2); ao.flipY = false; ao.colorSpace = THREE.NoColorSpace; U.uAoMap.value = ao;
+  }
+  buildBeacons(props) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(props.beacons.flat(), 3)); this.beaconMat = new THREE.PointsMaterial({ color: 0xff2a1a, size: 2.4, sizeAttenuation: true, transparent: true, depthWrite: false }); this.beaconMat.color.multiplyScalar(4); this.scene.add(new THREE.Points(g, this.beaconMat)); }
+
+  /** 2D grid over all solid footprints for fast character collision and line of sight. */
+  index() { this.rbs = nodes.filter((n) => n.rb); this.sgrid = new Map(); this.solids.forEach((s) => { const r = Math.hypot(s.hx, s.hz); s.cos = Math.cos(s.a); s.sin = Math.sin(s.a); for (let i = Math.floor((s.x - r) / 24); i <= Math.floor((s.x + r) / 24); i++) for (let j = Math.floor((s.z - r) / 24); j <= Math.floor((s.z + r) / 24); j++) { const k = i * 1000 + j; if (!this.sgrid.has(k)) this.sgrid.set(k, []); this.sgrid.get(k).push(s); } }); this.tgrid = new Map(); for (const t of this.props.trees) { const k = Math.floor(t.x / 24) * 1000 + Math.floor(t.z / 24); if (!this.tgrid.has(k)) this.tgrid.set(k, []); this.tgrid.get(k).push(t); } }
+  solidsNear(x, z) { return this.sgrid.get(Math.floor(x / 24) * 1000 + Math.floor(z / 24)) || []; }
+  /** Push a circle out of walls. Returns true if it touched something. */
+  resolveCircle(p, r, y, h = 1.7) {
+    let hit = false;
+    for (const s of this.solidsNear(p.x, p.z)) { if (y > s.y1 - 0.35 || y + h < s.y0) continue; const dx = p.x - s.x, dz = p.z - s.z, lx = dx * s.cos - dz * s.sin, lz = dx * s.sin + dz * s.cos, cx = Math.max(-s.hx, Math.min(s.hx, lx)), cz = Math.max(-s.hz, Math.min(s.hz, lz)); let nx = lx - cx, nz = lz - cz; const d = Math.hypot(nx, nz); if (d >= r) continue; let push;
+      if (d > 1e-5) { nx /= d; nz /= d; push = r - d; } else { const px = s.hx - Math.abs(lx), pz = s.hz - Math.abs(lz); if (px < pz) { nx = Math.sign(lx) || 1; nz = 0; push = px + r; } else { nx = 0; nz = Math.sign(lz) || 1; push = pz + r; } }
+      p.x += (nx * s.cos + nz * s.sin) * push; p.z += (-nx * s.sin + nz * s.cos) * push; hit = true; }
+    const gx = Math.floor(p.x / 24), gz = Math.floor(p.z / 24), l = this.tgrid.get(gx * 1000 + gz); if (l) for (const t of l) { const dx = p.x - t.x, dz = p.z - t.z, d = Math.hypot(dx, dz), m = r + t.r * 0.7; if (d < m && d > 1e-4) { p.x += (dx / d) * (m - d); p.z += (dz / d) * (m - d); hit = true; } }
+    return hit;
+  }
+  /** Distance along a ray to the first building or the ground, or Infinity. */
+  raycast(o, d, max) {
+    let best = max; const cells = new Set(), step = 10; for (let t = 0; t <= max; t += step) { const x = o.x + d.x * t, z = o.z + d.z * t; for (const ox of [-6, 6]) for (const oz of [-6, 6]) cells.add(Math.floor((x + ox) / 24) * 1000 + Math.floor((z + oz) / 24)); }
+    const seen = new Set(); let nrm = null;
+    for (const c of cells) for (const s of this.sgrid.get(c) || []) { if (seen.has(s)) continue; seen.add(s); const dx = o.x - s.x, dz = o.z - s.z, ox = dx * s.cos - dz * s.sin, oz = dx * s.sin + dz * s.cos, vx = d.x * s.cos - d.z * s.sin, vz = d.x * s.sin + d.z * s.cos; let t0 = 0, t1 = best, ax = -1, ok = true;
+      for (const [p, v, lo, hi, i] of [[ox, vx, -s.hx, s.hx, 0], [o.y, d.y, s.y0, s.y1, 1], [oz, vz, -s.hz, s.hz, 2]]) { if (Math.abs(v) < 1e-7) { if (p < lo || p > hi) { ok = false; break; } continue; } let a = (lo - p) / v, b = (hi - p) / v; if (a > b) [a, b] = [b, a]; if (a > t0) { t0 = a; ax = i; } if (b < t1) t1 = b; if (t0 > t1) { ok = false; break; } }
+      if (ok && t0 < best && t0 > 0) { best = t0; nrm = ax === 1 ? [0, -Math.sign(d.y), 0] : ax === 0 ? [-Math.sign(vx) * s.cos, 0, Math.sign(vx) * s.sin] : [-Math.sign(vz) * s.sin, 0, -Math.sign(vz) * s.cos]; } }
+    for (let t = 1.5, pt = 0; t < best; pt = t, t += 1.5 + t * 0.02) { const y = o.y + d.y * t; if (y < 90 && y < this.ground(o.x + d.x * t, o.z + d.z * t)) { let a = pt, b = t; for (let k = 0; k < 6; k++) { const m = (a + b) / 2; if (o.y + d.y * m < this.ground(o.x + d.x * m, o.z + d.z * m)) b = m; else a = m; } best = b; nrm = [0, 1, 0]; break; } }
+    this.hitNormal = nrm; return best;
+  }
+  clearLine(a, b) { const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, l = Math.hypot(dx, dy, dz); if (l < 0.5) return true; return this.raycast(a, { x: dx / l, y: dy / l, z: dz / l }, l) >= l - 0.4; }
+
+  update(dt, cam, night) { for (const f of this.anim) f(dt, night); this.props.update(dt, cam, night); this.bt = (this.bt || 0) + dt; this.beaconMat.opacity = (0.35 + 0.65 * night) * (0.4 + 0.6 * smooth(0.2, 0.8, Math.sin(this.bt * 2.4) * 0.5 + 0.5)); }
+}
+export { POI };
