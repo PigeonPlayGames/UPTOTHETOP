@@ -1,0 +1,14 @@
+{
+  "name": "eon games",
+  "short_name": "eon games",
+  "description": "Free 3D games that open straight in your browser.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "browser",
+  "background_color": "#0c0a18",
+  "theme_color": "#1c0e22",
+  "icons": [
+    { "src": "img/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "img/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
