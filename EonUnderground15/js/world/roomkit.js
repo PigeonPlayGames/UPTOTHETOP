@@ -1,0 +1,75 @@
+// Builds the inside of one building: a mesh in the building's own frame with its lighting worked out once per corner,
+// the solid shapes for collisions, and notes on where people stand, sit and serve.
+import * as THREE from 'three';
+import { RL } from './roomart.js';
+import { rng, clamp } from '../core/util.js';
+
+const cache = new Map();
+export const col = (h) => { if (Array.isArray(h)) return h; let c = cache.get(h); if (!c) { const t = new THREE.Color(h); cache.set(h, (c = [t.r, t.g, t.b])); } return c; };
+/** Finish: sheet, colour, shine 0-1, metres per repeat, glow 0-1, or one cell of a sheet of n x n pictures. */
+export const M = (l, c = '#ffffff', g = 0.1, t = 1, e = 0) => ({ l: RL[l], c: col(c), g, t, e });
+export const cell = (l, n, k, e = 0, g = 0.25) => ({ l: RL[l], c: [1, 1, 1], g, n, k, e });
+
+export class RoomKit {
+  constructor(site) { this.site = site; this.R = rng(site.id * 7919 + 13); this.P = []; this.N = []; this.U = []; this.C = []; this.T = []; this.I = []; this.grid = []; this.n = 0; this.fr = { x: 0, z: 0, a: 0, c: 1, s: 0 }; this.solids = []; this.lamps = []; this.glows = []; this.spots = []; this.seats = []; this.loose = []; this.windows = []; this.amb = 0.2; this.h = site.room.h; }
+  /** Work in a frame turned by a about the point x, z: local +z faces the way the thing faces. */
+  at(x, z, a, fn) { const f = this.fr, X = f.x + x * f.c + z * f.s, Z = f.z - x * f.s + z * f.c; this.fr = { x: X, z: Z, a: f.a + a, c: Math.cos(f.a + a), s: Math.sin(f.a + a) }; fn(); this.fr = f; return this; }
+  pt(x, z) { const f = this.fr; return [f.x + x * f.c + z * f.s, f.z - x * f.s + z * f.c]; }
+  vert(x, y, z, nx, ny, nz, u, v, m, grid) { const f = this.fr; this.P.push(f.x + x * f.c + z * f.s, y, f.z - x * f.s + z * f.c); this.N.push(nx * f.c + nz * f.s, ny, -nx * f.s + nz * f.c); if (m.n) { u = (m.k % m.n + clamp(u, 0.004, 0.996)) / m.n; v = (m.n - 1 - Math.floor(m.k / m.n) + clamp(v, 0.004, 0.996)) / m.n; } this.U.push(u, v); this.C.push(m.c[0] * 255, m.c[1] * 255, m.c[2] * 255, m.g * 255); this.T.push(m.l, m.e * 255, 0, 0); if (grid) this.grid.push(this.n); return this.n++; }
+  /** Four corners anticlockwise from the bottom left as seen from the front. */
+  quad(a, b, c, d, n, m, uv) { const [u0, v0, u1, v1] = uv || [0, 0, 1, 1], i = this.vert(...a, ...n, u0, v0, m), j = this.vert(...b, ...n, u1, v0, m), k = this.vert(...c, ...n, u1, v1, m), l = this.vert(...d, ...n, u0, v1, m); this.I.push(i, j, k, i, k, l); return this; }
+  /** faces: any of f b l r t u. m may be one finish or { f, t, s, ... } by face. */
+  box(x0, y0, z0, x1, y1, z1, m, faces = 'fblrt') {
+    const g = (k) => (typeof m.l === 'number' ? m : m[k] || m.s || m.f), uv = (q, a, b, c, d) => (q.n ? null : [a / q.t, b / q.t, c / q.t, d / q.t]);
+    for (const k of faces) { const q = g(k); if (k === 'f') this.quad([x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], [0, 0, 1], q, uv(q, x0, y0, x1, y1)); else if (k === 'b') this.quad([x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0], [0, 0, -1], q, uv(q, x0, y0, x1, y1)); else if (k === 'l') this.quad([x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0], [-1, 0, 0], q, uv(q, z0, y0, z1, y1)); else if (k === 'r') this.quad([x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [1, 0, 0], q, uv(q, z0, y0, z1, y1)); else if (k === 't') this.quad([x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0], [0, 1, 0], q, uv(q, x0, z0, x1, z1)); else this.quad([x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], [0, -1, 0], q, uv(q, x0, z0, x1, z1)); }
+    return this;
+  }
+  cyl(x, y0, z, r0, r1, h, m, seg = 10, top = true, turns = 1) { for (let k = 0; k < seg; k++) { const a = (k / seg) * 6.2832, b = ((k + 1) / seg) * 6.2832, q = (t, r, y) => [x + Math.cos(t) * r, y, z + Math.sin(t) * r]; const i = [[b, r0, y0, 0], [a, r0, y0, 0], [a, r1, y0 + h, 1], [b, r1, y0 + h, 1]].map(([t, r, y, v], j) => this.vert(...q(t, r, y), Math.cos(t), (r0 - r1) / h, Math.sin(t), (((j === 0 || j === 3 ? k + 1 : k) / seg) * turns) % 1.0001, m.n ? v : (y / (m.t || 1)), m)); this.I.push(i[0], i[1], i[2], i[0], i[2], i[3]); if (top && r1 > 0.004) { const w = [[x, y0 + h, z], q(b, r1, y0 + h), q(a, r1, y0 + h)].map((p) => this.vert(...p, 0, 1, 0, 0.5, 0.5, m)); this.I.push(...w); } } return this; }
+  ball(x, y, z, r, m, sy = 1, seg = 7) { for (let j = 0; j < 4; j++) for (let k = 0; k < seg; k++) { const f = (t, p) => { const c = Math.sin(p), n = [Math.cos(t) * c, Math.cos(p), Math.sin(t) * c]; return this.vert(x + n[0] * r, y + n[1] * r * sy, z + n[2] * r, ...n, 0.5, 0.5, m); }, t0 = (k / seg) * 6.2832, t1 = ((k + 1) / seg) * 6.2832, p0 = (j / 4) * Math.PI, p1 = ((j + 1) / 4) * Math.PI; const a = f(t0, p0), b = f(t1, p0), c = f(t1, p1), d = f(t0, p1); this.I.push(a, b, c, a, c, d); } return this; }
+  /** A small round thing for things there are hundreds of: flower heads, fruit. */
+  bud(x, y, z, r, m, sy = 0.9) { const o = this.vert(x, y + r * sy, z, 0, 1, 0, 0.5, 0.5, m), u = this.vert(x, y - r * sy, z, 0, -1, 0, 0.5, 0.5, m), id = []; for (let k = 0; k < 5; k++) { const a = k * 1.2566, c = Math.cos(a), s = Math.sin(a); id.push(this.vert(x + c * r, y, z + s * r, c, 0.25, s, 0.5, 0.5, m)); } for (let k = 0; k < 5; k++) { const a = id[k], b = id[(k + 1) % 5]; this.I.push(o, b, a, u, a, b); } return this; }
+  /** A large surface cut into squares so that light and shade can fall across it. dir: up, down, or the way a wall faces. */
+  sheet(x0, a0, x1, a1, at, dir, m, step = 0.5) {
+    const nx = Math.max(1, Math.ceil(Math.abs(x1 - x0) / step)), ny = Math.max(1, Math.ceil(Math.abs(a1 - a0) / step)), id = []; const D = { up: [0, 1, 0], down: [0, -1, 0], '+z': [0, 0, 1], '-z': [0, 0, -1], '+x': [1, 0, 0], '-x': [-1, 0, 0] }[dir];
+    for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) { const u = x0 + ((x1 - x0) * i) / nx, v = a0 + ((a1 - a0) * j) / ny, p = dir === 'up' || dir === 'down' ? [u, at, v] : dir[1] === 'z' ? [u, v, at] : [at, v, u]; id.push(this.vert(...p, ...D, u / m.t, v / m.t, m, true)); }
+    const flip = dir === 'up' || dir === '-z' || dir === '+x'; for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = id[j * (nx + 1) + i], b = id[j * (nx + 1) + i + 1], c = id[(j + 1) * (nx + 1) + i + 1], d = id[(j + 1) * (nx + 1) + i]; if (flip) this.I.push(a, c, b, a, d, c); else this.I.push(a, b, c, a, c, d); }
+  }
+  /** Solid for collisions, bullets and shadows. */
+  solid(x0, z0, x1, z1, h, y0 = 0, kind = 'furniture') { const [x, z] = this.pt((x0 + x1) / 2, (z0 + z1) / 2); this.solids.push({ x, z, a: this.fr.a, hx: Math.abs(x1 - x0) / 2, hz: Math.abs(z1 - z0) / 2, y0, y1: h, kind }); return this; }
+  lamp(x, y, z, p = 1, c = null) { const [a, b] = this.pt(x, z); this.lamps.push({ x: a, y, z: b, p, c }); return this; }
+  spot(kind, x, z, a = 0, o = {}) { const [px, pz] = this.pt(x, z); const s = { kind, x: px, z: pz, a: this.fr.a + a, ...o }; this.spots.push(s); return s; }
+  seat(x, z, a = 0, y = 0.46) { const [px, pz] = this.pt(x, z); this.seats.push({ x: px, z: pz, a: this.fr.a + a, y }); }
+
+  // ---- shell -------------------------------------------------------------------------------------------
+  /** Inner wall between two rooms, a hand's breadth thick, with doorways [[from, to], ...] along it. axis 'x' runs along x at z = at. */
+  wall(axis, at, a0, a1, h, ma, mb, gaps = [], trim = null) {
+    const t = 0.055, H = 2.08, run = (p, q, y0, y1, solid) => { if (q - p < 0.02) return; if (axis === 'x') { this.sheet(p, y0, q, y1, at + t, '+z', ma); this.sheet(p, y0, q, y1, at - t, '-z', mb); if (solid) this.solid(p, at - t, q, at + t, h); } else { this.sheet(p, y0, q, y1, at + t, '+x', ma); this.sheet(p, y0, q, y1, at - t, '-x', mb); if (solid) this.solid(at - t, p, at + t, q, h); } }; let p = a0;
+    const tm = trim || M('white', '#e9e5da', 0.3); for (const [g0, g1] of [...gaps].sort((x, y) => x[0] - y[0])) { run(p, g0, 0, h, true); run(g0, g1, H, h, false); this.solid(...(axis === 'x' ? [g0, at - t, g1, at + t] : [at - t, g0, at + t, g1]), h, H); const w = 0.07, o = t + 0.015; if (axis === 'x') { this.box(g0 - w, 0, at - o, g0, H + w, at + o, tm); this.box(g1, 0, at - o, g1 + w, H + w, at + o, tm); this.box(g0, H, at - o, g1, H + w, at + o, tm, 'fbu'); } else { this.box(at - o, 0, g0 - w, at + o, H + w, g0, tm); this.box(at - o, 0, g1, at + o, H + w, g1 + w, tm); this.box(at - o, H, g0, at + o, H + w, g1, tm, 'lru'); } p = g1; } run(p, a1, 0, h, true);
+  }
+  skirting(x0, z0, x1, z1, m, sides = 'blr', h = 0.13) { const t = 0.018; if (sides.includes('b')) this.box(x0, 0, z0, x1, h, z0 + t, m, 'ft'); if (sides.includes('f')) this.box(x0, 0, z1 - t, x1, h, z1, m, 'bt'); if (sides.includes('l')) this.box(x0, 0, z0, x0 + t, h, z1, m, 'rt'); if (sides.includes('r')) this.box(x1 - t, 0, z0, x1, h, z1, m, 'lt'); }
+  picture(k, w = 0.6, h = 0.6, y = 1.5, frame = '#2a1c12') { this.box(-w / 2 - 0.025, y - h / 2 - 0.025, 0, w / 2 + 0.025, y + h / 2 + 0.025, 0.022, M('white', frame, 0.4), 'flrtu'); this.quad([-w / 2, y - h / 2, 0.024], [w / 2, y - h / 2, 0.024], [w / 2, y + h / 2, 0.024], [-w / 2, y + h / 2, 0.024], [0, 0, 1], cell('posters', 4, k)); }
+  innerDoor(w = 0.86, c = '#d8d2c4', text = false) { const m = M('white', c, 0.35); this.box(-w / 2 - 0.07, 0, 0, w / 2 + 0.07, 2.1, 0.03, M('white', '#f0ece2', 0.3), 'flrt'); this.box(-w / 2, 0, 0.03, w / 2, 2.03, 0.05, m, 'flrt'); for (const [y0, y1] of [[0.14, 0.92], [1.06, 1.9]]) this.box(-w / 2 + 0.12, y0, 0.05, w / 2 - 0.12, y1, 0.062, M('white', col(c).map((v) => v * 0.86), 0.35), 'flrtu'); this.ball(w / 2 - 0.08, 0.98, 0.085, 0.03, M('white', '#b08a3a', 0.7)); if (text) this.box(-0.16, 1.52, 0.062, 0.16, 1.62, 0.068, M('white', '#b3261e', 0.4), 'f'); }
+
+  // ---- lights ------------------------------------------------------------------------------------------
+  strip(x, z, len = 1.4, turn = false, p = 1) { const w = turn ? 0.09 : len / 2, d = turn ? len / 2 : 0.09, y = this.h; this.box(x - w, y - 0.09, z - d, x + w, y - 0.02, z + d, { s: M('white', '#dcdcd8', 0.2), u: M('white', '#ffffff', 0, 1, 1) }, 'fblru'); return this.lamp(x, y - 0.12, z, p); }
+  panelLight(x, z, p = 1, s = 0.56) { const y = this.h - 0.012; this.box(x - s, y - 0.02, z - s, x + s, y, z + s, { s: M('white', '#dcdcd8', 0.2), u: M('white', '#ffffff', 0, 1, 1) }, 'fblru'); return this.lamp(x, y - 0.06, z, p); }
+  pendant(x, z, y = 2.05, c = '#2a2c2e', r = 0.17, p = 0.8) { this.box(x - 0.006, y + 0.16, z - 0.006, x + 0.006, this.h, z + 0.006, M('white', '#1a1a1a'), 'fblr'); this.cyl(x, y, z, r, 0.05, 0.17, M('white', c, 0.5), 12); this.ball(x, y + 0.02, z, 0.06, M('white', '#fff2d8', 0, 1, 1)); return this.lamp(x, y - 0.02, z, p); }
+  spotTrack(x0, x1, z, p = 0.6) { const y = this.h; this.box(x0, y - 0.05, z - 0.02, x1, y - 0.02, z + 0.02, M('white', '#1c1c1e'), 'fbu'); const n = Math.max(2, Math.round((x1 - x0) / 1.1)); for (let k = 0; k < n; k++) { const x = x0 + ((x1 - x0) * (k + 0.5)) / n; this.cyl(x, y - 0.2, z, 0.05, 0.04, 0.14, M('white', '#1c1c1e', 0.4), 8); this.box(x - 0.035, y - 0.206, z - 0.035, x + 0.035, y - 0.2, z + 0.035, M('white', '#fff4dc', 0, 1, 1), 'u'); this.lamp(x, y - 0.22, z, p); } }
+  tableLamp(x, y, z, c = '#e8d2a0') { this.cyl(x, y, z, 0.06, 0.03, 0.22, M('white', '#7a5a3a', 0.4), 8).cyl(x, y + 0.22, z, 0.13, 0.08, 0.17, M('cloth', c, 0, 1, 0.75), 10, false); return this.lamp(x, y + 0.45, z, 0.5); }
+
+  // ---- finishing ---------------------------------------------------------------------------------------
+  /** Light every corner: lamps, daylight from the windows, darker where furniture stands in the way. */
+  finish(lampCol) {
+    if (this.low) this.lamps = this.lamps.filter((l) => l.p > 0.15);
+    const n = this.n, P = this.P, N = this.N, L = new Uint8Array(n * 4), onGrid = new Uint8Array(n); for (const i of this.grid) onGrid[i] = 1; const occ = this.solids.filter((s) => s.y1 - s.y0 > 0.3 && s.y1 < 2.6).map((s) => ({ ...s, c: Math.cos(s.a), s: Math.sin(s.a) }));
+    const hidden = (x, y, z, l) => { let dark = 0; const dx = l.x - x, dy = l.y - y, dz = l.z - z; for (const o of occ) { const ax = x - o.x, az = z - o.z, px = ax * o.c - az * o.s, pz = ax * o.s + az * o.c, vx = dx * o.c - dz * o.s, vz = dx * o.s + dz * o.c; let t0 = 0.0, t1 = 1; for (const [p, v, h] of [[px, vx, o.hx], [pz, vz, o.hz]]) { if (Math.abs(v) < 1e-6) { if (Math.abs(p) > h) { t0 = 2; break; } continue; } let a = (-h - p) / v, b = (h - p) / v; if (a > b) [a, b] = [b, a]; if (a > t0) t0 = a; if (b < t1) t1 = b; } if (t0 >= t1) continue; const ya = (o.y0 - y) / (dy || 1e-6), yb = (o.y1 - y) / (dy || 1e-6), a = Math.max(t0, Math.min(ya, yb)), b = Math.min(t1, Math.max(ya, yb)); if (a < b) { dark = 1; break; } } return dark; };
+    const big = this.lamps.length > 5; for (let i = 0; i < n; i++) {
+      const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2], a = N[i * 3], b = N[i * 3 + 1], c = N[i * 3 + 2]; let r = 0, g = 0, q = 0; const e0 = this.amb * (0.62 + 0.38 * Math.min(1, y * 0.8)) * (b < -0.5 ? 1.15 : 1);
+      for (const l of this.lamps) { const dx = l.x - x, dy = l.y - y, dz = l.z - z, d2 = dx * dx + dy * dy + dz * dz; if (d2 > 60) continue; const d = Math.sqrt(d2) || 1, k = (a * dx + b * dy + c * dz) / d; let e = (l.p * Math.max(0, k * 0.82 + 0.18)) / (d2 * 0.55 + 0.7); if (e < 0.012) continue; if (onGrid[i] && b > -0.5 && (!big || d2 < 20) && hidden(x + a * 0.02, y + b * 0.02 + 0.01, z + c * 0.02, l)) e *= 0.22; const t = l.c || lampCol; r += e * t[0]; g += e * t[1]; q += e * t[2]; }
+      let day = 0; for (const w of this.windows) { const dx = w.x - x, dy = w.y - y, dz = w.z - z, d2 = dx * dx + dy * dy + dz * dz + 0.3, d = Math.sqrt(d2), k = (a * dx + b * dy + c * dz) / d, kw = w.nx * -dx / d + w.nz * -dz / d; if (kw > 0) day += (w.A * Math.max(0, k * 0.85 + 0.15) * kw) / (2.2 * d2 + w.A); } day += 0.05;
+      r += e0 * lampCol[0]; g += e0 * lampCol[1]; q += e0 * lampCol[2]; L[i * 4] = Math.min(255, Math.sqrt(r / 2) * 255); L[i * 4 + 1] = Math.min(255, Math.sqrt(g / 2) * 255); L[i * 4 + 2] = Math.min(255, Math.sqrt(q / 2) * 255); L[i * 4 + 3] = Math.min(255, Math.sqrt(day) * 255);
+    }
+    const G = new THREE.BufferGeometry(), nn = new Int8Array(n * 4), cc = new Uint8Array(n * 4); for (let i = 0; i < n; i++) { for (let k = 0; k < 3; k++) nn[i * 4 + k] = N[i * 3 + k] * 127; for (let k = 0; k < 4; k++) cc[i * 4 + k] = clamp(this.C[i * 4 + k], 0, 255); }
+    G.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); G.setAttribute('normal', new THREE.BufferAttribute(nn, 4, true)); G.setAttribute('aUv', new THREE.Float32BufferAttribute(this.U, 2)); G.setAttribute('aTint', new THREE.BufferAttribute(cc, 4, true)); G.setAttribute('aMeta', new THREE.BufferAttribute(new Uint8Array(this.T), 4)); G.setAttribute('aLight', new THREE.BufferAttribute(L, 4, true)); G.setIndex(n > 65535 ? new THREE.Uint32BufferAttribute(this.I, 1) : new THREE.Uint16BufferAttribute(this.I, 1)); G.computeBoundingSphere(); this.tris = this.I.length / 3; this.P = this.N = this.U = this.C = this.T = this.I = this.grid = null; return G;
+  }
+}
